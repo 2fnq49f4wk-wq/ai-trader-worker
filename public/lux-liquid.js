@@ -19,21 +19,19 @@
     /* [V33.899] 사용자 "라이트·다크·리퀴드 글라스 3 모드 · 누를 때마다 바뀌게 · PC·패드 = 로고 아래 · 폰 = 로고 오른쪽" */
     function mode() { try { var g = localStorage.getItem("luxGlass"), t = localStorage.getItem("luxTheme"); return g === "on" ? "glass" : t === "dark" ? "dark" : "light"; } catch (e) { return "light"; } }
     var NX = { light: "dark", dark: "glass", glass: "light" }, LB = { light: ["☀", "라이트"], dark: ["🌙", "다크"], glass: ["✦", "글라스"] };
-    function flip() { var m = NX[mode()]; try { localStorage.setItem("luxGlass", m === "glass" ? "on" : "off"); localStorage.setItem("luxTheme", m === "light" ? "light" : "dark"); } catch (e) {} location.reload(); }
-    var st = D.createElement("style");
-    st.textContent = ".lg-tg{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:4px 10px;border-radius:999px;font:600 11.5px/1.4 inherit;letter-spacing:.02em;cursor:pointer;vertical-align:middle;white-space:nowrap;" +
-      "border:1px solid rgba(120,140,190,.35);background:rgba(120,140,190,.10);color:inherit;-webkit-tap-highlight-color:transparent;transition:transform .15s}.lg-tg:active{transform:scale(.94)}" +
-      ".lg-tg.glass{border-color:rgba(160,200,255,.7);background:linear-gradient(135deg,rgba(125,240,214,.28),rgba(143,180,255,.30),rgba(185,168,255,.28));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 14px rgba(120,170,255,.35)}" +
-      ".lg-tg i{font-style:normal;font-size:12px}.lg-tg u{text-decoration:none;opacity:.55;font-size:10px;margin-left:2px}.sb-brand .lg-tg{display:flex;width:max-content;margin:8px 0 0}" +
-      ".m-ab-mid:has(.lg-tg){display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px}.m-ab-mid .lg-tg{margin:0;padding:3px 9px;font-size:11px;flex:0 0 auto}";
-    (D.head || D.documentElement).appendChild(st);
-    function mk() { var m = mode(), b = D.createElement("button"); b.type = "button"; b.className = "lg-tg " + m; b.setAttribute("aria-label", "화면 모드: " + LB[m][1] + " — 누르면 " + LB[NX[m]][1]);
-      b.title = "누르면 " + LB[NX[m]][1] + " 모드"; b.innerHTML = "<i>" + LB[m][0] + "</i>" + LB[m][1] + "<u>▸</u>"; b.addEventListener("click", function (e) { e.stopPropagation(); flip(); }); return b; }
-    function mount() {
-      var n = D.querySelector(".sb-brand .sb-brand-sub") || D.querySelector(".sb-brand .sb-brand-name"); if (n && !n.parentNode.querySelector(".lg-tg")) n.insertAdjacentElement("afterend", mk());
-      var t = D.querySelector(".m-ab-mid .m-ab-title"); if (t && !t.parentNode.querySelector(".lg-tg")) t.insertAdjacentElement("afterend", mk());
+    /* [V33.900] 사용자 "모드 바꿀 때 렉 · 로고 위치가 계속 변함" — ① 새로고침 없이 그 자리에서 바꾼다(테마 속성·lg-on 클래스만 · 유리 WebGL 은 다음 방문부터)
+       ② 버튼은 HTML 에 미리 박아 두고(#lgTgSb 사이드바 · #lgTgAb 폰 앱바) 크기를 CSS 로 고정 → 늦게 끼워 넣어 로고·메뉴가 밀리던 것 없음 */
+    function apply(m) {
+      try { localStorage.setItem("luxGlass", m === "glass" ? "on" : "off"); localStorage.setItem("luxTheme", m === "light" ? "light" : "dark"); } catch (e) {}
+      if (m === "light") H.setAttribute("data-theme", "light"); else H.removeAttribute("data-theme");
+      H.classList.toggle("lg-on", m === "glass"); if (m !== "glass") H.classList.remove("lg-gl");
+      label();
     }
-    function go() { mount(); var k = 0, iv = setInterval(function () { mount(); if (++k > 20) clearInterval(iv); }, 500); }
+    function flip() { apply(NX[mode()]); }
+    function label() { var m = mode(); D.querySelectorAll(".lg-tg").forEach(function (b) { b.className = "lg-tg " + m; b.setAttribute("aria-label", "화면 모드: " + LB[m][1] + " — 누르면 " + LB[NX[m]][1]); b.title = "누르면 " + LB[NX[m]][1] + " 모드"; b.innerHTML = "<i>" + LB[m][0] + "</i>" + LB[m][1] + "<u>▸</u>"; }); }
+    function bind() { D.querySelectorAll(".lg-tg").forEach(function (b) { if (b.__lgB) return; b.__lgB = 1; b.addEventListener("click", function (e) { e.stopPropagation(); flip(); }); }); label(); }
+    function go() { bind(); var k = 0, iv = setInterval(function () { bind(); if (++k > 20) clearInterval(iv); }, 500);
+      new MutationObserver(function () { label(); }).observe(H, { attributes: true, attributeFilter: ["data-theme"] }); }
     if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", go); else go();
   })();
   /* [V33.874] ★MY › 내 정보 › 화면 · 유리★ 설정(사용자 11/27) — mine.js 가 luxGlassUI.html() 을 넣고, 조작은 여기서 받는다.
