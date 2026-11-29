@@ -12,11 +12,31 @@
   "use strict";
   var D = document, H = D.documentElement, W = window;
   var RT = false; try { RT = matchMedia("(prefers-reduced-transparency: reduce)").matches; } catch (e) {}
-  H.classList.add("lg-on");
+  /* [V33.897] 사용자 11/29 "리퀴드 글라스 버튼을 로고 옆에 · 누르면 지금 유리 · 안 누르면 흰 배경" — 기본 = 꺼짐(흰 라이트 화면 · 사진·유리 없음).
+     로고 옆 [✦ 글라스] 를 누르면 luxGlass=on + 다크 테마로 다시 연다 · 다시 누르면 off + 라이트. 값은 이 기기에만(서버 일 0). */
+  try { if (localStorage.getItem("luxGlass") === "on") H.classList.add("lg-on"); } catch (e) {}
+  (function () {
+    function on() { try { return localStorage.getItem("luxGlass") === "on"; } catch (e) { return false; } }
+    function flip() { var v = !on(); try { localStorage.setItem("luxGlass", v ? "on" : "off"); localStorage.setItem("luxTheme", v ? "dark" : "light"); } catch (e) {} location.reload(); }
+    var st = D.createElement("style");
+    st.textContent = ".lg-tg{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:3px 9px;border-radius:999px;font:600 11px/1.4 inherit;letter-spacing:.02em;cursor:pointer;vertical-align:middle;white-space:nowrap;" +
+      "border:1px solid rgba(120,140,190,.35);background:rgba(120,140,190,.10);color:inherit;-webkit-tap-highlight-color:transparent;transition:transform .15s}.lg-tg:active{transform:scale(.94)}" +
+      ".lg-tg.on{border-color:rgba(160,200,255,.7);background:linear-gradient(135deg,rgba(125,240,214,.28),rgba(143,180,255,.30),rgba(185,168,255,.28));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 14px rgba(120,170,255,.35)}" +
+      ".lg-tg i{font-style:normal;font-size:12px}.sb-brand .lg-tg{display:flex;width:max-content;margin:8px 0 0}.m-ab-mid .lg-tg{align-self:flex-start;width:auto;flex:0 0 auto;margin:2px 0 0;padding:2px 8px;font-size:10.5px}";
+    (D.head || D.documentElement).appendChild(st);
+    function mk() { var b = D.createElement("button"); b.type = "button"; b.className = "lg-tg" + (on() ? " on" : ""); b.setAttribute("aria-pressed", on() ? "true" : "false");
+      b.title = on() ? "리퀴드 글라스 끄기(흰 화면)" : "리퀴드 글라스 켜기"; b.innerHTML = "<i>✦</i>글라스"; b.addEventListener("click", function (e) { e.stopPropagation(); flip(); }); return b; }
+    function mount() {
+      var n = D.querySelector(".sb-brand .sb-brand-sub") || D.querySelector(".sb-brand .sb-brand-name"); if (n && !n.parentNode.querySelector(".lg-tg")) n.insertAdjacentElement("afterend", mk());
+      var t = D.querySelector(".m-ab-mid .m-ab-title"); if (t && !t.parentNode.querySelector(".lg-tg")) t.insertAdjacentElement("afterend", mk());
+    }
+    function go() { mount(); var k = 0, iv = setInterval(function () { mount(); if (++k > 20) clearInterval(iv); }, 500); }
+    if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", go); else go();
+  })();
   /* [V33.874] ★MY › 내 정보 › 화면 · 유리★ 설정(사용자 11/27) — mine.js 가 luxGlassUI.html() 을 넣고, 조작은 여기서 받는다.
      유리를 꺼도(아래 return) 다시 켤 수 있게 이 부분은 맨 앞에 둔다. 값은 이 기기에만(localStorage) — 서버 일 0. */
   var GL_F = [["refraction", "굴절 · 가장자리에서 뒤가 휘는 정도", 0, 3, .05], ["chroma", "무지개 · 가장자리 색 번짐", 0, 1, .02], ["blur", "흐림(frost) · 뒤가 비치는 선명도", 0, 12, .25], ["spec", "빛 · 테두리 반사와 광채", 0, 2, .05]];
-  function glOn() { try { return localStorage.getItem("luxGlass") !== "off"; } catch (e) { return true; } }
+  function glOn() { try { return localStorage.getItem("luxGlass") === "on"; } catch (e) { return false; } }
   function glMove() { try { return localStorage.getItem("luxGlassMove") !== "off"; } catch (e) { return true; } }
   function seg(k, on) { return '<span class="seg" role="radiogroup"><button type="button" role="radio" data-gl="' + k + '" data-v="1" aria-checked="' + on + '" class="' + (on ? "on" : "") + '">켜짐</button><button type="button" role="radio" data-gl="' + k + '" data-v="0" aria-checked="' + !on + '" class="' + (on ? "" : "on") + '">꺼짐</button></span>'; }
   W.luxGlassUI = {
@@ -83,7 +103,7 @@
     function chk() { if (true) { if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", function () { setTimeout(go, 400); }); else setTimeout(go, 400); } }
     chk(); if (mm && mm.addEventListener) mm.addEventListener("change", chk);
   })();
-  try { if (localStorage.getItem("luxGlass") === "off") return; } catch (e) {}
+  try { if (localStorage.getItem("luxGlass") !== "on") return; } catch (e) { return; }
   if (RT || !("ResizeObserver" in W) || !("IntersectionObserver" in W)) return;
 
   /* 배경 오로라 — 위에서부터(맨 앞 = 맨 위). [cx%, cy%, rx vmax, ry vmax, r, g, b, a] · 투명은 70% 지점(CSS 와 같은 식) */
