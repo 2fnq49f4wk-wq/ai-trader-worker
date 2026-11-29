@@ -12,6 +12,8 @@
 
 ## Current handoff
 
+- **V33.890 (11/29)** 링크 미리보기 배너: 사용자 "들어올 때 말고, 인스타 등에 lux-inv.com 보내면 아래 배너가 뜨게". ① og:image → /og-card4.jpg(밤바다+유리 판+실제 대시보드 · 1200×630) · og:title "AI와 함께하는 쉬운 모의투자" ② robots.txt 가 facebookexternalhit 에게 / 를 막아 미리보기가 안 떴다 → 미리보기 봇(facebook·Twitter·kakaotalk-scrap·Telegram·Discord·Slack·LinkedIn)에 Allow /$ + 카드 이미지. * Disallow(검색 차단)는 유지 ③ 첫 화면 배너는 V33.889 의 매번 노출을 되돌려 처음 1번(localStorage·로그인 제외)으로.
+
 - **V33.889 (11/29)** 광고 배너 다시 만듦(사용자 "lux-inv.com 치면 항상 · 대시보드 사진 · 리퀴드 글라스 · AI 쉬운 모의투자"): lux-hero.js/css — 밤바다 배경 + 유리 글 판 + 실제 대시보드 사진 public/hero/dash-pc.webp·dash-phone.webp(사이트 화면을 다시 찍으면 교체). 노출 조건: localStorage 한 번 → sessionStorage(탭마다 들어올 때마다) · 로그인 사용자도 보임(버튼 "내 대시보드 열기"). 봇·설치앱(standalone)·?intro=0 은 제외 유지.
 
 - **V33.888 (11/29)** 첫 방문 배너 버튼 고장 수정(사용자 "폰에서 10초 만에 시작하기·구경하기 안 눌림/오래 걸림"): lux-hero.js 가 본문보다 먼저 실행되면(느린 통신) 버튼 연결을 건너뜀 → 배너를 붙인 직후 bind(). 라이브 재현(느린 4G·CPU4× onclick=null) → 수정 후 0.8초에 닫힘·가입창. 배너 떠 있는 동안 lux-liquid 대상 훑기·easy-dash 지도 그리기를 미뤄 버튼 반응 2.2→1.4초(1.5초 뒤 0.5초). luxMine 대기 4초→30초 · 닫기 애니 안전 타이머 450ms.
