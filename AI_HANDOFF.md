@@ -12,6 +12,8 @@
 
 ## Current handoff
 
+- **V33.891 (11/29)** 인스타 DM 미리보기 안 뜸(사용자): 우리 쪽 응답은 정상(facebookexternalhit·meta-externalfetcher·Instagram UA 모두 200 + og-card4). robots 에 meta-externalfetcher(사람이 보낸 링크 미리보기 수집기) 추가 · Meta 가 막혀 있던 때 / 를 캐시했을 수 있어 새 주소 lux-inv.com/p/go(og-card4 · og:url 자기 자신) 추가, /p/lux 카드도 og-card4 로. 그래도 안 뜨면 Meta 쪽 도메인 제한(계정 정지 때 링크 신고) 가능성 — 사이트에서 못 고침, 페이스북 공유 디버거로 확인 필요.
+
 - **V33.890 (11/29)** 링크 미리보기 배너: 사용자 "들어올 때 말고, 인스타 등에 lux-inv.com 보내면 아래 배너가 뜨게". ① og:image → /og-card4.jpg(밤바다+유리 판+실제 대시보드 · 1200×630) · og:title "AI와 함께하는 쉬운 모의투자" ② robots.txt 가 facebookexternalhit 에게 / 를 막아 미리보기가 안 떴다 → 미리보기 봇(facebook·Twitter·kakaotalk-scrap·Telegram·Discord·Slack·LinkedIn)에 Allow /$ + 카드 이미지. * Disallow(검색 차단)는 유지 ③ 첫 화면 배너는 V33.889 의 매번 노출을 되돌려 처음 1번(localStorage·로그인 제외)으로.
 
 - **V33.889 (11/29)** 광고 배너 다시 만듦(사용자 "lux-inv.com 치면 항상 · 대시보드 사진 · 리퀴드 글라스 · AI 쉬운 모의투자"): lux-hero.js/css — 밤바다 배경 + 유리 글 판 + 실제 대시보드 사진 public/hero/dash-pc.webp·dash-phone.webp(사이트 화면을 다시 찍으면 교체). 노출 조건: localStorage 한 번 → sessionStorage(탭마다 들어올 때마다) · 로그인 사용자도 보임(버튼 "내 대시보드 열기"). 봇·설치앱(standalone)·?intro=0 은 제외 유지.
