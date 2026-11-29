@@ -48,7 +48,7 @@ html:not([data-theme="light"]) body #page-detail .page-header.is-refracting{back
    유리 셰이더(lux-liquid.js)는 같은 사진을 같은 배치로 샘플해 카드 안에서 굴절해 보여 준다(카드 안 = 글자·그래프 외엔 사진이 비침) */
 html.lg-on::before,html.lg-on:not([data-theme="light"])::before,html.lg-gl:not([data-theme="light"])::before,html.lg-gl[data-theme="light"]::before{
   content:""!important;position:fixed!important;inset:0!important;z-index:0!important;pointer-events:none!important;opacity:1!important;
-  background:#0b0d22 url(/bg/storm.jpg) center/cover no-repeat!important}
+  background:linear-gradient(180deg,rgba(6,8,22,.5),rgba(6,8,22,.38) 45%,rgba(6,8,22,.55)),#0b0d22 url(/bg/storm.jpg) center/cover no-repeat!important}
 html.lg-on body,html.lg-on[data-theme="light"] body{background:transparent!important}
 html.lg-on{background:#070b16!important}
 /* [V33.886] 사용자 11/29 "대시보드 말고 LUX-POSITION·MY 부터 전부 리퀴드 글라스로 · 뒤가 안 보이고 블러된 게 많다" — 화면별 실측(감사 스크립트)으로 찾은 판들:
@@ -95,3 +95,13 @@ html.lg-on[data-theme="light"] body :is(.lxp-sw,#page-mine .tabs,#pzTabs) :is(bu
 #luxGate .in>*{flex-shrink:0}
 @media (max-height:760px){#luxGate .in:not(.itr) .hd .lg{display:none!important}#luxGate .in:not(.itr) .hd{position:absolute;right:16px;top:12px;z-index:2}#luxGate .in:not(.itr) h1{font-size:23px!important;line-height:1.25!important;margin-top:4px!important;padding-right:44px}#luxGate .in:not(.itr) .lead{font-size:12.5px!important;margin:6px 0 10px!important}#luxGate .in .f input{min-height:44px!important}#luxGate .itr h1{font-size:28px!important;line-height:1.2!important}#luxGate .ads{min-height:0!important;margin:10px 0 12px!important}#luxGate .ad .mv{display:none!important}#luxGate .in .p3{min-height:40px!important}}
 /* [V33.895] 배경 = 번개 구름(storm.jpg) 고정 — V33.894 의 15분 임시 사진(bg-t1)은 제거 */
+/* [V33.898] 흰 화면(라이트 · 유리 꺼짐 기본) 가독성(사용자 11/29 "흰 화면일 때 글씨·정보 잘 보이게") — 대비 측정(WCAG)으로 3 미만이던 글자만 진하게 */
+html[data-theme="light"] body .lux-sbstat .lss-s{color:#0b7a62!important}
+html[data-theme="light"] body :is(#pzTabs,.lxp-sw,#page-mine .tabs) :is(button,a):not(.on){color:#3b4468!important}
+html[data-theme="light"] body .sb-mode.easy button[data-dm="pro"],html[data-theme="light"] body .sb-mode:not(.easy) button[data-dm="easy"]{color:#4a5578!important}
+html[data-theme="light"] body #page-nnviz :is(.off,.off *){color:#525c70!important}
+html[data-theme="light"] body .pza-tag{color:#5b3fd0!important}
+html[data-theme="light"] body #pbObs :is(p,.off,.num,.kd-empty){color:#525c70!important}
+html[data-theme="light"] body #easyDash .ezr i.up,html[data-theme="light"] body #easyDash .ezix i.up{color:#d92b3a!important}
+/* 유리 모드(다크 · 번개 배경): 배경에 어두운 막(위 storm 규칙) + 회색 보조 글자 밝게 */
+html.lg-on:not([data-theme="light"]) body .page :is(.sub,.note,.fzs,.ch>span,.lead,.fine,small){color:rgba(226,232,244,.82)!important}

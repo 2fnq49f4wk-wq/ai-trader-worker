@@ -47,10 +47,14 @@ echo "게이트 ${#GATES[@]}종 실행 (tools/ 파일 $(ls tools/check-*.mjs | w
 if [ "${VERIFY_GATES_LIST_ONLY:-}" = "1" ]; then
   echo "(목록 확인 모드 — 게이트를 돌리지 않는다)"; exit 0
 fi
+# [V33.898] 사용자 11/29 "검사 좀 더 빠르게" — 게이트를 CPU 수만큼 ★동시에★ 돌린다(종전 한 줄로 228종 ≈ 5~6분).
+#   돌리는 종류·수는 그대로(①②③ 안전망 그대로) — 순서만 병렬. VERIFY_GATES_JOBS=1 이면 예전처럼 하나씩.
+JOBS="${VERIFY_GATES_JOBS:-$(nproc 2>/dev/null || echo 4)}"
+FAILF="$(mktemp)"
 fail=0; failed=()
-for g in "${GATES[@]}"; do
-  if ! eval "$g" >/dev/null 2>&1; then echo "  ✗ $g"; failed+=("$g"); fail=1; fi
-done
+printf '%s\0' "${GATES[@]}" | xargs -0 -P "$JOBS" -I{} bash -c 'eval "$1" >/dev/null 2>&1 || printf "%s\n" "$1" >> "$2"' _ {} "$FAILF"
+while IFS= read -r g; do [ -n "$g" ] && { echo "  ✗ $g"; failed+=("$g"); fail=1; }; done < "$FAILF"
+rm -f "$FAILF"
 if [ "$fail" != "0" ]; then
   echo "★${#failed[@]}종 실패 — 배포하면 안 된다.★ 자세히 보려면 위 명령을 그대로 실행할 것."
   exit 1
