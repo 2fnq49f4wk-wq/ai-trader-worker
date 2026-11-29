@@ -3067,7 +3067,7 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.884";
+const _BUILD_VER = "V33.885";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -21812,7 +21812,9 @@ async function probeLaneCheck(DB, market, symbol, price, signal, pgRes, cfg) {
        kr:probe 19건 평균 −3.10% → 사후 μ<0 → 학습 크기 ×0.1(시험차선 ×0.3 과 곱해 ×0.03 · 아래 최소 1주) — 멈추지 않고 결과를 계속 모은다. */
     const _tsK = pgRes && pgRes.key ? pgRes.key.slice(pgRes.key.indexOf(":") + 1) : tag;
     const _bk = laneBayesMult(L, market, lane, _tsK, signal && signal.isStratRoute ? String(signal.name || "").replace(/^PB_/, "") : null);
-    const mult = Math.max(0.02, PROBE_LANE.mult * _bk.mult);
+    /* [V33.885] ★인버스는 베이즈 배수를 runInverseLane 에서 이미 곱했다★ — 여기서 또 곱하면 ×0.3×0.1×0.1 = ×0.003 → 한국 121주×136원 1.6만원 < 최소 주문 2만원으로
+       11/26 매수 0(호가 ok 29회) · '멈추지 않고 학습' 설계가 전면 차단이 됐다(4일 점검 에이전트 진단). 인버스는 시험차선 배수만. */
+    const mult = Math.max(0.02, PROBE_LANE.mult * (lane === "inv" ? 1 : _bk.mult));
     if (signal) signal.bayes = _bk.post ? { key: _bk.key, mu: _bk.post.mu, n: _bk.post.n, k: _bk.mult } : null;
     dc.n++;
     return { ok: true, mult: mult, maxQty: maxQty, why: "시험차선 ×" + mult.toFixed(2) + (_bk.mult < 1 ? " (베이즈 켈리 ×" + _bk.mult + " · " + _bk.key + " μ " + _bk.post.mu + "% n" + _bk.post.n + ")" : "") +
@@ -21940,6 +21942,10 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
     _szNote(signal, "시험차선", _pb.mult);
     qty = Math.min(Math.floor(qty * _pb.mult), _pb.maxQty);
     if (qty <= 0) qty = Math.min(1, _pb.maxQty);
+    { // [V33.885] 학습 크기가 최소 주문액보다 작으면(위험 엔진이 거절해 '조용히 0건') 최소 주문액까지 올린다 — 시험 차선 여유(maxQty) 안에서만
+      const _mn = _num(RISKENG.minNotional[market], 0);
+      if (_mn > 0 && price > 0 && qty * price < _mn) qty = Math.min(Math.ceil(_mn / price), _pb.maxQty);
+    }
     if (qty <= 0) return cash;
     await logEvery(DB, "INFO", "probe:" + _pg.key, symbol, "BUY 시험차선 [" + _pg.key + "] " + (_pg.why || "") + " → " + _pb.why);
     _pg.mult = 1;
