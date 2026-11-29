@@ -3067,7 +3067,7 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.900";
+const _BUILD_VER = "V33.901";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -11160,10 +11160,15 @@ async function updateSectorNewsSentiment(DB, cfg, force) {
       const linkM  = block.match(/<link>([\s\S]*?)<\/link>/);
       const pubM   = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/);
       const title  = titleM ? titleM[1].trim() : null;
+      /* [V33.901] 뉴스 화면을 인베스팅닷컴처럼(사용자 11/29) — 요약(description)도 담는다. 구글 뉴스 description 은 링크 묶음이라 버린다. */
+      const descM  = block.match(/<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/);
+      let desc = descM ? descM[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "";
+      if (/^(https?:|news\.google)/i.test(desc) || desc.length < 20) desc = "";
       if (title) items.push({
         title: title,
         link:  linkM  ? linkM[1].trim()  : null,
-        pub:   pubM   ? pubM[1].trim()   : null
+        pub:   pubM   ? pubM[1].trim()   : null,
+        desc:  desc ? desc.slice(0, 220) : undefined
       });
       if (items.length >= (max || 10)) break;
     }
@@ -11217,6 +11222,29 @@ async function updateSectorNewsSentiment(DB, cfg, force) {
     const s = typeof scores[grp] === "number" ? scores[grp] : 0;
     scales[grp] = s >= 0 ? (1 + s * (posMax - 1)) : (1 + s * (1 - negMin));
   }
+  /* [V33.901] 대표 사진(og:image) — 야후 기사만 · 섹터마다 위 3건 · 이전 수집에서 받은 사진은 다시 쓰기(요청 최소) · 기사당 3초·앞 80KB만 읽음.
+     2시간마다 최대 18 요청(사람 수와 무관). 실패해도 뉴스는 그대로 저장. */
+  try {
+    const prevImg = {};
+    if (cached && cached.headlines) for (const g of Object.keys(cached.headlines)) for (const it of (cached.headlines[g] || [])) if (it && it.img && it.link) prevImg[it.link] = it.img;
+    for (const grp of Object.keys(headlines)) {
+      let n = 0;
+      for (const it of headlines[grp]) {
+        if (n >= 3) break;
+        if (!it.link || !/^https:\/\/(finance\.)?yahoo\.com\//.test(it.link)) continue;
+        n++;
+        if (prevImg[it.link]) { it.img = prevImg[it.link]; continue; }
+        if (fetchBudgetLeft() <= (sc.minBudgetReserve || 8)) break;
+        try {
+          const ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 3000);
+          const r = await fetch(it.link, { headers: { "User-Agent": "Mozilla/5.0 (compatible)", "Range": "bytes=0-80000" }, signal: ac.signal });
+          clearTimeout(tm);
+          if (r.ok) { const h = (await r.text()).slice(0, 120000); const m = h.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+            if (m && /^https:\/\//.test(m[1]) && m[1].length < 600) it.img = m[1].replace(/&amp;/g, "&"); }
+        } catch (e) {}
+      }
+    }
+  } catch (e) {}
   const result = { scales, scores, headlines, ts: Date.now(), src: (googleUsed > 0 ? (googleUsed === Object.keys(headlines).length ? "google" : "mixed") : "yahoo") };
   try { await setState(DB, "sector_news_sentiment", result); } catch(e) {}
   const detail = groups.map(g => g + (scores[g] != null ? (scores[g]>=0?"+":"")+scores[g].toFixed(2) : "=?")).join(" ");

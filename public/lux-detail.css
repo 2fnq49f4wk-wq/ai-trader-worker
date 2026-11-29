@@ -103,3 +103,15 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
 }
 #easyDash td.p b{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 #easyDash .pill{font-variant-numeric:tabular-nums}
+/* [V33.901] 종목 상세 버튼을 누르기 편한 자리로(사용자 11/29) — 폰: 관찰·매수(·매도)를 아래 탭바 바로 위 고정 바로(엄지 닿는 자리) · 크게(48px) ·
+   기간(1분~월)·위쪽 버튼도 손가락 크기(40px). PC·패드는 그대로(차트 오른쪽 위). */
+@media (max-width:760px){
+  html body #page-detail #dv3Act .mdb{position:fixed!important;left:12px;right:12px;bottom:calc(var(--m-tb-h,56px) + 16px + env(safe-area-inset-bottom,0px));z-index:70;display:flex!important;gap:10px;margin:0!important;padding:8px!important;border-radius:18px;
+    background:rgba(14,18,32,.9)!important;border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px -10px rgba(0,0,0,.6)}
+  html[data-theme="light"] body #page-detail #dv3Act .mdb{background:rgba(255,255,255,.95)!important;border-color:rgba(16,24,40,.1);box-shadow:0 10px 30px -12px rgba(30,40,80,.35)}
+  html body #page-detail #dv3Act .mdb .l{display:none!important}
+  html body #page-detail #dv3Act .mdb button{flex:1 1 0;min-height:48px!important;font-size:16px!important;font-weight:700!important;border-radius:14px!important;margin:0!important}
+  html body #page-detail.active{padding-bottom:calc(var(--m-tb-h,56px) + 96px + env(safe-area-inset-bottom,0px))!important}
+  html body #page-detail .detail-tf-btn{min-height:40px!important;padding-left:12px!important;padding-right:12px!important}
+  html body #page-detail :is(#detailBackBtn,#detailReportBtn,#detailAlertBtn){min-height:40px!important}
+}

@@ -137,37 +137,36 @@
     return { r20: r20, r60: r60, px: px, tgt: tgt, sup2: sup2, v5r: v20 > 0 && v5 > 0 ? v5 / v20 : null, bigUp: big[0], bigDn: big[1], m20: m20, m50: m50, mL: mL, longN: longN, slope: slope, dd: dd, hi60: hi60, hi252: hi252, r5: r5, rsi: R, atr: A, vr: vr, obvUp: obvUp, ctrl: ctrl, L: L, M: M, res: res, sup: sup, inZ: Z.inZ, vp: vp };
   }
 
+  /* [V33.901] 사용자 11/29 "전문 용어는 쓰되 일반인도 알아먹게 · 글 깔끔하게" — 용어는 그대로, 처음 나올 때 짧은 괄호 풀이 · 문장은 짧게(계산은 그대로) */
   function phaseText(t) {
-    var Lk = { up: "장기 상승 추세", down: "장기 하락 추세", side: "장기 방향성이 뚜렷하지 않은 흐름" }[t.L];
+    var Lk = { up: "장기 상승 추세(" + t.longN + "일 이동평균선 위 · 1년 흐름이 위쪽)", down: "장기 하락 추세(" + t.longN + "일 이동평균선 아래 · 1년 흐름이 아래쪽)", side: "장기 횡보(뚜렷한 방향 없음)" }[t.L];
     var Mk = {
-      trend: "고점권 상승 흐름을 이어 가는 국면이다", pullback: "중기 조정이 진행 중인 국면이다", rebound: "중기 조정을 마치고 반등을 시도하는 국면이다",
-      relief: "기술적 반등이 나온 국면이다(추세 전환은 아직 확인 전)", reliefTry: "낙폭을 줄이며 반등을 시도하는 국면이다", falling: "하락이 이어지는 국면이다",
-      rangeHi: "박스권 위쪽을 두드리는 국면이다", rangeLo: "박스권 아래쪽에서 힘을 모으는 국면이다"
+      trend: "고점권 상승을 이어 가는 국면입니다.", pullback: "중기 조정(오른 뒤 잠시 내려오는 구간)이 진행 중입니다.", rebound: "조정을 마치고 반등을 시도하는 국면입니다.",
+      relief: "기술적 반등(일시적 되돌림)이 나왔지만, 추세 전환은 아직 확인되지 않았습니다.", reliefTry: "낙폭을 줄이며 반등을 시도하는 국면입니다.", falling: "하락이 이어지는 국면입니다.",
+      rangeHi: "박스권(일정한 가격 범위) 상단을 두드리는 국면입니다.", rangeLo: "박스권 하단에서 힘을 모으는 국면입니다."
     }[t.M];
-    return Lk + " 안에서 " + Mk;
+    return Lk + " 속에서 " + Mk;
   }
   function ctrlText(t) {
-    var r = "20일 상승일 거래량이 하락일의 " + t.vr.toFixed(2) + "배";
-    if (t.ctrl === "buy") return "주도권은 " + (t.L === "down" ? "단기적으로 " : "아직 ") + "매수 쪽에 있다(" + r + (t.obvUp ? " · 거래량 누적(OBV) 상승" : "") + ").";
-    if (t.ctrl === "sell") return "주도권은 매도 쪽에 있다(" + r + (t.obvUp ? "" : " · 거래량 누적(OBV) 하락") + ").";
-    return "매수·매도 힘이 팽팽하다(" + r + ").";
+    var r = "최근 20일 상승일 거래량이 하락일의 " + t.vr.toFixed(2) + "배";
+    if (t.ctrl === "buy") return "수급(사고파는 힘)은 매수 우위입니다 — " + r + (t.obvUp ? ", OBV(누적 거래량)도 상승 중" : "") + ".";
+    if (t.ctrl === "sell") return "수급(사고파는 힘)은 매도 우위입니다 — " + r + (t.obvUp ? "" : ", OBV(누적 거래량)도 하락 중") + ".";
+    return "수급(사고파는 힘)은 팽팽합니다 — " + r + ".";
   }
   function josa(w, a, b) { var c = String(w).replace(/[)\s]+$/, "").slice(-1).charCodeAt(0); if (!(c >= 0xAC00 && c <= 0xD7A3)) return w + b; return w + ((c - 0xAC00) % 28 ? a : b); }
   function levelText(t, kr) {
     var s = [];
     if (t.res) {
-      var what = t.res.k === "vp" ? "매물대" : t.res.k === "ma" ? t.res.nm + "(회복 관문)" : "직전 스윙 고점";
-      if (t.L === "down") s.push("스윙 기준으론 " + rng(t.res.a, t.res.z, kr) + " " + josa(what, "을", "를") + " 넘겨야 반등이 추세로 이어질 수 있고, 장기 추세를 되돌리려면 " + t.longN + "일선(" + money(t.mL, kr) + ") 회복이 먼저다.");
-      else if (t.M === "trend") s.push("위로는 " + rng(t.res.a, t.res.z, kr) + " " + josa(what, "이", "가") + " 다음 관문이다.");
-      else s.push("스윙 기준으론 " + rng(t.res.a, t.res.z, kr) + " " + josa(what, "을", "를") + " 넘겨야 진짜 상승 전환으로 볼 수 있다.");
-    } else if (t.px >= t.hi252 * 0.98) s.push("1년 고점 부근이라 위쪽에 쌓인 매물이 거의 없다(신고가 영역).");
-    if (t.sup) s.push("아래로는 " + rng(t.sup.a, t.sup.z, kr) + (t.sup.k === "vp" ? " 매물대가" : " 직전 저점이") + " 1차 지지 — 이 구간을 종가로 이탈하면 조정이 길어질 수 있다.");
-    if (t.inZ) s.push("지금 가격(" + money(t.px, kr) + ")은 거래가 많이 쌓인 " + rng(t.inZ.a, t.inZ.z, kr) + " 구간 안이라 당분간 오르내림이 잦을 수 있다.");
+      var what = t.res.k === "vp" ? "매물대(과거 거래가 몰려 본전 매도가 나오기 쉬운 가격대)" : t.res.k === "ma" ? t.res.nm + "(이 평균 가격선을 되찾아야 회복)" : "직전 스윙 고점(최근 상승이 꺾인 자리)";
+      s.push("저항(상승을 막아 온 가격) " + rng(t.res.a, t.res.z, kr) + " — " + what + "." + (t.L === "down" ? " 넘어야 반등이 추세로 이어지고, 장기 추세 회복은 " + t.longN + "일선(" + money(t.mL, kr) + ") 회복이 먼저입니다." : t.M === "trend" ? " 다음으로 넘어야 할 가격입니다." : " 종가로 넘어서면 상승 전환 신호입니다."));
+    } else if (t.px >= t.hi252 * 0.98) s.push("1년 신고가 부근이라 위쪽 매물(팔려고 대기하는 물량)이 거의 없습니다.");
+    if (t.sup) s.push("지지(하락을 받쳐 준 가격) " + rng(t.sup.a, t.sup.z, kr) + (t.sup.k === "vp" ? " — 아래쪽 매물대." : " — 직전 스윙 저점.") + " 종가(하루 마감 가격)가 이 아래로 내려가면 조정이 길어질 수 있습니다.");
+    if (t.inZ) s.push("현재가(" + money(t.px, kr) + ")는 매물대 " + rng(t.inZ.a, t.inZ.z, kr) + " 안에 있어 단기 등락이 잦을 수 있습니다.");
     return s;
   }
   function shortText(t) {
     var s = "최근 5일 " + pct(t.r5) + " · RSI " + (t.rsi != null ? Math.round(t.rsi) : "—");
-    if (t.rsi != null && t.rsi >= 70) s += "(과열권 — 추격보다 눌림 확인)"; else if (t.rsi != null && t.rsi <= 30) s += "(과매도권 — 반등 여지 · 추세 확인 필요)";
+    if (t.rsi != null && t.rsi >= 70) s += "(과열권 70↑ — 추격보다 눌림 확인)"; else if (t.rsi != null && t.rsi <= 30) s += "(과매도권 30↓ — 반등 여지)"; else s += "(30~70 보통 구간)";
     return s + " · 60일 고점 대비 " + pct(t.dd) + " · 20일선 " + (t.px > t.m20 ? "위" : "아래") + " · 50일선 " + (t.px > t.m50 ? "위" : "아래");
   }
 
@@ -241,12 +240,12 @@
   }
   function linkText(t, f) {
     var techUp = t.L === "up" || t.M === "rebound" || t.M === "relief" || t.M === "reliefTry", fGood = f.pos >= f.neg + 2, fBad = f.neg >= f.pos + 2;
-    if (!f.lines.length) return "실적·재무 자료가 아직 없어 차트만으로 읽었다.";
-    if (techUp && fGood) return "실적과 재무가 추세를 받쳐 주는 그림이다 — 조정이 오면 실적이 바닥을 만들어 줄 가능성이 있다.";
-    if (techUp && fBad) return "주가는 버티지만 실적 지표는 약하다 — 반등이 실적 확인 없이 길게 가긴 어려울 수 있다.";
-    if (!techUp && fGood) return "실적은 좋은데 주가가 눌려 있다 — 실적과 주가가 엇갈리는 구간이라 추세 회복 신호(위 관문 돌파)를 확인하고 접근하는 편이 안전하다.";
-    if (!techUp && fBad) return "주가와 실적이 함께 약하다 — 서두를 이유가 적은 구간이다.";
-    return "실적은 중립적이다 — 당분간은 차트(위 관문·아래 지지)가 방향을 정할 가능성이 크다.";
+    if (!f.lines.length) return "실적 자료가 아직 없어 차트만으로 분석했습니다.";
+    if (techUp && fGood) return "실적이 추세를 받쳐 주는 구도입니다. 조정이 와도 실적이 하단을 지지할 가능성이 있습니다.";
+    if (techUp && fBad) return "주가는 버티지만 실적은 약합니다. 실적 개선 없이는 상승이 오래가기 어렵습니다.";
+    if (!techUp && fGood) return "실적은 좋은데 주가는 눌려 있습니다. 저항 돌파(추세 회복 신호)를 확인한 뒤 접근하는 편이 안전합니다.";
+    if (!techUp && fBad) return "주가와 실적이 함께 약합니다. 서두를 이유가 적은 구간입니다.";
+    return "실적은 중립입니다. 당분간은 저항·지지 중 어느 쪽이 먼저 깨지는지가 방향을 정합니다.";
   }
 
   // ── 요약 · 시나리오 · 컨센서스 · 시장 대비 · 체크포인트 ──
@@ -277,41 +276,41 @@
     }
     var link;
     if (up <= 0) link = "현재가가 평균 목표가를 이미 넘어섰다 — 주가가 애널리스트 눈높이보다 앞서 있어 추가 상승은 실적 상향이 받쳐 줘야 한다.";
-    else if (t.res && tg > t.res.z) link = "목표가 평균까지 " + pct(up) + " · 기술적 관문(" + rng(t.res.a, t.res.z, kr) + ") 위에 있어, 관문을 넘기면 컨센서스상 올라갈 여지가 남는다.";
-    else if (t.res && tg >= t.res.a) link = "목표가 평균이 기술적 관문(" + rng(t.res.a, t.res.z, kr) + ") 안에 있어, 관문 근처에선 목표가 도달 부담이 생길 수 있다.";
-    else if (t.res) link = "목표가 평균(" + money(tg, kr) + ")이 기술적 관문(" + rng(t.res.a, t.res.z, kr) + ")보다 낮아, 관문을 넘으려면 목표가 상향이 따라와야 한다.";
+    else if (t.res && tg > t.res.z) link = "목표가 평균까지 " + pct(up) + " · 저항(" + rng(t.res.a, t.res.z, kr) + ") 위에 있어, 저항을 넘기면 컨센서스상 올라갈 여지가 남는다.";
+    else if (t.res && tg >= t.res.a) link = "목표가 평균이 저항(" + rng(t.res.a, t.res.z, kr) + ") 안에 있어, 저항 근처에선 목표가 도달 부담이 생길 수 있다.";
+    else if (t.res) link = "목표가 평균(" + money(tg, kr) + ")이 저항(" + rng(t.res.a, t.res.z, kr) + ")보다 낮아, 저항을 넘으려면 목표가 상향이 따라와야 한다.";
     else link = "목표가 평균까지 " + pct(up) + " 남았고 위쪽에 두꺼운 매물대가 없어 기술적 저항은 약한 편이다.";
     return { lines: lines, link: link, up: up };
   }
   function scenario(t, kr) {
     var up, dn, rr = null, A = t.atr || t.px * 0.01;
-    if (t.res) { var tz = t.tgt; up = { trig: t.res.z, tg: tz, text: "종가로 " + money(t.res.z, kr) + " 위에 안착하면 " + (tz ? "다음 목표는 " + rng(tz.a, tz.z, kr) + "(" + pct((mid(tz) / t.px - 1) * 100) + ")." : "그 위엔 뚜렷한 매물대가 없어 추세 추종 구간으로 열린다.") }; }
-    else up = { trig: null, tg: null, text: t.px >= t.hi252 * 0.98 ? "1년 고점 부근이라 위쪽 저항이 없다 — 고점(" + money(t.hi252, kr) + ") 돌파를 이어 가는지가 관건이다." : "위쪽에 가까운 저항 구간이 뚜렷하지 않다." };
-    if (t.sup) dn = { brk: t.sup.a, tg: t.sup2, text: "종가로 " + money(t.sup.a, kr) + " 아래로 밀리면 " + (t.sup2 ? "다음 지지는 " + rng(t.sup2.a, t.sup2.z, kr) + "(" + pct((mid(t.sup2) / t.px - 1) * 100) + ")." : "아래에 받쳐 줄 매물대가 뚜렷하지 않아 낙폭이 커질 수 있다.") };
-    else dn = { brk: null, tg: null, text: "가까운 지지 구간이 뚜렷하지 않다 — 하루 평균 변동폭(" + money(A, kr) + ")의 2배인 " + money(t.px - 2 * A, kr) + " 부근을 손절 기준 참고선으로 볼 수 있다." };
+    if (t.res) { var tz = t.tgt; up = { trig: t.res.z, tg: tz, text: "종가 기준 " + money(t.res.z, kr) + " 위 안착 시 → 다음 목표 " + (tz ? rng(tz.a, tz.z, kr) + "(" + pct((mid(tz) / t.px - 1) * 100) + ")." : "없음 — 위쪽 매물대가 얇아 추가 상승 여지가 열려 있습니다.") }; }
+    else up = { trig: null, tg: null, text: t.px >= t.hi252 * 0.98 ? "1년 신고가 부근 — 고점(" + money(t.hi252, kr) + ") 돌파를 이어 가는지가 관건입니다." : "가까운 저항이 뚜렷하지 않습니다." };
+    if (t.sup) dn = { brk: t.sup.a, tg: t.sup2, text: "종가 기준 " + money(t.sup.a, kr) + " 이탈 시 → 다음 지지 " + (t.sup2 ? rng(t.sup2.a, t.sup2.z, kr) + "(" + pct((mid(t.sup2) / t.px - 1) * 100) + ")." : "없음 — 아래 매물대가 얇아 낙폭이 커질 수 있습니다.") };
+    else dn = { brk: null, tg: null, text: "가까운 지지가 뚜렷하지 않습니다 — ATR(하루 평균 변동폭 " + money(A, kr) + ")의 2배 아래인 " + money(t.px - 2 * A, kr) + "를 손절 참고선으로 봅니다." };
     var reward = up.tg ? mid(up.tg) - t.px : t.res ? t.res.z - t.px : null, risk = t.sup ? t.px - t.sup.a : 2 * A;
     if (reward > 0 && risk > 0) {
       var r = reward / risk;
-      rr = { r: r, text: "손익비: 위 " + (up.tg ? "목표 중앙" : "관문") + "까지 " + pct(reward / t.px * 100) + " 대 아래 " + (t.sup ? "지지 이탈" : "2×ATR") + "까지 " + pct(-risk / t.px * 100) + " → 1 : " + (r >= 5 ? "5+" : r.toFixed(1)) + (r >= 2 ? " (위쪽이 유리한 편)" : r >= 1 ? " (보통)" : " (아래 위험이 더 큰 자리)") };
+      rr = { r: r, text: "손익비(기대 수익 ÷ 감수할 손실): 위 " + (up.tg ? "목표 중앙" : "저항") + "까지 " + pct(reward / t.px * 100) + " 대 아래 " + (t.sup ? "지지 이탈" : "2×ATR") + "까지 " + pct(-risk / t.px * 100) + " → 1 : " + (r >= 5 ? "5+" : r.toFixed(1)) + (r >= 2 ? " (위쪽이 유리한 편)" : r >= 1 ? " (보통)" : " (아래 위험이 더 큰 자리)") };
     }
     return { up: up, dn: dn, rr: rr };
   }
   function summaryText(t, f, ev, kr) {
     var P = { trend: "고점권 상승", pullback: "중기 조정", rebound: "조정 뒤 반등 시도", relief: "기술적 반등", reliefTry: "반등 시도", falling: "하락 지속", rangeHi: "박스 상단", rangeLo: "박스 하단" }[t.M];
     var Lk = { up: "장기 상승", down: "장기 하락", side: "장기 횡보" }[t.L];
-    var key = t.res ? rng(t.res.a, t.res.z, kr) + " 돌파가 관건" : t.sup ? rng(t.sup.a, t.sup.z, kr) + " 지지 확인이 관건" : "뚜렷한 관문 없음";
+    var key = t.res ? "저항 " + rng(t.res.a, t.res.z, kr) + " 돌파가 관건" : t.sup ? "지지 " + rng(t.sup.a, t.sup.z, kr) + " 확인이 관건" : "뚜렷한 저항 없음";
     var er = f.lines.length ? "실적 " + (f.pos >= f.neg + 2 ? "우호" : f.neg >= f.pos + 2 ? "부담" : "중립") : "";
     var dd = evDays(ev); if (dd != null && dd >= 0 && dd <= 45) er += (er ? " · " : "") + "실적 발표 " + evDate(ev) + "(D-" + dd + ")";
     return Lk + "·" + P + " · " + key + (er ? " · " + er : "");
   }
   function checkpoints(t, ev, kr, rs) {
     var o = [], dd = evDays(ev);
-    if (dd != null && dd >= 0 && dd <= 60) o.push("다음 실적 발표 " + evDate(ev) + (dd === 0 ? "(오늘)" : "(D-" + dd + ")") + " — 발표 전후로 변동폭이 커지기 쉬워 비중은 이벤트 전에 정해 두는 편이 낫다.");
-    if (t.res) o.push("종가가 " + money(t.res.z, kr) + " 위로 올라서고 그날 거래량이 20일 평균 이상이면 돌파 신뢰도가 올라간다.");
-    if (t.sup) o.push("종가가 " + money(t.sup.a, kr) + " 아래로 내려가면 조정이 길어질 수 있는 신호다(지지 이탈).");
-    if (t.rsi != null && t.rsi >= 70) o.push("RSI " + Math.round(t.rsi) + " 과열권 — 눌림 때 20일선(" + money(t.m20, kr) + ")이 지켜지는지 본다.");
-    else if (t.m20 && t.px < t.m20) o.push("20일선(" + money(t.m20, kr) + ")을 종가로 되찾아야 단기 흐름이 살아난다.");
-    if (rs && rs.st === "약함") o.push("시장 대비 약세가 이어지는지 확인 — 상대 강도가 돌아서야 반등이 오래간다.");
+    if (dd != null && dd >= 0 && dd <= 60) o.push("다음 실적 발표 " + evDate(ev) + (dd === 0 ? "(오늘)" : "(D-" + dd + ")") + " — 발표 전후 변동성이 커지므로 비중은 미리 정해 두세요.");
+    if (t.res) o.push("종가가 저항 " + money(t.res.z, kr) + " 위에서 끝나고 거래량이 20일 평균 이상이면 돌파 신뢰도가 높습니다.");
+    if (t.sup) o.push("종가가 지지 " + money(t.sup.a, kr) + " 아래로 내려가면 지지 이탈 — 조정이 길어질 수 있습니다.");
+    if (t.rsi != null && t.rsi >= 70) o.push("RSI " + Math.round(t.rsi) + " 과열권 — 눌림(일시 하락) 때 20일선(" + money(t.m20, kr) + ")을 지키는지 확인하세요.");
+    else if (t.m20 && t.px < t.m20) o.push("20일선(최근 한 달 평균 가격 " + money(t.m20, kr) + ")을 종가로 되찾아야 단기 흐름이 살아납니다.");
+    if (rs && rs.st === "약함") o.push("시장 대비 약세 — 상대 강도(시장보다 강한지)가 돌아서야 반등이 오래갑니다.");
     return o.slice(0, 4);
   }
   function volText(t) {
@@ -336,12 +335,12 @@
     var up = b[n - 1].c >= b[0].c;
     var area = function (fn, col) { var d = "M" + X(0).toFixed(1) + " " + (Hh - P); for (var i = 0; i < n; i++) { var v = fn(off + i); if (v != null) d += "L" + X(i).toFixed(1) + " " + Y(v).toFixed(1); } d += "L" + X(n - 1).toFixed(1) + " " + (Hh - P) + "Z"; return '<defs><linearGradient id="lxaG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".28"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs><path d="' + d + '" fill="url(#lxaG)" stroke="none"/>'; };
     return '<svg class="lxa-ch" viewBox="0 0 ' + W + " " + Hh + '" preserveAspectRatio="none" role="img" aria-label="최근 9개월 가격 · 50일선 · ' + t.longN + '일선 · 매물대">' +
-      (t.tgt ? hl(mid(t.tgt), "#E5484D", "목표 " + money(mid(t.tgt), kr), "2 4") : "") + (tm ? hl(tm, "#A78BFA", "애널리스트 평균 " + money(tm, kr), "6 3") : "") + band(t.res, "#E5484D", "관문 " + rng(t.res ? t.res.a : 0, t.res ? t.res.z : 0, kr)) + band(t.sup, "#3B82F6", "지지 " + rng(t.sup ? t.sup.a : 0, t.sup ? t.sup.z : 0, kr)) +
+      (t.tgt ? hl(mid(t.tgt), "#E5484D", "목표 " + money(mid(t.tgt), kr), "2 4") : "") + (tm ? hl(tm, "#A78BFA", "애널리스트 평균 " + money(tm, kr), "6 3") : "") + band(t.res, "#E5484D", "저항 " + rng(t.res ? t.res.a : 0, t.res ? t.res.z : 0, kr)) + band(t.sup, "#3B82F6", "지지 " + rng(t.sup ? t.sup.a : 0, t.sup ? t.sup.z : 0, kr)) +
       line(function (i) { return sma(cl, t.longN, i + 1); }, "#9aa3b2", 1.2, "4 3") + line(function (i) { return sma(cl, 50, i + 1); }, "#F5A524", 1.3) +
       area(function (i) { return cl[i]; }, up ? "#E5484D" : "#3B82F6") +
       line(function (i) { return cl[i]; }, up ? "#E5484D" : "#3B82F6", 1.8) +
       '<circle cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(b[n - 1].c).toFixed(1) + '" r="3.2" fill="currentColor"/></svg>' +
-      '<div class="lxa-lg"><span><i style="background:' + (up ? "#E5484D" : "#3B82F6") + '"></i>가격</span><span><i style="background:#F5A524"></i>50일선</span><span><i style="background:#9aa3b2"></i>' + t.longN + '일선</span><span><i style="background:#E5484D;opacity:.4"></i>위 관문</span><span><i style="background:#3B82F6;opacity:.4"></i>아래 지지</span>' + (t.tgt ? '<span><i style="background:#E5484D"></i>다음 목표</span>' : "") + (tm ? '<span><i style="background:#A78BFA"></i>애널리스트 평균</span>' : "") + "</div>";
+      '<div class="lxa-lg"><span><i style="background:' + (up ? "#E5484D" : "#3B82F6") + '"></i>가격</span><span><i style="background:#F5A524"></i>50일선</span><span><i style="background:#9aa3b2"></i>' + t.longN + '일선</span><span><i style="background:#E5484D;opacity:.4"></i>저항</span><span><i style="background:#3B82F6;opacity:.4"></i>지지</span>' + (t.tgt ? '<span><i style="background:#E5484D"></i>다음 목표</span>' : "") + (tm ? '<span><i style="background:#A78BFA"></i>애널리스트 평균</span>' : "") + "</div>";
   }
   function qBars(sym, qe) {
     if (!qe || !qe.ok) return "";
@@ -365,7 +364,7 @@
     var X = function (p) { return Math.max(0, Math.min(100, (p - lo) / sp * 100)); };
     var seg = function (z, c) { return z ? '<i class="z ' + c + '" style="left:' + X(z.a).toFixed(1) + "%;width:" + Math.max(1.5, X(z.z) - X(z.a)).toFixed(1) + '%"></i>' : ""; };
     var tl = [];
-    if (t.sup) tl.push([mid(t.sup), "s", "지지"]); tl.push([t.px, "p", "현재"]); if (t.res) tl.push([mid(t.res), "r", "관문"]); if (t.tgt) tl.push([mid(t.tgt), "g", "목표"]);
+    if (t.sup) tl.push([mid(t.sup), "s", "지지"]); tl.push([t.px, "p", "현재가"]); if (t.res) tl.push([mid(t.res), "r", "저항"]); if (t.tgt) tl.push([mid(t.tgt), "g", "목표"]);
     tl.sort(function (x, y) { return x[0] - y[0]; });
     var last = [-99, -99], two = false;   // 라벨이 겹치면(가까운 가격대) 다음 줄로 내린다
     var tks = tl.map(function (x) { var pc = X(x[0]), r = 0; if (pc - last[0] < 25) r = last[1] ? 0 : 1; if (r) two = true; last = [pc, r]; return '<span class="tk ' + x[1] + '" style="left:' + pc.toFixed(1) + "%;top:" + (r * 44) + 'px"><b>' + esc(x[2]) + "</b><em>" + esc(money(x[0], kr)) + "</em></span>"; }).join("");
@@ -405,7 +404,7 @@
     var f = fundRead(sym, c.qe, o.fund, t.px), an = analystRead(c.an, t, kr), rs = rsRead(t, c.mk), sc = scenario(t, kr), ev = c.ev;
     var tg = ['<span class="' + (t.L === "up" ? "up" : t.L === "down" ? "dn" : "") + '">장기 ' + ({ up: "상승", down: "하락", side: "횡보" })[t.L] + "</span>",
       '<span>중기 ' + ({ trend: "추세 지속", pullback: "조정 중", rebound: "반등 시도", relief: "기술적 반등", reliefTry: "반등 시도", falling: "하락 지속", rangeHi: "박스 상단", rangeLo: "박스 하단" })[t.M] + "</span>",
-      '<span class="' + (t.ctrl === "buy" ? "up" : t.ctrl === "sell" ? "dn" : "") + '">주도권 ' + ({ buy: "매수", sell: "매도", even: "팽팽" })[t.ctrl] + "</span>",
+      '<span class="' + (t.ctrl === "buy" ? "up" : t.ctrl === "sell" ? "dn" : "") + '">수급 ' + ({ buy: "매수 우위", sell: "매도 우위", even: "팽팽" })[t.ctrl] + "</span>",
       f.lines.length ? '<span class="' + (f.pos >= f.neg + 2 ? "up" : f.neg >= f.pos + 2 ? "dn" : "") + '">실적 ' + (f.pos >= f.neg + 2 ? "우호" : f.neg >= f.pos + 2 ? "부담" : "중립") + "</span>" : "",
       rs ? '<span class="' + (rs.st === "강함" ? "up" : rs.st === "약함" ? "dn" : "") + '">시장 대비 ' + rs.st + "</span>" : ""].join("");
     var lv = levelText(t, kr), cps = checkpoints(t, ev, kr, rs);
@@ -417,14 +416,14 @@
     return '<div class="lxa">' +
       '<div class="bx vd"><div class="tag">' + tg + '</div><p class="sm">' + esc(summaryText(t, f, ev, kr)) + '</p><p class="ph"><em>' + esc(phaseText(t)) + "</em></p>" +
         lvBar(t, kr) + '<p class="t">' + esc(ctrlText(t)) + " " + esc(lv.join(" ")) + "</p>" +
-        '<p class="t">' + esc(linkText(t, f)) + "</p></div>" +
+        '<p class="t">' + esc(linkText(t, f)) + "</p>" + '<p class="ft" style="margin:8px 0 0">용어 · <b>지지</b> 하락을 받쳐 준 가격대 · <b>저항</b> 상승을 막아 온 가격대 · <b>매물대</b> 과거 거래가 몰린 가격대 · <b>이동평균선</b> 최근 N일 평균 가격 · <b>RSI</b> 과열(70↑)·과매도(30↓) 지표 · <b>종가</b> 하루 마감 가격</p></div>' +
       '<div class="bx"><h5>시나리오</h5><div class="lxa-sc"><div class="u"><b><i aria-hidden="true">↗</i>상승 시나리오</b><span>' + esc(sc.up.text) + '</span></div><div class="d"><b><i aria-hidden="true">↘</i>하락 시나리오</b><span>' + esc(sc.dn.text) + "</span></div></div>" + (sc.rr ? '<p class="t rr">' + esc(sc.rr.text) + "</p>" : "") + "</div>" +
       '<div class="bx">' + chartSvg(bars, t, kr, c.an && c.an.ok ? c.an.tgtMean : null) + "</div>" +
       (cps.length ? fold("체크포인트", cps[0], ul(cps, "lxa-tl"), true) : "") +
       (an || rs ? fold("애널리스트 · 시장 대비", an ? an.lines[0] : rs.text, (dt >= 5 ? ring(((dist.strongBuy || 0) + (dist.buy || 0)) / dt * 100, "매수 의견 " + Math.round(((dist.strongBuy || 0) + (dist.buy || 0)) / dt * 100) + "%", "애널리스트 " + dt + "명") : "") + bar + ul((an ? an.lines : []).concat(an ? [an.link] : [], rs ? [rs.text] : []))) : "") +
       fold("차트 근거", shortText(t), '<ul><li>' + esc(shortText(t)) + "</li><li>" + esc(t.longN + "일선 " + money(t.mL, kr) + " (20일 기울기 " + pct(t.slope, 2) + ") · 50일선 " + money(t.m50, kr) + " · 하루 평균 변동폭(ATR) " + money(t.atr, kr)) + "</li><li>" + esc(volText(t)) + "</li>" +
-        (t.res ? "<li>" + esc("위 관문: " + rng(t.res.a, t.res.z, kr) + (t.res.k === "vp" ? " — 최근 120일 동안 거래가 가장 많이 쌓인 가격대(사 둔 사람이 많아 본전 매물이 나오는 자리)" : t.res.k === "ma" ? " — 위쪽에 두꺼운 매물대·스윙 고점이 가까이 없어 " + t.res.nm + "을 첫 회복 관문으로 본다" : " — 최근 120일의 직전 스윙 고점")) + "</li>" : "") +
-        (t.sup ? "<li>" + esc("아래 지지: " + rng(t.sup.a, t.sup.z, kr) + (t.sup.k === "vp" ? " — 거래가 많이 쌓인 아래쪽 가격대" : " — 직전 스윙 저점")) + "</li>" : "") + "</ul>") +
+        (t.res ? "<li>" + esc("저항: " + rng(t.res.a, t.res.z, kr) + (t.res.k === "vp" ? " — 최근 120일 동안 거래가 가장 많이 쌓인 가격대(사 둔 사람이 많아 본전 매물이 나오는 자리)" : t.res.k === "ma" ? " — 위쪽에 두꺼운 매물대·스윙 고점이 가까이 없어 " + t.res.nm + "을 첫 회복 관문으로 본다" : " — 최근 120일의 직전 스윙 고점")) + "</li>" : "") +
+        (t.sup ? "<li>" + esc("지지: " + rng(t.sup.a, t.sup.z, kr) + (t.sup.k === "vp" ? " — 거래가 많이 쌓인 아래쪽 가격대" : " — 직전 스윙 저점")) + "</li>" : "") + "</ul>") +
       (f.lines.length || (c.qe && c.qe.ok) ? fold("실적 · 재무 · 업종 비교", f.lines[0] || "", qBars(sym, c.qe) + ul(f.lines), true) : (c.qe == null ? '<div class="bx"><div class="emp">실적 자료를 받는 중…</div></div>' : "")) +
       (f.val.length ? fold("밸류에이션 · 수익성", f.val[0], ul(f.val)) : "") +
       '<p class="ft">규칙으로 쓴 해설이며 예측이 아닙니다 · 가격대는 최근 1년 일봉에서 계산 · 실적·컨센서스: ' + esc((c.qe && c.qe.src) || "—") + " · 목표가: " + esc((c.an && c.an.src) || "—") + " · 업종 비교: 같은 업종 재무 중앙값(표본 5 이상) · 투자 권유 아님</p></div>";
