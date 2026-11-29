@@ -12,6 +12,8 @@
 
 ## Current handoff
 
+- **V33.893 (11/29)** 라이브 전수 점검(PC·폰 · 초보/전문 · 다크/라이트 · 조작) 결과 수정: ① ★라이트 모드 고장★ — 밤바다 사진이 라이트에도 깔려 진한 글자가 안 보임 → 라이트는 밝은 막 + 밝은 유리 판 ② V33.887 글자 그림자가 그라데이션 제목(.page-title, background-clip:text)을 어둡게 덮음 → 제목만 그림자 없음 ③ 호가창이 대시보드→종목 진입 때 5초간 "불러오는 중" → 상세 열리는 순간 요청(orderbook.js) ④ 폰 로그인 안내창(#luxGate): 세로 flex 가 칸을 찌그러뜨려 점·문장 겹침/버튼 잘림 → flex-shrink:0 + 키 작은 폰 압축. 콘솔 오류·HTTP 4xx/5xx·가로 넘침은 PC·폰 전 화면 0건.
+
 - **V33.892 (11/29)** 인스타 DM 미리보기가 가운데 정사각형으로 잘려 양옆이 잘림(사용자 스크린샷) → 정사각형 카드 public/og-sq.jpg(1200×1200) · /p/go·/p/ig(새 주소, 캐시 회피) 가 사용 · robots 미리보기 봇에 /og-sq.jpg 허용. 가로 카드(og-card4)는 메인 주소·카톡·X 용으로 유지.
 
 - **V33.891 (11/29)** 인스타 DM 미리보기 안 뜸(사용자): 우리 쪽 응답은 정상(facebookexternalhit·meta-externalfetcher·Instagram UA 모두 200 + og-card4). robots 에 meta-externalfetcher(사람이 보낸 링크 미리보기 수집기) 추가 · Meta 가 막혀 있던 때 / 를 캐시했을 수 있어 새 주소 lux-inv.com/p/go(og-card4 · og:url 자기 자신) 추가, /p/lux 카드도 og-card4 로. 그래도 안 뜨면 Meta 쪽 도메인 제한(계정 정지 때 링크 신고) 가능성 — 사이트에서 못 고침, 페이스북 공유 디버거로 확인 필요.

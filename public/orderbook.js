@@ -81,6 +81,9 @@
     if (!timer) timer = setInterval(pull, 5000);
   }
   D.addEventListener("visibilitychange", function () { if (!D.hidden) pull(); });
+  /* [V33.893] 점검 11/29: 대시보드에서 종목을 누르면 화면 전환이 끝나기 전에 첫 요청 두 번(0·600ms)이 다 건너뛰어져 5초 주기까지 '불러오는 중…' 이 남았다 → 종목 상세가 열리는 순간 바로 가져온다 */
+  (function () { var pg = el("page-detail"); if (!pg || !window.MutationObserver) return; var was = pg.classList.contains("active");
+    new MutationObserver(function () { var on = pg.classList.contains("active"); if (on && !was) setTimeout(pull, 0); was = on; }).observe(pg, { attributes: true, attributeFilter: ["class"] }); })();
   /* [V33.839] 종목 정보 탭 '호가' 안에 창을 옮겨 크게 보여 준다(탭을 바꾸면 그 자리가 지워지고, 다음 그리기에서 원래 자리에 다시 생긴다) */
   function mount(slot) {
     if (!slot || !sym) return; css();
