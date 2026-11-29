@@ -87,6 +87,7 @@
       "@media(max-width:1100px){#easyDash .ixs{grid-template-columns:repeat(3,minmax(0,1fr))}#easyDash .g32{grid-template-columns:minmax(0,1fr)}}" +
       "@media(max-width:760px){#easyDash{padding:0 12px 30px}#easyDash .g2,#easyDash .br{grid-template-columns:minmax(0,1fr)}#easyDash .hd h1{font-size:21px}#easyDash .ixs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:12px;margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}#easyDash .ixs::-webkit-scrollbar{display:none}#easyDash .ix{flex:0 0 42%;scroll-snap-align:start}#easyDash .map{height:340px}#easyDash .c{padding:14px 12px;border-radius:14px}#easyDash td.k{display:none}#easyDash .wv{font-size:24px}}" +
       /* UI 다듬기: 토스식 — 테두리 줄이고 위계·숫자 정렬 · 접는 카드 */
+      "#easyDash .ezix{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;margin:10px 0 0;padding:2px 0;font-size:13px;white-space:nowrap}#easyDash .ezix::-webkit-scrollbar{display:none}#easyDash .ezix span{display:inline-flex;gap:6px;align-items:baseline}#easyDash .ezix em{font-style:normal;opacity:.7}#easyDash .ezix b{font-weight:700}#easyDash .ezt{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px;border-bottom:1px solid var(--e-bd)}#easyDash .ezt button{border:0;background:none;color:inherit;font:inherit;font-size:15px;font-weight:600;padding:8px 12px 10px;opacity:.55;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}#easyDash .ezt button.on{opacity:1;border-bottom-color:currentColor}#easyDash .ezr{list-style:none;margin:0;padding:0}#easyDash .ezr li{display:flex;align-items:center;gap:12px;padding:10px 4px;cursor:pointer;border-radius:12px}#easyDash .ezr li:hover{background:rgba(255,255,255,.05)}#easyDash .ezr .n{width:20px;text-align:center;font-weight:700;opacity:.75;font-size:15px}#easyDash .ezlo{flex:0 0 40px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;text-shadow:none}#easyDash .ezr .t{display:flex;flex-direction:column;gap:2px;min-width:0}#easyDash .ezr .t b{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#easyDash .ezr .t span{font-size:14px;opacity:.85}#easyDash .ezr .t i{font-style:normal;font-weight:700}#easyDash .ezr i.up{color:var(--e-up)}#easyDash .ezr i.dn{color:var(--e-dn)}#easyDash .ezix i{font-style:normal;font-weight:700}#easyDash .ezix i.up{color:var(--e-up)}#easyDash .ezix i.dn{color:var(--e-dn)}#easyDash .ezc{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px 0 0;padding:2px 0}#easyDash .ezc::-webkit-scrollbar{display:none}#easyDash .ezc button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:76px;padding:10px 12px;border-radius:16px;border:1px solid var(--e-bd);background:rgba(255,255,255,.05);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);color:inherit;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}#easyDash .ezc button span{font-size:22px;line-height:1}#easyDash .ezc button.on{background:rgba(91,140,255,.24);border-color:rgba(140,180,255,.55)}#easyDash .ezmore-b.sm{min-height:40px;margin:8px 0 0;font-size:13.5px}@media(min-width:900px){#easyDash .ezr{column-count:2;column-gap:36px}#easyDash .ezr li{break-inside:avoid}}" +
       "#easyDash .ezm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}#easyDash .ez1{display:flex;flex-direction:column;gap:4px}#easyDash .ezk{font-size:14px;font-weight:700;opacity:.85}#easyDash .ezv{font-size:30px;font-weight:800;letter-spacing:-.02em}#easyDash .ezw{font-size:15px;font-weight:600;opacity:.9}#easyDash .ez1 svg{margin-top:6px;width:100%;height:34px}#easyDash .ezmore-b{display:block;width:100%;margin:14px 0 4px;min-height:46px;border-radius:999px;border:1px solid var(--e-bd);background:transparent;color:inherit;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}#easyDash .ezmore{margin-top:6px}@media(max-width:760px){#easyDash .ezv{font-size:24px}#easyDash .ez1{padding:14px!important}}" +
       "#easyDash{font-variant-numeric:tabular-nums}#easyDash .c{border:0;border-radius:18px;padding:18px}html[data-theme=light] #easyDash .c{box-shadow:0 1px 2px rgba(16,24,40,.05)}" +
       "#easyDash .hd{margin:0 2px 16px}#easyDash .hd h1{font-size:26px;letter-spacing:-.7px}#easyDash .pro{border:0;background:var(--e-c2);border-radius:999px;padding:7px 12px}" +
@@ -313,7 +314,8 @@
     return '<div class="g g2" style="margin-top:0;gap:0 24px"><div><div class="cap up">▲ 상승 상위</div>' + rowsOf(up, sub) + '</div><div><div class="cap dn">▼ 하락 상위</div>' + rowsOf(dn, sub) + '</div></div><div class="note"><span>시가총액 상위 300곳 중 · 레버리지·ETF 제외</span></div>';
   }
   // ── [V33.778] AI 업종 전망(단기·중기·장기) — outlook.js 규칙 엔진 ──
-  var popAll = false, mvSide = "up";   // [V33.792] 폰 전용 상태
+  var popAll = false, mvSide = "up", rkTab = "pop", rkAll = false, rkCat = "all", BD = null, bdBusy = false;
+  function bdGet() { if (bdBusy) return; bdBusy = true; fetch("/api/bonds").then(function (r) { return r.json(); }).then(function (j) { BD = [].concat((j.us && j.us.watchlist) || [], (j.kr && j.kr.watchlist) || []).filter(function (x) { return x && x.price > 0 && typeof x.dayPct === "number"; }); bdBusy = false; draw(); }).catch(function () { bdBusy = false; BD = []; draw(); }); }   // [V33.792] 폰 전용 상태
   function isPhone() { try { return window.innerWidth <= 760; } catch (e) { return false; } }
   var olKey = "semis", olOpen = false, ezOpen = {};   // ezOpen: 접어 둔 카드의 펼침 상태(이 화면에서만)
   function outlookCard() {
@@ -351,15 +353,36 @@
     var keep = window.scrollY;
     el.__drawnAt = stAt; el.__drawnPb = PB;
     var L = '<div class="ld">불러오는 중…</div>';
-    /* [V33.895] ★찐초보 화면★(사용자 11/29 "초보자용 정보 많이 줄여 · 초보들이 아직도 복잡하다") — 첫 화면은 딱 세 가지:
-       ① 오늘 미국·한국 시장이 올랐나 내렸나(점수 숫자 없이 % 와 한 줄 말) ② 이름 아는 회사 6곳(이름·가격·등락만) ③ 모의투자 시작.
-       나머지(지수 5개·상승/하락 수·시장 지도·1년 전·용어·AI 전망·AI 관심·급등락)는 '더 많은 정보 보기' 를 눌러야 펼친다. */
+    /* [V33.896] ★정보량 = 증권 앱 '발견' 수준★(사용자 11/29 스크린샷 "초보자용 이 정도까지 정보 줄여라" · 디자인은 지금 유리 그대로) —
+       첫 화면 = ① 지수 작게 한 줄(이름·값·%) ② 실시간 순위 하나(탭: 인기·급상승·급하락·거래대금) — 한 줄 = 순위·로고·이름·가격 %
+       ③ 가상 1억 시작하기 · 나머지는 '더 많은 정보 보기' 안. */
     var mo = !!ezOpen.more;
-    var mood = function (mk) { var q = idx(mk === "us" ? "^GSPC" : "^KS11"); if (!q || typeof q.dayPct !== "number") return '<div class="c ez1"><div class="ezk">' + (mk === "us" ? "🇺🇸 미국 시장" : "🇰🇷 한국 시장") + '</div><div class="ld">불러오는 중…</div></div>';
-      var d = q.dayPct, a = Math.abs(d), w = a < 0.2 ? "거의 그대로예요" : d > 0 ? (a >= 1 ? "많이 올랐어요" : "조금 올랐어요") : (a >= 1 ? "많이 내렸어요" : "조금 내렸어요");
-      return '<div class="c ez1"><div class="ezk">' + (mk === "us" ? "🇺🇸 미국 시장" : "🇰🇷 한국 시장") + '</div><div class="ezv ' + cls(d) + '">' + (a < 0.2 ? "＝ " : d > 0 ? "▲ " : "▼ ") + pct(d) + '</div><div class="ezw">' + w + "</div>" + spark((q.history || []).slice(-40), d >= 0, 200, 34, true) + "</div>"; };
-    var easyPop = function () { var it = FAM.slice(0, 6).map(function (f) { var x = Q(f[0]); return x ? { s: f[0], nm: x.name || f[0], px: x.price, dp: x.dayPct, mk: isKr(f[0]) ? "kr" : "us", d: f[1] } : null; }).filter(Boolean);
-      return it.length ? rowsOf(it, function (x) { return esc(x.d); }) : '<div class="ld">불러오는 중…</div>'; };
+    var ixLine = function () { var L2 = [["^IXIC", "나스닥"], ["^GSPC", "S&P 500"], ["^KS11", "코스피"], ["^KQ11", "코스닥"]];
+      return '<div class="ezix">' + L2.map(function (x) { var q = idx(x[0]); if (!q) return ""; return '<span><em>' + esc(x[1]) + "</em><b>" + num(q.price, 2) + '</b><i class="' + cls(q.dayPct) + '">' + pct(q.dayPct) + "</i></span>"; }).join("") + "</div>"; };
+    var PAL = ["#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6", "#06b6d4", "#ec4899", "#64748b"];
+    var logo = function (sym, nm) { var f = FAM.filter(function (z) { return z[0] === sym; })[0], h = 0; for (var k = 0; k < sym.length; k++) h = (h * 31 + sym.charCodeAt(k)) >>> 0;
+      var bg = f ? f[2] : PAL[h % PAL.length]; return '<span class="ezlo" style="background:' + bg + (bg === "#FEE500" ? ";color:#3A1D1D" : "") + '">' + esc(((String(nm || "").match(/\(([A-Z]+)\)/) || [])[1] || String(nm || sym).replace(/^[^A-Za-z0-9가-힣]+/, "")).slice(0, 1)) + "</span>"; };
+    var rank = function () {
+      /* [V33.896] 카테고리 버튼(사용자 "미국장·한국장·채권·ETF 따로 볼 수 있게") — 고른 묶음 안에서 탭 순위 */
+      var all = ((ST && ST.watchlist) || []).filter(function (x) { return typeof x.dayPct === "number" && x.price > 0 && !LEV.test(x.name || "") && LEVS.indexOf(x.symbol) < 0; }), pool;
+      if (rkCat === "bond") { if (!BD) { bdGet(); return '<div class="ld">채권 불러오는 중…</div>'; } pool = BD; }
+      else if (rkCat === "etf") pool = all.filter(function (x) { return x.isEtf; });
+      else pool = all.filter(function (x) { return !x.isEtf && x.mcap > 0 && (rkCat === "all" || x.market === rkCat); });
+      var amt = function (x) { return (x.vol || 0) * x.price * (x.market === "kr" || isKr(x.symbol) ? 1 : 1350); };
+      var big = rkCat === "etf" || rkCat === "bond" ? pool.slice().sort(function (a, b) { return amt(b) - amt(a); }) : pool.slice().sort(function (a, b) { return b.mcap - a.mcap; }).slice(0, 300), list;
+      if (rkTab === "up") list = big.slice().sort(function (a, b) { return b.dayPct - a.dayPct; });
+      else if (rkTab === "dn") list = big.slice().sort(function (a, b) { return a.dayPct - b.dayPct; });
+      else if (rkTab === "amt") list = pool.slice().sort(function (a, b) { return amt(b) - amt(a); });
+      else if (rkCat === "all" || rkCat === "us" || rkCat === "kr") list = FAM.map(function (f) { return Q(f[0]); }).filter(function (x) { return x && (rkCat === "all" || x.market === rkCat); }).concat(big.slice(0, 20)).filter(function (x, k, arr) { return arr.indexOf(x) === k; });
+      else list = big;
+      list = list.slice(0, rkAll ? 20 : 10);
+      var tabs = '<div class="ezt">' + [["pop", "인기"], ["up", "급상승"], ["dn", "급하락"], ["amt", "거래대금"]].map(function (t) { return '<button type="button" data-rk="' + t[0] + '" class="' + (rkTab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("") + "</div>";
+      if (!list.length) return tabs + '<div class="ld">불러오는 중…</div>';
+      return tabs + '<ol class="ezr">' + list.map(function (x, k) { var mk = /^bd/.test(x.market || "") ? (x.market === "bdkr" ? "kr" : "us") : (x.market || (isKr(x.symbol) ? "kr" : "us"));
+        return '<li data-sym="' + esc(x.symbol) + '"><span class="n">' + (k + 1) + "</span>" + logo(x.symbol, x.name) + '<span class="t"><b>' + esc(x.name || x.symbol) + '</b><span>' + (mk === "kr" ? Math.round(x.price).toLocaleString() + "원" : "$" + num(x.price, 2)) + ' <i class="' + cls(x.dayPct) + '">' + pct(x.dayPct) + "</i></span></span></li>"; }).join("") + "</ol>" +
+        (list.length >= 10 || rkAll ? '<button type="button" class="ezmore-b sm" data-rkall="1">' + (rkAll ? "접기" : "20위까지 보기") + "</button>" : "");
+    };
+    var cats = function () { return '<div class="ezc">' + [["all", "✨", "전체"], ["us", "🇺🇸", "해외주식"], ["kr", "🇰🇷", "국내주식"], ["bond", "🏦", "채권"], ["etf", "📦", "ETF"]].map(function (c) { return '<button type="button" data-rkc="' + c[0] + '" class="' + (rkCat === c[0] ? "on" : "") + '"><span>' + c[1] + "</span>" + c[2] + "</button>"; }).join("") + "</div>"; };
     var more =
       (ST ? ixTiles() + '<div class="br">' + breadth("us") + breadth("kr") + "</div>" : "") +
       '<div class="g g32">' + mapHtml() +
@@ -369,8 +392,9 @@
       '<div class="g g2"><div class="c"><div class="ch"><b>AI 관심 종목</b><span>매일 새로 계산</span></div>' + aiPicks() + '</div><div class="c"><div class="ch"><b>오늘의 급등·급락</b><span>전일 종가 대비</span></div>' + (ST ? movers() : L) + "</div></div>";
     el.innerHTML =
       '<div class="hd"><div><h1>오늘의 시장</h1><p>' + today() + '</p></div><button type="button" class="pro" data-pro="1">전문가 화면 →</button></div>' +
-      '<div class="ezm">' + mood("us") + mood("kr") + "</div>" +
-      '<div class="c" style="margin-top:12px"><div class="ch"><b>이름 아는 회사</b><span>누르면 AI가 설명해 줘요</span></div>' + (ST ? easyPop() : L) + "</div>" +
+      (ST ? ixLine() : "") +
+      cats() +
+      '<div class="c" style="margin-top:12px"><div class="ch"><b>실시간 순위</b><span>누르면 AI가 설명해 줘요</span></div>' + (ST ? rank() : L) + "</div>" +
       '<div class="c cta" style="margin-top:12px"><div><b>가상 1억 원으로 연습해 보기</b><p>진짜 돈 없이 사고팔아 보세요 · 무료</p></div><button type="button" data-mine="1">시작하기</button></div>' +
       '<button type="button" class="ezmore-b" data-ez="more" aria-expanded="' + mo + '">' + (mo ? "정보 접기 ▴" : "더 많은 정보 보기 ▾") + "</button>" +
       (mo ? '<div class="ezmore">' + more + "</div>" : "");
@@ -380,6 +404,8 @@
     if (window.scrollY !== keep) try { window.scrollTo(0, keep); } catch (e) {}
   }
   function onClick(e) {
+    var tc = e.target.closest("[data-rkc]"); if (tc) { rkCat = tc.getAttribute("data-rkc"); rkAll = false; draw(); return; }
+    var tr = e.target.closest("[data-rk],[data-rkall]"); if (tr) { if (tr.hasAttribute("data-rkall")) rkAll = !rkAll; else { rkTab = tr.getAttribute("data-rk"); rkAll = false; } draw(); return; }
     var t0 = e.target.closest("[data-popall],[data-mv]");
     if (t0) { if (t0.hasAttribute("data-popall")) popAll = !popAll; else mvSide = t0.getAttribute("data-mv"); draw(); return; }
     var t = e.target.closest("[data-sym],[data-wsym],[data-wamt],[data-term],[data-pro],[data-mine],[data-mapmk],[data-olk],[data-olopen],[data-ez]"); if (!t) return;
