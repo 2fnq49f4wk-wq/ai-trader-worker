@@ -87,6 +87,7 @@
       "@media(max-width:1100px){#easyDash .ixs{grid-template-columns:repeat(3,minmax(0,1fr))}#easyDash .g32{grid-template-columns:minmax(0,1fr)}}" +
       "@media(max-width:760px){#easyDash{padding:0 12px 30px}#easyDash .g2,#easyDash .br{grid-template-columns:minmax(0,1fr)}#easyDash .hd h1{font-size:21px}#easyDash .ixs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:12px;margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}#easyDash .ixs::-webkit-scrollbar{display:none}#easyDash .ix{flex:0 0 42%;scroll-snap-align:start}#easyDash .map{height:340px}#easyDash .c{padding:14px 12px;border-radius:14px}#easyDash td.k{display:none}#easyDash .wv{font-size:24px}}" +
       /* UI 다듬기: 토스식 — 테두리 줄이고 위계·숫자 정렬 · 접는 카드 */
+      "#easyDash .ezm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}#easyDash .ez1{display:flex;flex-direction:column;gap:4px}#easyDash .ezk{font-size:14px;font-weight:700;opacity:.85}#easyDash .ezv{font-size:30px;font-weight:800;letter-spacing:-.02em}#easyDash .ezw{font-size:15px;font-weight:600;opacity:.9}#easyDash .ez1 svg{margin-top:6px;width:100%;height:34px}#easyDash .ezmore-b{display:block;width:100%;margin:14px 0 4px;min-height:46px;border-radius:999px;border:1px solid var(--e-bd);background:transparent;color:inherit;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}#easyDash .ezmore{margin-top:6px}@media(max-width:760px){#easyDash .ezv{font-size:24px}#easyDash .ez1{padding:14px!important}}" +
       "#easyDash{font-variant-numeric:tabular-nums}#easyDash .c{border:0;border-radius:18px;padding:18px}html[data-theme=light] #easyDash .c{box-shadow:0 1px 2px rgba(16,24,40,.05)}" +
       "#easyDash .hd{margin:0 2px 16px}#easyDash .hd h1{font-size:26px;letter-spacing:-.7px}#easyDash .pro{border:0;background:var(--e-c2);border-radius:999px;padding:7px 12px}" +
       "#easyDash .ch{margin:0 0 14px}#easyDash .ch b{font-size:17px}#easyDash .ch span{color:var(--e-mm)}" +
@@ -350,15 +351,29 @@
     var keep = window.scrollY;
     el.__drawnAt = stAt; el.__drawnPb = PB;
     var L = '<div class="ld">불러오는 중…</div>';
-    el.innerHTML =
-      '<div class="hd"><div><h1>오늘의 시장</h1><p>' + today() + (ST ? sessTxt("us") + sessTxt("kr") : "") + '</p></div><button type="button" class="pro" data-pro="1">전문가 화면 →</button></div>' +
-      (ST ? ixTiles() + '<div class="br">' + breadth("us") + breadth("kr") + "</div>" : '<div class="c">' + L + "</div>") +
+    /* [V33.895] ★찐초보 화면★(사용자 11/29 "초보자용 정보 많이 줄여 · 초보들이 아직도 복잡하다") — 첫 화면은 딱 세 가지:
+       ① 오늘 미국·한국 시장이 올랐나 내렸나(점수 숫자 없이 % 와 한 줄 말) ② 이름 아는 회사 6곳(이름·가격·등락만) ③ 모의투자 시작.
+       나머지(지수 5개·상승/하락 수·시장 지도·1년 전·용어·AI 전망·AI 관심·급등락)는 '더 많은 정보 보기' 를 눌러야 펼친다. */
+    var mo = !!ezOpen.more;
+    var mood = function (mk) { var q = idx(mk === "us" ? "^GSPC" : "^KS11"); if (!q || typeof q.dayPct !== "number") return '<div class="c ez1"><div class="ezk">' + (mk === "us" ? "🇺🇸 미국 시장" : "🇰🇷 한국 시장") + '</div><div class="ld">불러오는 중…</div></div>';
+      var d = q.dayPct, a = Math.abs(d), w = a < 0.2 ? "거의 그대로예요" : d > 0 ? (a >= 1 ? "많이 올랐어요" : "조금 올랐어요") : (a >= 1 ? "많이 내렸어요" : "조금 내렸어요");
+      return '<div class="c ez1"><div class="ezk">' + (mk === "us" ? "🇺🇸 미국 시장" : "🇰🇷 한국 시장") + '</div><div class="ezv ' + cls(d) + '">' + (a < 0.2 ? "＝ " : d > 0 ? "▲ " : "▼ ") + pct(d) + '</div><div class="ezw">' + w + "</div>" + spark((q.history || []).slice(-40), d >= 0, 200, 34, true) + "</div>"; };
+    var easyPop = function () { var it = FAM.slice(0, 6).map(function (f) { var x = Q(f[0]); return x ? { s: f[0], nm: x.name || f[0], px: x.price, dp: x.dayPct, mk: isKr(f[0]) ? "kr" : "us", d: f[1] } : null; }).filter(Boolean);
+      return it.length ? rowsOf(it, function (x) { return esc(x.d); }) : '<div class="ld">불러오는 중…</div>'; };
+    var more =
+      (ST ? ixTiles() + '<div class="br">' + breadth("us") + breadth("kr") + "</div>" : "") +
       '<div class="g g32">' + mapHtml() +
         '<div class="c"><div class="ch"><b>1년 전에 투자했다면</b><span>지난 1년</span></div>' + (ST ? whatIf() : L) + '<div style="border-top:1px solid var(--e-bd);margin:14px 0 12px"></div><div class="fz' + (ezOpen.tm ? " open" : "") + '"><div class="ch" style="margin-bottom:8px"><button type="button" class="fzh" data-ez="tm" aria-expanded="' + !!ezOpen.tm + '"><b>오늘의 투자 용어</b><span class="fzs">하루 한 개</span><i class="chev" aria-hidden="true"></i></button></div><div class="fb">' + term() + "</div></div></div></div>" +
       outlookCard() +
-      '<div class="c" style="margin-top:12px"><div class="ch"><b>인기 종목</b><span>누르면 차트·주문</span></div>' + (ST ? popular() : L) + "</div>" +
-      '<div class="g g2"><div class="c"><div class="ch"><b>AI 관심 종목</b><span>매일 새로 계산</span></div>' + aiPicks() + '</div><div class="c"><div class="ch"><b>오늘의 급등·급락</b><span>전일 종가 대비</span></div>' + (ST ? movers() : L) + "</div></div>" +
-      '<div class="c cta" style="margin-top:12px"><div><b>가상 1억 원으로 모의투자</b><p>실제 돈 없이 사고팔기 · 손절 · 수익률 순위까지 연습해 보세요</p></div><button type="button" data-mine="1">모의투자 시작하기</button></div>';
+      '<div class="c" style="margin-top:12px"><div class="ch"><b>인기 종목 전체</b><span>누르면 차트·주문</span></div>' + (ST ? popular() : L) + "</div>" +
+      '<div class="g g2"><div class="c"><div class="ch"><b>AI 관심 종목</b><span>매일 새로 계산</span></div>' + aiPicks() + '</div><div class="c"><div class="ch"><b>오늘의 급등·급락</b><span>전일 종가 대비</span></div>' + (ST ? movers() : L) + "</div></div>";
+    el.innerHTML =
+      '<div class="hd"><div><h1>오늘의 시장</h1><p>' + today() + '</p></div><button type="button" class="pro" data-pro="1">전문가 화면 →</button></div>' +
+      '<div class="ezm">' + mood("us") + mood("kr") + "</div>" +
+      '<div class="c" style="margin-top:12px"><div class="ch"><b>이름 아는 회사</b><span>누르면 AI가 설명해 줘요</span></div>' + (ST ? easyPop() : L) + "</div>" +
+      '<div class="c cta" style="margin-top:12px"><div><b>가상 1억 원으로 연습해 보기</b><p>진짜 돈 없이 사고팔아 보세요 · 무료</p></div><button type="button" data-mine="1">시작하기</button></div>' +
+      '<button type="button" class="ezmore-b" data-ez="more" aria-expanded="' + mo + '">' + (mo ? "정보 접기 ▴" : "더 많은 정보 보기 ▾") + "</button>" +
+      (mo ? '<div class="ezmore">' + more + "</div>" : "");
     /* [V33.888] 첫 방문 배너가 덮고 있으면 지도(폰 CPU4× 0.3초)는 배너가 닫힌 뒤 그린다 — 배너 버튼 반응이 늦던 원인 중 하나 */
     if (H.classList.contains("lux-hero")) { if (!draw.__hw) { draw.__hw = 1; var mo = new MutationObserver(function () { if (H.classList.contains("lux-hero")) return; mo.disconnect(); draw.__hw = 0; setTimeout(drawMap, 60); }); mo.observe(H, { attributes: true, attributeFilter: ["class"] }); } }
     else drawMap();

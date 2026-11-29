@@ -94,7 +94,4 @@ html.lg-on[data-theme="light"] body :is(.lxp-sw,#page-mine .tabs,#pzTabs) :is(bu
    '나중에 · 대시보드 구경하기' 가 창 아래로 밀렸다 → 칸은 찌그러지지 않게(창 안 스크롤) · 키 작은 폰은 소개 카드 높이를 줄인다 */
 #luxGate .in>*{flex-shrink:0}
 @media (max-height:760px){#luxGate .in:not(.itr) .hd .lg{display:none!important}#luxGate .in:not(.itr) .hd{position:absolute;right:16px;top:12px;z-index:2}#luxGate .in:not(.itr) h1{font-size:23px!important;line-height:1.25!important;margin-top:4px!important;padding-right:44px}#luxGate .in:not(.itr) .lead{font-size:12.5px!important;margin:6px 0 10px!important}#luxGate .in .f input{min-height:44px!important}#luxGate .itr h1{font-size:28px!important;line-height:1.2!important}#luxGate .ads{min-height:0!important;margin:10px 0 12px!important}#luxGate .ad .mv{display:none!important}#luxGate .in .p3{min-height:40px!important}}
-/* [V33.894] 사용자 11/29 "배경 첫번째 사진으로 15분 동안만, 그 뒤부터 두번째 사진(번개 구름)으로 계속" — 기본 = storm.jpg ·
-   index.html 머리 스크립트가 배포 뒤 15분 동안만 html.bg-t1 을 단다(시각이 지나면 자동으로 storm). */
-html.bg-t1.lg-on::before,html.bg-t1.lg-on:not([data-theme="light"])::before,html.bg-t1.lg-gl:not([data-theme="light"])::before{background:linear-gradient(180deg,rgba(6,8,16,.5),rgba(6,8,16,.38) 50%,rgba(6,8,16,.55)),#101014 url(/bg/temp-1.jpg) 38% 40%/cover no-repeat!important}
-html.bg-t1.lg-on[data-theme="light"]::before,html.bg-t1.lg-gl[data-theme="light"]::before{background:linear-gradient(180deg,rgba(238,243,252,.8),rgba(226,234,248,.86)),#e8eef9 url(/bg/temp-1.jpg) 38% 40%/cover no-repeat!important}
+/* [V33.895] 배경 = 번개 구름(storm.jpg) 고정 — V33.894 의 15분 임시 사진(bg-t1)은 제거 */

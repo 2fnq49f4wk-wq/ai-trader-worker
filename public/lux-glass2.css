@@ -84,30 +84,31 @@ html body :is(.fv-panel-head,#easyDash .ch){border-bottom:1px solid rgba(128,150
 html body #easyDash .ch{padding-bottom:8px;margin-bottom:10px}
 html body #easyDash .ch>b::before,html body .fv-panel-head::before{content:"";display:inline-block;width:6px;height:6px;border-radius:2px;background:var(--g2-grad);box-shadow:var(--tx-glow);margin-right:7px;vertical-align:1px}
 /* ── 벤토: 초보자 화면(#easyDash) — 12칸 · 폰은 기존 배치 유지 ── */
+/* [V33.895] 찐초보 화면: 벤토 격자는 "더 많은 정보" 안(.ezmore)에만 — 첫 화면(시장 2칸·회사 목록·시작하기)은 위에서 아래로 */
 @media (min-width:761px){
-  html body #easyDash{grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:stretch;grid-auto-flow:row dense}
-  html.lux-easy body #easyDash{display:grid}
-  html body #easyDash>:is(.ixs,.br,.g){display:contents}
-  html body #easyDash :is(.g,.ixs,.br)>*,html body #easyDash>.c{margin:0!important}
-  html body #easyDash>.hd{grid-column:1/-1}
-  html body #easyDash>.ixs>.ix{grid-column:span 2}
-  html body #easyDash>.ixs>.ix:first-child{grid-column:span 4}
-  html body #easyDash>.br>.bri{grid-column:span 6}
-  html body #easyDash>.g32>:first-child{grid-column:span 8}
-  html body #easyDash>.g32>:nth-child(2){grid-column:span 4}
-  html body #easyDash>.c.fz{grid-column:1/-1}
-  html body #easyDash>.c:not(.fz):not(.cta){grid-column:span 7}
-  html body #easyDash>.g2>:first-child{grid-column:span 5}
-  html body #easyDash>.g2>:last-child{grid-column:1/-1}
-  html body #easyDash>.c.cta{grid-column:1/-1}
+  html body #easyDash .ezmore{grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:stretch;grid-auto-flow:row dense}
+  html.lux-easy body #easyDash .ezmore{display:grid}
+  html body #easyDash .ezmore>:is(.ixs,.br,.g){display:contents}
+  html body #easyDash :is(.g,.ixs,.br)>*,html body #easyDash .ezmore>.c{margin:0!important}
+  html body #easyDash .ezmore>.hd{grid-column:1/-1}
+  html body #easyDash .ezmore>.ixs>.ix{grid-column:span 2}
+  html body #easyDash .ezmore>.ixs>.ix:first-child{grid-column:span 4}
+  html body #easyDash .ezmore>.br>.bri{grid-column:span 6}
+  html body #easyDash .ezmore>.g32>:first-child{grid-column:span 8}
+  html body #easyDash .ezmore>.g32>:nth-child(2){grid-column:span 4}
+  html body #easyDash .ezmore>.c.fz{grid-column:1/-1}
+  html body #easyDash .ezmore>.c:not(.fz):not(.cta){grid-column:span 7}
+  html body #easyDash .ezmore>.g2>:first-child{grid-column:span 5}
+  html body #easyDash .ezmore>.g2>:last-child{grid-column:1/-1}
+  html body #easyDash .ezmore>.c.cta{grid-column:1/-1}
   html body #easyDash .ix{min-width:0;padding:10px 12px}
 }
 @media (min-width:761px) and (max-width:1100px){
-  html body #easyDash{grid-template-columns:repeat(6,minmax(0,1fr))}
-  html body #easyDash>.ixs>.ix{grid-column:span 3}
-  html body #easyDash>.ixs>.ix:first-child{grid-column:span 6}
-  html body #easyDash>.br>.bri{grid-column:span 3}
-  html body #easyDash>.g32>:first-child,html body #easyDash>.g32>:nth-child(2),html body #easyDash>.c:not(.fz):not(.cta),html body #easyDash>.g2>:first-child{grid-column:1/-1;grid-row:auto}
+  html body #easyDash .ezmore{grid-template-columns:repeat(6,minmax(0,1fr))}
+  html body #easyDash .ezmore>.ixs>.ix{grid-column:span 3}
+  html body #easyDash .ezmore>.ixs>.ix:first-child{grid-column:span 6}
+  html body #easyDash .ezmore>.br>.bri{grid-column:span 3}
+  html body #easyDash .ezmore>.g32>:first-child,html body #easyDash .ezmore>.g32>:nth-child(2),html body #easyDash .ezmore>.c:not(.fz):not(.cta),html body #easyDash .ezmore>.g2>:first-child{grid-column:1/-1;grid-row:auto}
 }
 /* ── 벤토: 전문가 화면(.fv-deck) ── */
 @media (min-width:1381px){   /* [V33.822] 1101 → 1381: 패드 가로(내용 폭 ~1000)에서 5:7 로 쪼개 TOP MOVERS 등락이 잘리고 지도가 눌렸다 — 그 아래는 원래 배치 */
