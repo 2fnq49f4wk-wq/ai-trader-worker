@@ -16,16 +16,19 @@
      로고 옆 [✦ 글라스] 를 누르면 luxGlass=on + 다크 테마로 다시 연다 · 다시 누르면 off + 라이트. 값은 이 기기에만(서버 일 0). */
   try { if (localStorage.getItem("luxGlass") === "on") H.classList.add("lg-on"); } catch (e) {}
   (function () {
-    function on() { try { return localStorage.getItem("luxGlass") === "on"; } catch (e) { return false; } }
-    function flip() { var v = !on(); try { localStorage.setItem("luxGlass", v ? "on" : "off"); localStorage.setItem("luxTheme", v ? "dark" : "light"); } catch (e) {} location.reload(); }
+    /* [V33.899] 사용자 "라이트·다크·리퀴드 글라스 3 모드 · 누를 때마다 바뀌게 · PC·패드 = 로고 아래 · 폰 = 로고 오른쪽" */
+    function mode() { try { var g = localStorage.getItem("luxGlass"), t = localStorage.getItem("luxTheme"); return g === "on" ? "glass" : t === "dark" ? "dark" : "light"; } catch (e) { return "light"; } }
+    var NX = { light: "dark", dark: "glass", glass: "light" }, LB = { light: ["☀", "라이트"], dark: ["🌙", "다크"], glass: ["✦", "글라스"] };
+    function flip() { var m = NX[mode()]; try { localStorage.setItem("luxGlass", m === "glass" ? "on" : "off"); localStorage.setItem("luxTheme", m === "light" ? "light" : "dark"); } catch (e) {} location.reload(); }
     var st = D.createElement("style");
-    st.textContent = ".lg-tg{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:3px 9px;border-radius:999px;font:600 11px/1.4 inherit;letter-spacing:.02em;cursor:pointer;vertical-align:middle;white-space:nowrap;" +
+    st.textContent = ".lg-tg{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:4px 10px;border-radius:999px;font:600 11.5px/1.4 inherit;letter-spacing:.02em;cursor:pointer;vertical-align:middle;white-space:nowrap;" +
       "border:1px solid rgba(120,140,190,.35);background:rgba(120,140,190,.10);color:inherit;-webkit-tap-highlight-color:transparent;transition:transform .15s}.lg-tg:active{transform:scale(.94)}" +
-      ".lg-tg.on{border-color:rgba(160,200,255,.7);background:linear-gradient(135deg,rgba(125,240,214,.28),rgba(143,180,255,.30),rgba(185,168,255,.28));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 14px rgba(120,170,255,.35)}" +
-      ".lg-tg i{font-style:normal;font-size:12px}.sb-brand .lg-tg{display:flex;width:max-content;margin:8px 0 0}.m-ab-mid .lg-tg{align-self:flex-start;width:auto;flex:0 0 auto;margin:2px 0 0;padding:2px 8px;font-size:10.5px}";
+      ".lg-tg.glass{border-color:rgba(160,200,255,.7);background:linear-gradient(135deg,rgba(125,240,214,.28),rgba(143,180,255,.30),rgba(185,168,255,.28));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 14px rgba(120,170,255,.35)}" +
+      ".lg-tg i{font-style:normal;font-size:12px}.lg-tg u{text-decoration:none;opacity:.55;font-size:10px;margin-left:2px}.sb-brand .lg-tg{display:flex;width:max-content;margin:8px 0 0}" +
+      ".m-ab-mid:has(.lg-tg){display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px}.m-ab-mid .lg-tg{margin:0;padding:3px 9px;font-size:11px;flex:0 0 auto}";
     (D.head || D.documentElement).appendChild(st);
-    function mk() { var b = D.createElement("button"); b.type = "button"; b.className = "lg-tg" + (on() ? " on" : ""); b.setAttribute("aria-pressed", on() ? "true" : "false");
-      b.title = on() ? "리퀴드 글라스 끄기(흰 화면)" : "리퀴드 글라스 켜기"; b.innerHTML = "<i>✦</i>글라스"; b.addEventListener("click", function (e) { e.stopPropagation(); flip(); }); return b; }
+    function mk() { var m = mode(), b = D.createElement("button"); b.type = "button"; b.className = "lg-tg " + m; b.setAttribute("aria-label", "화면 모드: " + LB[m][1] + " — 누르면 " + LB[NX[m]][1]);
+      b.title = "누르면 " + LB[NX[m]][1] + " 모드"; b.innerHTML = "<i>" + LB[m][0] + "</i>" + LB[m][1] + "<u>▸</u>"; b.addEventListener("click", function (e) { e.stopPropagation(); flip(); }); return b; }
     function mount() {
       var n = D.querySelector(".sb-brand .sb-brand-sub") || D.querySelector(".sb-brand .sb-brand-name"); if (n && !n.parentNode.querySelector(".lg-tg")) n.insertAdjacentElement("afterend", mk());
       var t = D.querySelector(".m-ab-mid .m-ab-title"); if (t && !t.parentNode.querySelector(".lg-tg")) t.insertAdjacentElement("afterend", mk());

@@ -12,6 +12,8 @@
 
 ## Current handoff
 
+- **V33.899 (11/29)** 화면 모드 3개(사용자): 라이트(기본) → 다크 → 글라스 순환 버튼 [☀ 라이트 ▸] — PC·패드 = 로고 아래(.sb-brand) · 폰 = 로고 오른쪽(.m-ab-mid 가로). 저장 = luxGlass(on/off) + luxTheme(light/dark). index.html 선반영: luxTheme==="light" 또는 (luxGlass≠on 이고 luxTheme≠dark) → 라이트.
+
 - **V33.898 (11/29)** ① tools/verify-gates.sh 병렬(xargs -P nproc · 228종 그대로 · 5~6분 → 1분 30초 · 실패 검출 확인 · VERIFY_GATES_JOBS=1 이면 순차) ② 흰 화면(라이트) 가독성: WCAG 대비 3 미만 글자 진하게(사이드바 장 상태·LUX-POSITION 탭·초보/전문 스위치·채권 태그·AI 원리 회색) ③ 유리 모드 번개 배경에 어두운 막 + 보조 회색 글자 밝게(사용자 "배경 때문에 회색 글씨 안 보임").
 
 - **V33.897 (11/29)** 리퀴드 글라스 = 기본 꺼짐(사용자 "로고 옆 버튼 · 누르면 유리 · 안 누르면 흰 배경"): lux-liquid.js — localStorage luxGlass==="on" 일 때만 html.lg-on + WebGL. 로고 옆 [✦ 글라스] 버튼(PC .sb-brand 아래 · 폰 .m-ab-title 아래)이 luxGlass on/off + luxTheme dark/light 를 바꾸고 새로고침. index.html 테마 선반영: luxGlass 가 on 이 아니면 라이트(단 off 로 직접 끈 뒤 다크를 고른 경우는 다크 유지).
