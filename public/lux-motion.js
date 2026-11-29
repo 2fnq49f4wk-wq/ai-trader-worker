@@ -41,6 +41,10 @@
       }
       if (animate && !RM && a && act !== cur) pop(act);
       pill._m = { x: x, y: y }; cur = act; first = false;
+      /* [V33.886] 사용자 11/29 스크린샷: 선택 알약이 메뉴 줄을 벗어나 한 칸 아래에 떠 있었다 — 기억해 둔 자리(rc)가 낡으면(사이드바 높이·메뉴 간격·초보자/전문가로 메뉴 수가 바뀜) 그대로 갔다.
+         움직임이 끝난 뒤 화면이 조용할 때 한 번 실제 자리를 다시 재고 어긋났으면 바로 맞춘다(배치는 이미 끝나 있어 강제 배치 없음). */
+      clearTimeout(pill._v); pill._v = setTimeout(function () { var ac = $(itemSel + ".active", host); if (!ac) return; var r2 = rectOf(ac);
+        if (r2 && r2.w && (Math.abs(r2.x - pad[0] - pill._m.x) > 1 || Math.abs(r2.y - pad[1] - pill._m.y) > 1 || Math.abs(r2.h + pad[1] * 2 - h) > 1)) { rc = []; first = true; place(false); } }, 900);
     }
     function pop(act) {
       var a = A(); if (!a) return;
@@ -62,7 +66,7 @@
        사이드바 폭이 바뀔 때(접기·펼치기·다른 탭에서 바꾼 설정)도 크기 관찰로 다시 잰다. */
     addEventListener("pageshow", function () { first = true; sched(false); });
     D.addEventListener("visibilitychange", function () { if (!D.hidden) { first = true; sched(false); } });
-    if (typeof ResizeObserver === "function") { var rw = 0; new ResizeObserver(function (es) { var w = Math.round(es[0].contentRect.width); if (rw && Math.abs(w - rw) > 2) { first = true; sched(false); } rw = w; }).observe(host); }
+    if (typeof ResizeObserver === "function") { var rw = 0; new ResizeObserver(function (es) { var w = Math.round(es[0].contentRect.width), hh = Math.round(es[0].contentRect.height); if ((rw && Math.abs(w - rw) > 2) || (pill._rh && Math.abs(hh - pill._rh) > 2)) { first = true; sched(false); } rw = w; pill._rh = hh; }).observe(host); }
     if (D.fonts && D.fonts.ready) D.fonts.ready.then(function () { first = true; sched(false); });
     H.classList.add("lux-ind"); place(false);
   }

@@ -72,7 +72,7 @@
       if (done) return; var tb = D.querySelector(".m-tabbar"), ab = D.querySelector(".m-appbar"); if (!tb && !ab && !D.querySelector("nav.sidebar")) return; done = true;
       // [V33.883] 데스크톱 사이드바·종목 상세 머리(위로 화면이 지나감)도 실제 화면 굴절(사용자 11/27)
       var sb = D.querySelector("nav.sidebar"), dh = D.querySelector("#page-detail .page-header");
-      [[tb, "1.3", "1.5", "0.08"], [ab, "1", "2", "0.06"], [sb, "1.2", "1", "0.08"], [dh, "1", "2", "0.06"]].forEach(function (x) { var el = x[0]; if (!el) return;
+      [[tb, "1.3", "0.5", "0.08"], [ab, "1", "0.5", "0.06"], [sb, "1.2", "0", "0.08"], [dh, "1", "0", "0.06"]].forEach(function (x) { var el = x[0]; if (!el) return;
         el.setAttribute("data-refract", x[1]); el.setAttribute("data-refract-blur", x[2]); el.setAttribute("data-refract-dispersion", x[3]); el.setAttribute("data-refract-magnify", "0.03"); });
       var sc = D.createElement("script"); sc.src = "/vendor/liquid-refraction.js?v=1"; sc.defer = true; D.head.appendChild(sc);
       // 탭바: 아래로 스크롤하면 줄고(내용에 집중) 위로 올리면 펴짐 — transform 만
@@ -155,17 +155,15 @@
     " vec2 cc=uP+hs;vec2 v=cc+(uP+f-uM-cc)/uMag;vec3 tn=uDk>.5?vec3(.02,.035,.08):vec3(1.);\n" +
     " vec2 e=vec2(.5,0.);vec2 n2=-vec2(sd(pc+e.xy,hs,rI)-sd(pc-e.xy,hs,rI),sd(pc+e.yx,hs,rI)-sd(pc-e.yx,hs,rI));n2=n2/max(length(n2),1e-4);\n" +
     " float t=clamp(dIn/bz,0.,1.);float pr=(1.-t)*(1.-t);\n" +
-    // [V33.880] 사용자 "끝에 경계선만 · 안쪽에서 빛 왜곡과 무지개만" — 띠·그늘·틴트·반사 없음.
-    //  카드 전체가 하나의 렌즈: 가운데 0 → 가장자리로 갈수록 매끄럽게 커지는 굴절(곡선 u^2.2 · 기울기 연속) + 채널별 이동(무지개) · 맨 끝 1px 선(빛 쪽 흰 · 반대쪽 옅은 검)
-    " vec3 c;float L=max(min(hs.x,hs.y),1.);float u=1.-clamp(dIn/L,0.,1.);float pw=pow(u,2.2);\n" +
-    " vec2 s=n2*(bz*1.6*uRefr*pw);float k=uChr*.9*pw;\n" +
-    " if(uFl>.5)c=uDk>.5?vec3(.08,.10,.17):vec3(.96,.97,1.);\n" +
-    " else c=vec3(frost(v+s*(1.+k),uBlur).r,frost(v+s,uBlur).g,frost(v+s*(1.-k),uBlur).b);\n" +
-    " c=mix(c,tn,uTint);\n" +
+    // [V33.886] 사용자 "스크롤하면 배경이 먼저 움직이고 유리 안 그림이 늦게 따라온다" — 원인: 유리 판 그림에 '그 순간 위치의 배경' 을 구워 넣어
+    //  카드가 스크롤로 움직이면 배경(고정)과 어긋났다가 멈춘 뒤 다시 그려졌다. → 그림에서 배경을 빼고 '빛'만 그린다(본체 alpha 0).
+    //  뒤의 사진은 페이지 배경이 그대로 비쳐 언제나 정확히 같이 움직인다. 남는 것: 맨 끝 경계 빛(빛 쪽 흰·반대쪽 옅은 검) · 빛 쪽 곡면의 은은한 광채 · 그림자.
     " float fl=dot(-n2,uLt);float lit=pow(max(fl,0.),1.5),opp=pow(max(-fl,0.),2.);\n" +
-    " float line=exp(-dIn/.55);c=mix(c,vec3(1.),clamp(line*(.22+.6*lit)*uSpec,0.,.9));c=mix(c,vec3(0.),clamp(line*opp*.25,0.,.5)*step(.5,uDk));\n" +
-    " c+=dn;\n float a=uFl>.5?(uDk>.5?.6:.64)+line*.3*uSpec:1.;a=clamp(a,0.,1.)*A;sh*=.35;\n" +
-    " gl_FragColor=vec4(clamp(c,0.,1.)*a,a+sh*(1.-a));}";
+    " float line=exp(-dIn/.55);float glo=exp(-dIn/(bz*.5))*lit*.10;\n" +
+    " float wa=clamp((line*(.22+.6*lit)+glo)*uSpec,0.,.9);float ka=clamp(line*opp*.25,0.,.5)*step(.5,uDk);\n" +
+    " if(uFl>.5){vec3 c=uDk>.5?vec3(.08,.10,.17):vec3(.96,.97,1.);c=mix(c,vec3(1.),wa);float a=((uDk>.5?.6:.64)+line*.3*uSpec)*A;gl_FragColor=vec4(clamp(c,0.,1.)*a,a+sh*.35*(1.-a));return;}\n" +
+    " float a=clamp(wa+ka,0.,1.)*A;vec3 pc2=vec3(1.)*wa*A;\n" +   // 흰 빛(premultiplied) + 검은 그늘(알파만)
+    " gl_FragColor=vec4(pc2,a+sh*.35*(1.-a));}";
 
   function WK() {
     var itex = null, IMW = 1, IMH = 1, gl = null, glc = null, U = {}, prG = null, prB = null, fbo = null, ftex = null, fw = 0, fh = 0, bgGl = null, bgc = null, bgPr = null, UB = {}, TH = null, VW = 0, VH = 0, PR = null;
