@@ -3067,7 +3067,7 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.891";
+const _BUILD_VER = "V33.892";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -31352,7 +31352,7 @@ async function handleRequest(request, env, ctx, _inner) {
   if (path === "/robots.txt") {
     /* [V33.890] 사용자 11/29 "lux-inv.com 을 인스타 같은 데 보내면 아래에 배너(링크 미리보기)가 뜨게" — 미리보기 봇이 첫 화면(/)을 못 읽게 막혀 있어 카드가 안 떴다.
        검색 노출 차단(* Disallow)은 그대로 · 링크 미리보기 봇에만 첫 화면(/$)과 카드 이미지(og-card4.jpg)를 연다. */
-    return new Response("User-agent: facebookexternalhit\nUser-agent: Twitterbot\nUser-agent: kakaotalk-scrap\nUser-agent: meta-externalfetcher\nUser-agent: TelegramBot\nUser-agent: Discordbot\nUser-agent: Slackbot-LinkExpanding\nUser-agent: LinkedInBot\nAllow: /$\nAllow: /p/\nAllow: /promo/\nAllow: /og-card4.jpg\nAllow: /og-card3.png\nDisallow: /\n\nUser-agent: meta-externalagent\nAllow: /p/\nAllow: /promo/\nDisallow: /\n\nUser-agent: *\nDisallow: /\n",
+    return new Response("User-agent: facebookexternalhit\nUser-agent: Twitterbot\nUser-agent: kakaotalk-scrap\nUser-agent: meta-externalfetcher\nUser-agent: TelegramBot\nUser-agent: Discordbot\nUser-agent: Slackbot-LinkExpanding\nUser-agent: LinkedInBot\nAllow: /$\nAllow: /p/\nAllow: /promo/\nAllow: /og-card4.jpg\nAllow: /og-sq.jpg\nAllow: /og-card3.png\nDisallow: /\n\nUser-agent: meta-externalagent\nAllow: /p/\nAllow: /promo/\nDisallow: /\n\nUser-agent: *\nDisallow: /\n",
       { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" } });
   }
   /* [V33.193] ★권한 방어 — 한도 바로 뒤, 라우팅 앞.★ 상태를 바꾸는 요청은 이 워커 자신의
