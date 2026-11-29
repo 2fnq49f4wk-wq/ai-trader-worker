@@ -35,8 +35,8 @@ lg-glass{contain:strict}
 /* [V33.882] 폰 아래 탭: 스크롤 내리면 살짝 줄어듦(애플 탭바) · 굴절 켜지면(.is-refracting) 채움을 걷어 뒤 화면이 보이게 */
 .m-tabbar{transition:transform .35s cubic-bezier(.32,.72,0,1)}
 .m-tabbar.lg-shrink{transform:scale(.9) translateY(6px)}
-html:not([data-theme="light"]) body .m-tabbar.is-refracting,html:not([data-theme="light"]) body .m-appbar.is-refracting{background:rgba(12,17,30,.18)!important;background-image:none!important}
-html[data-theme="light"] body .m-tabbar.is-refracting,html[data-theme="light"] body .m-appbar.is-refracting{background:rgba(255,255,255,.22)!important;background-image:none!important}
+html:not([data-theme="light"]) body .m-tabbar.is-refracting,html:not([data-theme="light"]) body .m-appbar.is-refracting{background:rgba(10,14,28,.58)!important;background-image:none!important}
+html[data-theme="light"] body .m-tabbar.is-refracting,html[data-theme="light"] body .m-appbar.is-refracting{background:rgba(255,255,255,.62)!important;background-image:none!important}
 @media (prefers-reduced-motion:reduce){.m-tabbar.lg-shrink{transform:none}}
 /* [V33.883] Zettersten/skills liquid-glass(MIT) 4층 구성의 '스페큘러 층' — 위 가장자리 밝은 안쪽 빛 · 아래 옅은 빛(선이 아니라 안쪽 반사) · 굴절 중인 사이드바·머리 */
 html body nav.sidebar.is-refracting,html body #page-detail .page-header.is-refracting{isolation:isolate;
@@ -54,7 +54,7 @@ html.lg-on{background:#070b16!important}
 /* [V33.886] 사용자 11/29 "대시보드 말고 LUX-POSITION·MY 부터 전부 리퀴드 글라스로 · 뒤가 안 보이고 블러된 게 많다" — 화면별 실측(감사 스크립트)으로 찾은 판들:
    본체 투명(사진이 그대로 비침) · 흐림 0 · 1px 경계빛 + 위쪽 안쪽 하이라이트 + 옅은 그림자. 셰이더 그림 없이 CSS 만(카드 수에 비례한 GPU 일 없음). */
 html.lg-on body :is(.db-col,#detailIdxStrip,.db-idx,.db-head,.wl-card,#page-mine .card,#page-mine .tabs,.port-card,#posPnlSummary,#pzAll,#pzTabs,.lxp-sw,.pc2,.trades-filters,.tc-tot,.trades-summary,.market-card,.macro-table-wrap,.macro-next-card,.news-sector,.k-panel,.bs-perf,.bs-tile,.k-card,.ko-k,.ko-dos,.pps-item,.pz-don,.pz-cur):is(#lg_,*):is(#lg_,*){
-  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))!important;background-color:transparent!important;
+  background:linear-gradient(180deg,rgba(16,22,42,.30),rgba(8,12,26,.22))!important;background-color:transparent!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:rgba(255,255,255,.13)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(255,255,255,.04),0 14px 34px -22px rgba(0,0,0,.6)!important}
 html.lg-on body :is(.wl-card,.db-head,.tc-cell,.pz-don,.pz-cur,.pps-item,.news-sector,.bs-tile,.ko-dos):is(#lg_,*):is(#lg_,*){box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
@@ -65,3 +65,18 @@ html.lg-on body :is(.tc-cell,.market-card tr,.macro-table-wrap tr,#page-mine .op
 html.lg-on body .page :is(*):not(.lg-keepblur){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.lg-on body .page :is(.modal-macro):is(#lg_,*){background:transparent!important}
 html.lg-on[data-theme="light"] body :is(.db-col,#detailIdxStrip,.db-idx,.wl-card,#page-mine .card,.port-card,#posPnlSummary,#pzAll,.pc2,.market-card,.macro-table-wrap,.k-panel,.bs-perf,.k-card,.ko-k):is(#lg_,*):is(#lg_,*){background:rgba(255,255,255,.3)!important;border-color:rgba(255,255,255,.55)!important}
+/* [V33.886] 폰 점검(사용자 11/29 "폰 화면도 스크롤 점검"): ① 내용이 아래 유리 탭바 위 경계에서 칼처럼 잘려 탭바 뒤로 흐르지 않았다(셸 아래 여백이 스크롤 영역을 끊음)
+   → 셸 아래 여백 0 · 대신 화면(.page) 안쪽 아래 여백으로 같은 높이를 남긴다(마지막 카드는 그대로 탭바 위까지 올라오고, 스크롤 중엔 내용이 유리 뒤로 지나감).
+   ② 메뉴 서랍: 꽉 찬 남색 + 흐림 34px → 흐림 없는 반투명 유리 · 줄 칸 투명. ③ 투명 카드 위 글자가 밝은 구름 위에서 안 읽힘 → 옅은 글자 그림자. */
+@media (max-width:760px){
+  html.lg-on:not(.lux-dz) body .shell{padding-bottom:0!important}
+  html.lg-on:not(.lux-dz) body .shell>.content>.page{padding-bottom:calc(var(--m-tb-h,56px) + 18px + var(--m-sab,0px))!important}
+}
+html.lg-on body .m-drawer-scrim.show{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(4,7,16,.5)!important}
+html.lg-on:not([data-theme="light"]) body .m-drawer.show{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,14,28,.88)!important;background-image:none!important;
+  border:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 60px -20px rgba(0,0,0,.7)!important}
+html.lg-on:not([data-theme="light"]) body .m-drawer :is(.m-dr-nav,.m-dr-act,.m-dr2-st):is(#lg_,*){background:rgba(255,255,255,.035)!important;border-color:rgba(255,255,255,.1)!important}
+html.lg-on:not([data-theme="light"]) body .m-drawer .m-dr2-seg:is(#lg_,*){background:rgba(255,255,255,.06)!important}
+/* [V33.886] 사용자 "글씨 조금 더 선명하게" — 판에 옅은 어두운 색조(사진은 비침) + 글자 바로 둘레의 얇은 윤곽 그림자 */
+html.lg-on:not([data-theme="light"]) body .page{text-shadow:0 0 1px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.55);-webkit-font-smoothing:antialiased}
+html.lg-gl:not([data-theme="light"]) body .lg-g:not(.lg-fl):is(#lg_,.lg-g):is(#lg_,.lg-g){background:rgba(8,12,26,.22)!important}

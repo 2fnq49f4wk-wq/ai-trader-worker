@@ -36,6 +36,8 @@
     '#pbObs .ko-c{position:relative;height:340px;min-width:0}#pbObs .ko-slot{position:absolute;inset:0;contain:strict}',
     '#pbObs .ko-omni{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .6s}#pbObs .ko-omni.ready{opacity:1}',
     '#pbObs .ko-spin{position:relative;display:grid;place-items:center;max-width:100%;max-height:100%;cursor:crosshair;animation:koSpin 140s linear infinite;will-change:transform;border-radius:50%}#pbObs .ko-omni.sel .ko-spin{animation-play-state:paused}#pbObs .ko-mark{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #ffcfb6;box-shadow:0 0 0 4px rgba(255,207,182,.25),0 0 14px #ffcfb6;pointer-events:none}',
+    /* [V33.886] 사용자 11/29 "가운데 홀로그램 조금 더 구체·지구본 느낌·3D 아주 살짝" — 돌지 않는 겹(빛은 고정 · 구체만 돈다): 왼쪽 위 빛 + 오른쪽 아래 그늘 + 가장자리 대기 빛 */
+    '#pbObs .ko-shade{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle at 34% 28%,rgba(170,215,255,.24),rgba(90,150,255,.08) 38%,transparent 64%),radial-gradient(circle at 50% 50%,transparent 58%,rgba(2,8,24,.32) 86%,rgba(2,8,24,.5) 100%);box-shadow:inset 0 0 22px 2px rgba(110,180,255,.22),inset -18px -22px 40px rgba(0,6,20,.35),0 0 38px -6px rgba(70,140,255,.35)}',
     '#pbObs .ko-cv{display:block;max-width:100%;max-height:100%;border-radius:50%}#pbObs .ko-ring{display:none!important}',
     '#pbObs .ko-ring{position:absolute;left:50%;top:50%;border:1px solid rgba(150,200,255,.2);border-radius:50%;pointer-events:none}#pbObs .ko-ring.r1{width:min(100%,440px);aspect-ratio:3.1;transform:translate(-50%,-50%) rotate(-20deg)}#pbObs .ko-ring.r2{width:min(112%,500px);aspect-ratio:3.1;transform:translate(-50%,-50%) rotate(14deg)}',
     '#pbObs .ko-ring i{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(180,210,255,.35)}#pbObs .ko-ring i.on.f{background:#f5c451;box-shadow:0 0 8px #f5c451}#pbObs .ko-ring i.on.c{background:#3ddc97;box-shadow:0 0 8px #3ddc97}',
@@ -237,7 +239,7 @@
     var slot = root && root.querySelector('.ko-slot'); if (!slot) return;
     if (!orbitWrap) {
       orbitWrap = document.createElement('div'); orbitWrap.className = 'ko-omni';
-      orbitWrap.innerHTML = '<div class="ko-spin" role="button" tabindex="-1" aria-label="OMNI 코어 — 점을 눌러 뉴런 역할 보기"><canvas class="ko-cv"></canvas><i class="ko-mark" hidden></i></div><span class="ko-ring r1"></span><span class="ko-ring r2"></span>';
+      orbitWrap.innerHTML = '<div class="ko-spin" role="button" tabindex="-1" aria-label="OMNI 코어 — 점을 눌러 뉴런 역할 보기"><canvas class="ko-cv"></canvas><i class="ko-mark" hidden></i></div><i class="ko-shade" aria-hidden="true"></i><span class="ko-ring r1"></span><span class="ko-ring r2"></span>';
       orbitWrap.querySelector('.ko-spin').addEventListener('click', orbitPick);
     }
     if (orbitWrap.parentNode !== slot) slot.appendChild(orbitWrap);
@@ -295,10 +297,12 @@
     // ① 빛무리 + 홀로그램 격자
     var halo = g.createRadialGradient(cx, cx, S * .05, cx, cx, S * .5); halo.addColorStop(0, 'rgba(40,110,255,.22)'); halo.addColorStop(.55, 'rgba(14,40,110,.18)'); halo.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = halo; g.fillRect(0, 0, S, S);
     g.lineWidth = .6; var o = [0, 0, 0], Rg = mx * 1.02;
-    var poly = function (pts) { g.beginPath(); for (var q = 0; q < pts.length; q++) { rot(pts[q][0], pts[q][1], pts[q][2], o); q ? g.lineTo(o[0], o[1]) : g.moveTo(o[0], o[1]); } g.stroke(); };
-    g.strokeStyle = 'rgba(90,160,255,.13)';
+    /* [V33.886] 격자에 앞뒤 깊이: 앞면(가까움) 선은 밝게 · 뒷면은 옅게 → 지구본처럼 둥근 입체가 읽힌다 */
+    var gF = [], gB = [], pv = [0, 0, 0];
+    var poly = function (pts) { for (var q = 0; q < pts.length; q++) { rot(pts[q][0], pts[q][1], pts[q][2], o); if (q) { (o[2] + pv[2] < 0 ? gF : gB).push(pv[0], pv[1], o[0], o[1]); } pv[0] = o[0]; pv[1] = o[1]; pv[2] = o[2]; } };
     for (var la_ = -75; la_ <= 75; la_ += 15) { var ph = la_ * Math.PI / 180, pts = []; for (var t = 0; t <= 72; t++) { var th = t / 72 * Math.PI * 2; pts.push([Math.cos(ph) * Math.cos(th) * Rg, Math.sin(ph) * Rg, Math.cos(ph) * Math.sin(th) * Rg]); } poly(pts); }
     for (var lo = 0; lo < 180; lo += 15) { var l2 = lo * Math.PI / 180, pm = []; for (var u = 0; u <= 72; u++) { var a2 = u / 72 * Math.PI * 2; pm.push([Math.cos(a2) * Math.cos(l2) * Rg, Math.sin(a2) * Rg, Math.cos(a2) * Math.sin(l2) * Rg]); } poly(pm); }
+    [[gB, 'rgba(90,160,255,.06)', .5], [gF, 'rgba(130,195,255,.34)', .75]].forEach(function (q) { var A = q[0]; g.strokeStyle = q[1]; g.lineWidth = q[2]; g.beginPath(); for (var w = 0; w < A.length; w += 4) { g.moveTo(A[w], A[w + 1]); g.lineTo(A[w + 2], A[w + 3]); } g.stroke(); });
     // ④ 바깥 눈금 고리(HUD) — 회전과 함께 돈다
     g.strokeStyle = 'rgba(120,190,255,.35)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cx, S * .475, 0, Math.PI * 2); g.stroke();
     g.strokeStyle = 'rgba(120,190,255,.18)'; g.setLineDash([2, 5]); g.beginPath(); g.arc(cx, cx, S * .455, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
@@ -342,7 +346,7 @@
     fetch('/api/omni-structure').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (st) {
       var cv = orbitWrap.querySelector('canvas'), box = orbitWrap.getBoundingClientRect();
       var S = Math.max(220, Math.round(Math.min(box.width || 300, box.height || 300))), dpr = Math.min(2, window.devicePixelRatio || 1);
-      cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px';
+      cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px'; var shd = orbitWrap.querySelector('.ko-shade'); if (shd) shd.style.width = shd.style.height = Math.round(S * .9) + 'px';
       try { orbitSc = NO.omniCore({}, st && st.ok ? st : null); } catch (e) { orbitBusy = false; return; }
       orbitG = cv.getContext('2d'); orbitG.setTransform(dpr, 0, 0, dpr, 0, 0); orbitS = S;
       orbitV = { yaw: .4, pitch: .32, zoom: 1.08, panX: 0, panY: 0, selected: -1, motion: false, spin: false, glow: false, small: null, lite: false, lod: false, fit: S, fxOut: true, budget: 3000 };
