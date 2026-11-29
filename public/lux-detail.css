@@ -115,3 +115,13 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
   html body #page-detail .detail-tf-btn{min-height:40px!important;padding-left:12px!important;padding-right:12px!important}
   html body #page-detail :is(#detailBackBtn,#detailReportBtn,#detailAlertBtn){min-height:40px!important}
 }
+/* [V33.902] 종목 상세 스크롤 버그(사용자 "스크롤 다운 뒤 다시 업 안 되고 그래프 안 보임") — 왼쪽·오른쪽 칸이 overscroll-behavior:contain 이라
+   칸이 맨 위에 닿아도 바깥 페이지(차트를 가린 채 내려가 있던)가 안 올라왔다 → 칸이 끝에 닿으면 바깥 페이지가 이어서 움직이게(auto). */
+@media (min-width:901px){html body #page-detail :is(#detailLCol,.detail-side){overscroll-behavior:auto!important}}
+/* [V33.902] 종목 상세 선·모서리 맞춤(사용자 "UI 선 같은 거 다 맞추고 디테일") — 카드 모서리 16px · 테두리 한 색 · 차트와 호가 칸 바닥 높이 맞춤(아래 칸과의 간격 좌우 같게) */
+@media (min-width:901px){
+  html body #page-detail :is(.detail-head,#detailChart,#detailOB,.detail-side,.detail-tf,#luxInfo .lxs,.lxa .bx){border-radius:16px!important}
+  html body #page-detail :is(.detail-head,#detailChart,#detailOB,.detail-side,.detail-tf){border-width:1px!important;border-style:solid!important;border-color:rgba(70,100,170,.22)!important}
+  html:not([data-theme="light"]) body #page-detail :is(.detail-head,#detailChart,#detailOB,.detail-side,.detail-tf){border-color:rgba(255,255,255,.12)!important}
+  html body #page-detail #detailChart,html body #page-detail #detailOB{align-self:stretch!important;margin-bottom:12px!important;box-sizing:border-box}
+}
