@@ -359,7 +359,9 @@
       '<div class="c" style="margin-top:12px"><div class="ch"><b>인기 종목</b><span>누르면 차트·주문</span></div>' + (ST ? popular() : L) + "</div>" +
       '<div class="g g2"><div class="c"><div class="ch"><b>AI 관심 종목</b><span>매일 새로 계산</span></div>' + aiPicks() + '</div><div class="c"><div class="ch"><b>오늘의 급등·급락</b><span>전일 종가 대비</span></div>' + (ST ? movers() : L) + "</div></div>" +
       '<div class="c cta" style="margin-top:12px"><div><b>가상 1억 원으로 모의투자</b><p>실제 돈 없이 사고팔기 · 손절 · 수익률 순위까지 연습해 보세요</p></div><button type="button" data-mine="1">모의투자 시작하기</button></div>';
-    drawMap();
+    /* [V33.888] 첫 방문 배너가 덮고 있으면 지도(폰 CPU4× 0.3초)는 배너가 닫힌 뒤 그린다 — 배너 버튼 반응이 늦던 원인 중 하나 */
+    if (H.classList.contains("lux-hero")) { if (!draw.__hw) { draw.__hw = 1; var mo = new MutationObserver(function () { if (H.classList.contains("lux-hero")) return; mo.disconnect(); draw.__hw = 0; setTimeout(drawMap, 60); }); mo.observe(H, { attributes: true, attributeFilter: ["class"] }); } }
+    else drawMap();
     if (window.scrollY !== keep) try { window.scrollTo(0, keep); } catch (e) {}
   }
   function onClick(e) {

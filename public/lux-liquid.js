@@ -531,7 +531,9 @@
     H.classList.add("lg-gl");
     sendView(); setTheme(dark()); sendParams();
     if (hasBgCanvas && bgCv) { var ins = function () { D.body.insertBefore(bgCv, D.body.firstChild); H.classList.add("lg-bgc"); }; if (D.body) ins(); else D.addEventListener("DOMContentLoaded", ins); }
-    if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", init); else init();
+    /* [V33.888] 첫 방문 배너(html.lux-hero)가 화면을 덮는 동안은 대상 훑기(getComputedStyle 수백 번 · 폰 CPU4× 0.6초)를 미룬다 — 그 사이 배너 버튼이 늦게 반응했다 */
+    var go = function () { if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", init); else init(); };
+    if (H.classList.contains("lux-hero")) { var mo = new MutationObserver(function () { if (H.classList.contains("lux-hero")) return; mo.disconnect(); setTimeout(go, 60); }); mo.observe(H, { attributes: true, attributeFilter: ["class"] }); } else go();
   }
   /* ── 튜닝 파라미터 API · 디버그 패널(?glass=debug 또는 localStorage luxGlassDebug=1) ── */
   function setP(o, keep) {
