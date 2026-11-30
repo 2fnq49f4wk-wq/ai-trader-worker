@@ -3067,7 +3067,7 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.903";
+const _BUILD_VER = "V33.904";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -11182,13 +11182,15 @@ async function updateSectorNewsSentiment(DB, cfg, force) {
     for (const it of add) { const k = (it.title || "").toLowerCase().slice(0, 80); if (k && !seen[k]) { seen[k] = 1; dst.push(it); } }
     return dst;
   };
-  for (const grp of groups) {
-    if (fetchBudgetLeft() < (sc.minBudgetReserve || 8) + 1) break;
+  /* [V33.904] ★뉴스가 저장 전에 잘렸다★(라이브 11/30: fmt 없음 · 75분 묵음) — 섹터 6개 × (야후 1 + 구글 2) 18요청을 한 줄로, 시간 제한 없이 받았다.
+     구글은 워커에서 자주 늦거나 막혀(src "yahoo") 한 건이 수십 초를 잡아 새로고침(waitUntil ~30초)이 통째로 끊겼다 → 건당 5초 상한 · 섹터는 동시에. */
+  await Promise.all(groups.map(async function (grp) {
+    if (fetchBudgetLeft() < (sc.minBudgetReserve || 8) + 1) return;
     let items = [];
     // 1차: 야후 RSS (폐기 가능성 높음 — 실패 카운트해 진단)
     try {
       const url = "https://feeds.finance.yahoo.com/rss/2.0/headline?s=" + SECTOR_NEWS_REP[grp] + "&lang=en-US&region=US";
-      const resp = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible)" } });
+      const resp = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible)" }, signal: AbortSignal.timeout(5000) });
       if (resp.ok) items = _parseRssItems(await resp.text(), 60);
     } catch(e) {}
     if (!items.length) yahooDead++;
@@ -11197,20 +11199,23 @@ async function updateSectorNewsSentiment(DB, cfg, force) {
     if (fetchBudgetLeft() > (sc.minBudgetReserve || 8)) {
       const reps = SECTOR_NEWS_REP[grp].split(",").slice(0, 8).join(" OR ");
       const queries = [reps + " stock", grp.toLowerCase() + " sector stocks earnings"];
-      for (const q of queries) {
-        if (fetchBudgetLeft() <= (sc.minBudgetReserve || 8)) break;
+      const gl = await Promise.all(queries.map(async function (q) {
+        if (fetchBudgetLeft() <= (sc.minBudgetReserve || 8)) return [];
         try {
           const gUrl = "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-US&gl=US&ceid=US:en";
-          const gResp = await fetch(gUrl, { headers: { "User-Agent": "Mozilla/5.0 (compatible)" } });
-          if (gResp.ok) { const gi = _parseRssItems(await gResp.text(), 60); if (gi.length) { _mergeItems(items, gi); googleUsed++; } }
+          const gResp = await fetch(gUrl, { headers: { "User-Agent": "Mozilla/5.0 (compatible)" }, signal: AbortSignal.timeout(5000) });
+          if (gResp.ok) return _parseRssItems(await gResp.text(), 60);
         } catch(e) {}
-      }
+        return [];
+      }));
+      for (const gi of gl) if (gi.length) { _mergeItems(items, gi); googleUsed++; }
     }
     if (items.length > 0) {
       headlines[grp] = items.slice(0, 120);   // [V12.96] 그룹당 저장 상한 확대
       scores[grp] = _scoreHeadlines(items.map(function(i){ return i.title; }));
     }
-  }
+  }));
+  { const _o = {}; for (const g of groups) if (headlines[g]) _o[g] = headlines[g]; for (const g of Object.keys(headlines)) delete headlines[g]; Object.assign(headlines, _o); }   // 섹터 순서 유지(동시 수집)
   // [V83] 전 그룹 실패 시 — 조용히 빈 결과로 캐시 덮지 말고 기존 캐시 유지 + WARN
   if (Object.keys(headlines).length === 0) {
     try { await log(DB, "WARN", null, "[SECTOR-NEWS] 수집 실패 — 야후 RSS " + yahooDead + "그룹 무응답, 구글 폴백도 0건. 네트워크/차단 확인 필요"); } catch(e) {}
