@@ -3067,7 +3067,7 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.902";
+const _BUILD_VER = "V33.903";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -11222,31 +11222,31 @@ async function updateSectorNewsSentiment(DB, cfg, force) {
     const s = typeof scores[grp] === "number" ? scores[grp] : 0;
     scales[grp] = s >= 0 ? (1 + s * (posMax - 1)) : (1 + s * (1 - negMin));
   }
-  /* [V33.901] 대표 사진(og:image) — 야후 기사만 · 섹터마다 위 3건 · 이전 수집에서 받은 사진은 다시 쓰기(요청 최소) · 기사당 3초·앞 80KB만 읽음.
-     2시간마다 최대 18 요청(사람 수와 무관). 실패해도 뉴스는 그대로 저장. */
+  const result = { fmt: 2, scales, scores, headlines, ts: Date.now(), src: (googleUsed > 0 ? (googleUsed === Object.keys(headlines).length ? "google" : "mixed") : "yahoo") };
+  try { await setState(DB, "sector_news_sentiment", result); } catch(e) {}
+  /* [V33.903] 대표 사진(og:image) — 사용자 "뉴스 사진 지금 바로". V33.901 은 사진을 한 건씩(최대 3초) 받은 ★뒤에★ 저장해,
+     새로고침(ctx.waitUntil · 응답 뒤 약 30초 제한) 안에 못 끝나 저장 전에 잘렸다 → 뉴스(요약 포함)를 먼저 저장하고, 사진은 6건씩 동시에(건당 2.5초 · 전체 10초 상한) 받아 한 번 더 저장.
+     야후 기사만 · 섹터마다 위 3건 · 이전에 받은 사진은 다시 씀 → 2시간마다 최대 18요청(사람 수와 무관). */
   try {
     const prevImg = {};
     if (cached && cached.headlines) for (const g of Object.keys(cached.headlines)) for (const it of (cached.headlines[g] || [])) if (it && it.img && it.link) prevImg[it.link] = it.img;
+    const want = [];
     for (const grp of Object.keys(headlines)) {
       let n = 0;
-      for (const it of headlines[grp]) {
-        if (n >= 3) break;
-        if (!it.link || !/^https:\/\/(finance\.)?yahoo\.com\//.test(it.link)) continue;
-        n++;
-        if (prevImg[it.link]) { it.img = prevImg[it.link]; continue; }
-        if (fetchBudgetLeft() <= (sc.minBudgetReserve || 8)) break;
-        try {
-          const ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 3000);
-          const r = await fetch(it.link, { headers: { "User-Agent": "Mozilla/5.0 (compatible)", "Range": "bytes=0-80000" }, signal: ac.signal });
-          clearTimeout(tm);
-          if (r.ok) { const h = (await r.text()).slice(0, 120000); const m = h.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
-            if (m && /^https:\/\//.test(m[1]) && m[1].length < 600) it.img = m[1].replace(/&amp;/g, "&"); }
-        } catch (e) {}
-      }
+      for (const it of headlines[grp]) { if (n >= 3) break; if (!it.link || !/^https:\/\/(finance\.)?yahoo\.com\//.test(it.link)) continue; n++; if (prevImg[it.link]) it.img = prevImg[it.link]; else want.push(it); }
     }
+    const t0 = Date.now(); let got = 0;
+    const one = async function (it) {
+      try {
+        const r = await fetch(it.link, { headers: { "User-Agent": "Mozilla/5.0 (compatible)", "Range": "bytes=0-80000" }, signal: AbortSignal.timeout(2500) });
+        if (!r.ok) return; const h = (await r.text()).slice(0, 120000);
+        const m = h.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+        if (m && /^https:\/\//.test(m[1]) && m[1].length < 600) { it.img = m[1].replace(/&amp;/g, "&"); got++; }
+      } catch (e) {}
+    };
+    for (let k = 0; k < want.length && Date.now() - t0 < 10000; k += 6) await Promise.all(want.slice(k, k + 6).map(one));
+    if (got || Object.keys(prevImg).length) { try { await setState(DB, "sector_news_sentiment", result); } catch (e) {} }
   } catch (e) {}
-  const result = { scales, scores, headlines, ts: Date.now(), src: (googleUsed > 0 ? (googleUsed === Object.keys(headlines).length ? "google" : "mixed") : "yahoo") };
-  try { await setState(DB, "sector_news_sentiment", result); } catch(e) {}
   const detail = groups.map(g => g + (scores[g] != null ? (scores[g]>=0?"+":"")+scores[g].toFixed(2) : "=?")).join(" ");
   try { await log(DB, "INFO", null, "[SECTOR-NEWS] " + detail + (googleUsed ? " (google폴백 " + googleUsed + "그룹)" : "")); } catch(e) {}
   return result;
@@ -37041,6 +37041,10 @@ async function handleRequest(request, env, ctx, _inner) {
         globalThis.__newsForceAt = Date.now();
         try { ctx.waitUntil((async function () { resetFetchBudget(80); await updateSectorNewsSentiment(env.DB, cfg, true); })().catch(function () {})); } catch (e) {}
         return Response.json(Object.assign({}, cached, { refreshing: true }), { headers: cors });
+      } else if (cached && cached.fmt !== 2 && Date.now() - (globalThis.__newsFmtAt || 0) > 300000) {
+        /* [V33.903] 옛 모양(요약·사진 없음) 캐시는 2시간을 기다리지 않고 바로 새로 모은다(사용자 "뉴스 사진 지금 바로") — 새 모양(fmt 2)이 저장되면 다시 안 탄다. */
+        globalThis.__newsFmtAt = Date.now();
+        try { ctx.waitUntil((async function () { resetFetchBudget(80); await updateSectorNewsSentiment(env.DB, cfg, true); })().catch(function () {})); } catch (e) {}
       } else if (cached && cached.ts && Date.now() - cached.ts > 2 * 3600000 && Date.now() - (globalThis.__newsStaleAt || 0) > 600000) {
         /* [V33.788] ★장 닫힌 동안 뉴스가 멈췄다★(라이브 점검 11/7 토: '17.1시간 전 수집') — 갱신이 거래 사이클(장중)에만 있었다. 2시간 넘게 묵었으면
            뒤에서 갱신(아이솔레이트당 10분에 한 번 · 공개 사본을 짓는 크론이 이 길을 부른다) — 주말·밤에도 2시간 주기. */
