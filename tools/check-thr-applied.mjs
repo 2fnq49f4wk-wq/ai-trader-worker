@@ -43,7 +43,7 @@ const src = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
   const blk = src.slice(i, i + 700);
   ok(/ageH:/.test(blk), "기록의 나이(ageH)를 함께 낸다");
   ok(/stale:/.test(blk), "오래됐으면 문장으로도 말한다");
-  ok(/_ah > 1 \?/.test(blk), "1시간을 넘으면 오래된 것으로 본다(사이클은 분 단위로 돈다)");
+  ok(/_ah > 1 (&& !COMMITTEE_RETIRED\) )?\?/.test(blk), "1시간을 넘으면 오래된 것으로 본다(사이클은 분 단위로 돈다 · V33.905 위원회 퇴역이면 경고 안 함)");
   ok(!/엔진이 마지막 사이클에 실제로 쓴 값/.test(src) || /이제 ★정말로★ 마지막 사이클 값이다/.test(src),
      "옛 주석의 거짓 주장이 정정됐다");
 }
