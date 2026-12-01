@@ -3067,7 +3067,7 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.904";
+const _BUILD_VER = "V33.905";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -32296,7 +32296,7 @@ async function handleRequest(request, env, ctx, _inner) {
             if (_why && _num(_why.ts, 0) > 0) {
               const _ah = (Date.now() - _num(_why.ts, 0)) / 3600000;
               _why = Object.assign({}, _why, { ageH: +_ah.toFixed(2),
-                stale: _ah > 1 ? "★" + _ah.toFixed(1) + "시간 전 기록 — 사이클이 이 시장을 안 돌고 있다는 뜻일 수 있다★" : null });
+                stale: (_ah > 1 && !COMMITTEE_RETIRED) ? "★" + _ah.toFixed(1) + "시간 전 기록 — 사이클이 이 시장을 안 돌고 있다는 뜻일 수 있다★" : null });
             }
             const _base = { fixed: _num(_ap.threshold, 0.55), floor: +_fl.floor.toFixed(4), floorSrc: _fl.src,
                             floorFixed: _num(_ap.absFloor, 0.53), topPct: _num(_ap.topPct, 0.18), applied: _why || null };
