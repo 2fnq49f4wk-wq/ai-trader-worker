@@ -55,6 +55,24 @@
     });
     io.observe(el);
   })();
+  (function () {   // [월간 포트폴리오 · 섀도] 01 화면 카드 — 가까워지면(400px 전) /propicks-card.js 를 불러와 #ppObs 에 붙인다(읽기 전용)
+    var el = document.getElementById('ppObs');
+    if (!el || !brain || typeof IntersectionObserver === 'undefined') return;
+    var ppState = 0;
+    function pp() {
+      if (window.ProPicksCard) { window.ProPicksCard.mount(el); return; }
+      if (ppState) return;
+      ppState = 1;
+      var meta = document.querySelector('meta[name="lux-build"]');
+      var sc = document.createElement('script');
+      sc.src = '/propicks-card.js?v=' + encodeURIComponent(meta ? meta.content : '');
+      sc.onload = function () { if (window.ProPicksCard) window.ProPicksCard.mount(el); };
+      sc.onerror = function () { ppState = 0; sc.remove(); };
+      document.head.appendChild(sc);
+    }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && brain.getAttribute('data-brain-view') === 'operations') { pp(); io.disconnect(); } }); }, { rootMargin: '400px 0px' });
+    io.observe(el);
+  })();
   (function () {   // [V33.846] 01 화면 아래 모델 구조 칸 — 가까워지면(600px 전) 불러온다
     var el = document.getElementById('brain-studio');
     if (!el || !brain || typeof IntersectionObserver === 'undefined') return;

@@ -1214,6 +1214,9 @@ jobs:
       #   파이썬 점수 패리티 · 출력 모양/NaN/결정성 · usable 머리의 홀드아웃 문턱 · 돌연변이로 검사가 헛돌지 않는지 본다.
       - name: LUX-Mini 검사 (패리티 · 모양 · 결정성 · 검증 문턱 · 서버 호출 0)
         run: node tools/check-luxmini.mjs
+      # [월간 포트폴리오 · 섀도] ProPicks 식 월간 바구니 — 섀도는 실전 장부를 건드리지 않는다 · GHA(무료)만 · 새 크론 없음 · 정직한 화면 주석
+      - name: 월간 포트폴리오(섀도) 검사 (라우트 · 실전 장부 격리 · 무료 워크플로 · 화면)
+        run: node tools/check-propicks.mjs
       # cloudflare/wrangler-action 대신 로컬에서 검증된 방식 그대로 실행
       # (wrangler-action@v3의 npx 자동설치가 4.86.0을 요구하며 실패하던 문제 회피)
       - name: Install wrangler

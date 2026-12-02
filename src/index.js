@@ -23742,6 +23742,171 @@ async function eqhDaily(env) {
     } catch (e) { console.error("eqh " + mk + ":", e && e.message); }
   }
 }
+/* ══ [월간 포트폴리오 · 섀도] ProPicks 식 월간 바구니 ══════════════════════════════════════════
+   사용자 승인(12/2): 2~3개월 ★섀도(기록만)★ — 별도 가상 현금(미 $100k · 한 ₩1억)으로 따로 굴리고, 실전 장부(trades·positions·현금)는 건드리지 않는다.
+   계산은 GitHub Actions(trainer/modal/propicks_gha.py · 무료)만 — 워커는 받은 바구니를 저장하고 하루 한 번 평가만 한다.
+   state "propicks:<us|kr>" 한 행 = { 바구니(asof·picks·백테스트) + sh(섀도: 현금·보유·하루 곡선) }.
+   D1: 업로드 달 1번 쓰기 + 시장마다 하루 1번 쓰기(마감 뒤 · eqhDaily 와 같은 틱) · 화면 GET 은 swrJson 사본(사람 수와 무관).
+   진입: 업로드한 현지 날짜 ★다음★ 거래일 종가(선정 뒤에 나온 가격만 쓴다) · 비용 미 0.10% · 한 0.25%(편도) · 소수 주. */
+const PROPICKS = { cash: { us: 100000, kr: 100000000 }, cost: { us: 0.0010, kr: 0.0025 }, cap: 0.08,
+  bench: { us: "^GSPC", kr: "^KS11" }, benchNm: { us: "S&P 500", kr: "KOSPI" }, curveKeep: 400, maxPicks: 40, minPicks: 5 };
+function _ppKey(mk) { return "propicks:" + mk; }
+function _ppNum(v, d) { const n = Number(v); return (v !== null && v !== "" && isFinite(n)) ? n : d; }
+/* 업로드 본문 검사 → 저장할 바구니(섀도 sh 는 호출부가 옛 행에서 이어 붙인다) */
+function ppClean(b) {
+  if (!b || (b.mkt !== "us" && b.mkt !== "kr") || !/^\d{4}-\d{2}$/.test(String(b.asof || ""))) return null;
+  const seen = {}, picks = [];
+  const r4 = function (v) { const n = _ppNum(v, null); return n == null ? null : Math.round(n * 1e4) / 1e4; };
+  for (const p of (Array.isArray(b.picks) ? b.picks : []).slice(0, PROPICKS.maxPicks)) {
+    const s = p && typeof p.s === "string" ? p.s.trim().slice(0, 16) : "";
+    if (!s || seen[s] || !/^[A-Za-z0-9.^-]+$/.test(s)) continue;
+    seen[s] = 1;
+    picks.push({ s: s, w: Math.max(0, Math.min(PROPICKS.cap, _ppNum(p.w, 0))), rank: _ppNum(p.rank, null), score: r4(p.score),
+                 mom: r4(p.mom), hi: r4(p.hi), vol: r4(p.vol), zm: r4(p.zm), zh: r4(p.zh), zv: r4(p.zv) });
+  }
+  if (picks.length < PROPICKS.minPicks) return null;
+  const sl = function (a) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === "string"; }).slice(0, PROPICKS.maxPicks) : []; };
+  let bt = null;
+  try { if (b.bt && typeof b.bt === "object" && JSON.stringify(b.bt).length <= 8000) bt = b.bt; } catch (e) {}
+  return { ver: _ppNum(b.ver, 1), mkt: b.mkt, asof: String(b.asof), day: String(b.day || "").slice(0, 10), formEnd: String(b.formEnd || "").slice(0, 7),
+           N: _ppNum(b.N, picks.length), band: _ppNum(b.band, null), cost: PROPICKS.cost[b.mkt], bench: PROPICKS.bench[b.mkt],
+           nUni: _ppNum(b.nUni, null), nElig: _ppNum(b.nElig, null), turnover: _ppNum(b.turnover, null),
+           kept: sl(b.kept), added: sl(b.added), removed: sl(b.removed), picks: picks, bt: bt, surv: b.surv !== false };
+}
+/* 섀도 장부를 바구니에 맞춘다 — ★전부 가상★(실전 매수·매도 함수와 trades·positions 를 부르지 않는다). px: 심볼 → 오늘 종가 */
+function ppRebalance(sh, picks, px, mk) {
+  const cost = PROPICKS.cost[mk];
+  const hold = sh.hold || {};
+  let value = sh.cash;
+  for (const s in hold) value += hold[s].q * (px[s] > 0 ? px[s] : hold[s].px);
+  const want = {};
+  for (const p of picks) if (px[p.s] > 0) want[p.s] = p.w;
+  let traded = 0, fees = 0;
+  for (const s of Object.keys(hold)) {   // 빠진 종목은 전부 판다(오늘 값이 없으면 마지막 값으로)
+    if (want[s] != null) continue;
+    const pr = px[s] > 0 ? px[s] : hold[s].px, gv = hold[s].q * pr;
+    sh.cash += gv * (1 - cost); traded += gv; fees += gv * cost; delete hold[s];
+  }
+  for (const s in want) {
+    const pr = px[s], cur = hold[s] ? hold[s].q * pr : 0, tgt = want[s] * value * (1 - cost), d = tgt - cur;
+    if (Math.abs(d) < value * 0.002) { if (hold[s]) hold[s].px = pr; continue; }   // 0.2% 미만 차이는 그대로(잔 거래 비용 아끼기)
+    if (d > 0) {
+      const q0 = hold[s] ? hold[s].q : 0, e0 = hold[s] ? hold[s].e : pr, dq = d / pr;
+      sh.cash -= d * (1 + cost);
+      hold[s] = { q: Math.round((q0 + dq) * 1e6) / 1e6, px: pr, e: Math.round(((q0 * e0 + dq * pr) / (q0 + dq)) * 1e4) / 1e4 };
+    } else {
+      const dq = Math.min(hold[s].q, -d / pr);
+      sh.cash += dq * pr * (1 - cost);
+      hold[s].q = Math.round((hold[s].q - dq) * 1e6) / 1e6; hold[s].px = pr;
+    }
+    traded += Math.abs(d); fees += Math.abs(d) * cost;
+  }
+  sh.hold = hold;
+  sh.cash = Math.round(sh.cash * 100) / 100;
+  return { turn: value > 0 ? Math.round(traded / value * 1000) / 1000 : 0, fees: Math.round(fees * 100) / 100 };
+}
+function ppValue(sh, px) {
+  let v = _ppNum(sh && sh.cash, 0);
+  for (const s in ((sh && sh.hold) || {})) { const h = sh.hold[s]; v += h.q * (px[s] > 0 ? px[s] : h.px); }
+  return v;
+}
+/* 하루 한 번(시장 마감 뒤 현지 16시 이후 · 거래일만) — 대기 중인 새 바구니면 오늘 종가로 맞추고, 섀도 평가액을 곡선에 한 점 남긴다.
+   시장마다 D1 쓰기 ≤ 1번/일 · 읽기 2번(바구니·지수·실전 총자산 묶음 1 + 시세 묶음 1). 새 크론 없음 — eqhDaily 와 같은 10분 틱. */
+async function propicksDaily(env) {
+  const g = globalThis.__ppDone || (globalThis.__ppDone = {});
+  for (const mk of ["us", "kr"]) {
+    try {
+      const today = localDateStr(mk); if (!today || g[mk] === today) continue;
+      if (marketSessionNow(mk, new Date()) !== "CLOSED") continue;
+      const p = mk === "us" ? getUSEt(new Date()) : getKST(new Date());
+      if (!(p.totalMin >= 16 * 60)) continue;
+      const S0 = await getStates(env.DB, [_ppKey(mk), "eqh:" + mk, "index:" + PROPICKS.bench[mk]]);
+      const rec = S0[_ppKey(mk)];
+      if (!rec || !Array.isArray(rec.picks)) { g[mk] = today; continue; }
+      let sh = rec.sh || null;
+      const due = !!(rec.pend && rec.pend.asof === rec.asof && String(rec.pend.day || "") < today);
+      const curve = (sh && Array.isArray(sh.curve)) ? sh.curve : [];
+      if (!due && (!sh || (curve.length && curve[curve.length - 1][0] === today))) { g[mk] = today; continue; }
+      const open = await isMarketTradingDay(env.DB, mk, env);
+      if (open === false) { g[mk] = today; continue; }
+      const syms = Array.from(new Set(rec.picks.map(function (x) { return x.s; }).concat(Object.keys((sh && sh.hold) || {}))));
+      const Q = await getStates(env.DB, syms.map(function (s) { return "quote:" + s; }));
+      const px = {};
+      for (const s of syms) { const q = Q["quote:" + s]; if (q && q.price > 0) px[s] = q.price; }
+      if (due) {
+        if (!sh) sh = { cash0: PROPICKS.cash[mk], cash: PROPICKS.cash[mk], hold: {}, start: today, curve: [], reb: [] };
+        const r = ppRebalance(sh, rec.picks, px, mk);
+        const miss = rec.picks.filter(function (x) { return !(px[x.s] > 0); }).map(function (x) { return x.s; });
+        sh.reb = (sh.reb || []).concat([{ asof: rec.asof, day: today, turn: r.turn, fees: r.fees, miss: miss.slice(0, 10) }]).slice(-24);
+        rec.pend = null;
+        try { await log(env.DB, "INFO", null, "[월간포트폴리오] " + mk.toUpperCase() + " " + rec.asof + " 섀도 진입(" + today + " 종가) · 회전 " + Math.round(r.turn * 100) + "% · 비용 " + r.fees + (miss.length ? " · 시세 없음 " + miss.join(",") : "") + " — 실전 장부 영향 없음"); } catch (e) {}
+      }
+      const ix = S0["index:" + PROPICKS.bench[mk]], eqh = S0["eqh:" + mk];
+      for (const s in sh.hold) if (px[s] > 0) sh.hold[s].px = px[s];
+      const pt = [today, Math.round(ppValue(sh, px) * 100) / 100, (ix && ix.price > 0) ? ix.price : null,
+                  (Array.isArray(eqh) && eqh.length) ? eqh[eqh.length - 1][1] : null];
+      const c2 = Array.isArray(sh.curve) ? sh.curve : [];
+      sh.curve = c2.length && c2[c2.length - 1][0] === today ? c2.slice(0, -1).concat([pt]) : c2.concat([pt]);
+      if (sh.curve.length > PROPICKS.curveKeep) sh.curve = sh.curve.slice(-PROPICKS.curveKeep);
+      sh.at = Date.now();
+      rec.sh = sh;
+      await setState(env.DB, _ppKey(mk), rec);
+      g[mk] = today;
+    } catch (e) { console.error("propicks " + mk + ":", e && e.message); }
+  }
+}
+/* 다음 선정일 — 매달 2일(미국 장 마감 뒤 GHA) · 진입은 그다음 거래일 종가 */
+function ppNextReb(asof) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(asof || "")); if (!m) return null;
+  let y = +m[1], mo = +m[2] + 1; if (mo > 12) { mo = 1; y++; }
+  return y + "-" + String(mo).padStart(2, "0") + "-02";
+}
+/* 화면용 — 바구니 + 섀도 실시간 평가(지금 시세) + 기준지수 · 실전 AI 를 같은 시작점에서 비교. 읽기만(D1 묶음 2~3번). */
+async function propicksView(DB) {
+  const S = await getStates(DB, ["propicks:us", "propicks:kr", "eqh:us", "eqh:kr", "index:^GSPC", "index:^KS11"]);
+  const syms = [];
+  for (const mk of ["us", "kr"]) {
+    const r = S[_ppKey(mk)]; if (!r) continue;
+    for (const p of (r.picks || [])) syms.push(p.s);
+    for (const s in ((r.sh && r.sh.hold) || {})) syms.push(s);
+  }
+  const uq = Array.from(new Set(syms)), Q = {};
+  for (let i = 0; i < uq.length; i += 90) Object.assign(Q, await getStates(DB, uq.slice(i, i + 90).map(function (s) { return "quote:" + s; })));
+  const px = {};
+  for (const s of uq) { const q = Q["quote:" + s]; if (q && q.price > 0) px[s] = q.price; }
+  const pct = function (a, b) { return (a > 0 && b > 0) ? Math.round((a / b - 1) * 10000) / 100 : null; };
+  const out = {};
+  for (const mk of ["us", "kr"]) {
+    const r = S[_ppKey(mk)]; if (!r) { out[mk] = null; continue; }
+    const sh = r.sh || null, eqh = S["eqh:" + mk], ix = S["index:" + PROPICKS.bench[mk]];
+    const picks = (r.picks || []).map(function (p) {
+      const h = sh && sh.hold && sh.hold[p.s], cur = px[p.s] || (h && h.px) || null;
+      return Object.assign({}, p, { nm: NAME_MAP[p.s] || p.s, px: cur, held: h ? { q: h.q, e: h.e } : null, ret: (h && h.e > 0 && cur) ? pct(cur, h.e) : null });
+    });
+    let shadow = null;
+    if (sh && Array.isArray(sh.curve)) {
+      const c = sh.curve, c0 = c[0] || null, vNow = ppValue(sh, px);
+      const bNow = (ix && ix.price > 0) ? ix.price : (c.length ? c[c.length - 1][2] : null);
+      const mNow = (Array.isArray(eqh) && eqh.length) ? eqh[eqh.length - 1][1] : (c.length ? c[c.length - 1][3] : null);
+      let mBase = null;   // 실전 AI = 섀도 시작일 전날까지의 마지막 총자산이 기준
+      if (Array.isArray(eqh) && sh.start) for (const e of eqh) { if (e[0] < sh.start) mBase = e[1]; else break; }
+      if (mBase == null && c0) mBase = c0[3];
+      const bBase = c0 ? c0[2] : null;
+      shadow = { start: sh.start || null, cash0: sh.cash0, cash: sh.cash, value: Math.round(vNow * 100) / 100, n: Object.keys(sh.hold || {}).length,
+        ret: pct(vNow, sh.cash0), bench: { nm: PROPICKS.benchNm[mk], ret: pct(bNow, bBase) }, main: { ret: pct(mNow, mBase) },
+        /* 곡선(100 기준): [날짜, 섀도, 기준지수, 실전 AI] */
+        curve: c.map(function (x) { return [x[0], sh.cash0 > 0 ? Math.round(x[1] / sh.cash0 * 1e4) / 100 : null,
+          (bBase > 0 && x[2] > 0) ? Math.round(x[2] / bBase * 1e4) / 100 : null, (mBase > 0 && x[3] > 0) ? Math.round(x[3] / mBase * 1e4) / 100 : null]; }),
+        reb: (sh.reb || []).slice(-6), at: sh.at || null };
+    }
+    out[mk] = { asof: r.asof, day: r.day, formEnd: r.formEnd, N: r.N, band: r.band, cost: r.cost, nUni: r.nUni, nElig: r.nElig, turnover: r.turnover,
+      kept: r.kept, added: r.added, removed: (r.removed || []).map(function (s) { return { s: s, nm: NAME_MAP[s] || s }; }),
+      picks: picks, bt: r.bt, surv: r.surv !== false, next: ppNextReb(r.asof), pending: !!(r.pend && r.pend.asof === r.asof), ts: r.ts || null,
+      benchNm: PROPICKS.benchNm[mk], shadow: shadow };
+  }
+  return { ok: true, at: Date.now(), shadowOnly: true, markets: out,
+    note: "섀도(기록만) — 별도 가상 현금으로 따로 굴린다. 실전 AI 의 주문·장부·현금과 무관. 가상 백테스트 · 생존편향 있음 · 수익 보장 아님." };
+}
 async function statePubWrite(env) {
   const PUB = env && env.PUB; if (!PUB) return null;
   let body = null, at = 0;
@@ -33510,6 +33675,27 @@ async function handleRequest(request, env, ctx, _inner) {
       for (const mk of ["us", "kr"]) out[mk] = await getState(env.DB, "strat_router:" + mk, null);
       return Response.json({ ok: true, route: STRAT_ROUTE, markets: out }, { headers: cors });
     }
+    /* [월간 포트폴리오 · 섀도] GHA(propicks_gha.py)가 매달 올린다(TRAIN_KEY · omni-q 와 같은 인증) — 시장마다 한 행. 섀도(sh)는 옛 행에서 이어 받는다.
+       같은 달(asof)이 이미 있으면 쓰지 않는다(force 만 다시). 실전 장부·주문과 무관(기록만). */
+    if (path === "/api/propicks" && request.method === "POST") {
+      const au = _trainAuthed(); if (!au.ok) return Response.json({ error: au.msg }, { status: au.code, headers: cors });
+      let body = null; try { body = await request.json(); } catch (e) {}
+      const rec = ppClean(body);
+      if (!rec) return Response.json({ error: "mkt·asof(YYYY-MM)·picks(≥" + PROPICKS.minPicks + ") 필요" }, { status: 400, headers: cors });
+      let old = null;
+      try { old = await getState(env.DB, _ppKey(rec.mkt), null, true); }
+      catch (e) { return Response.json({ error: "기존 바구니 읽기 실패 — 섀도 기록을 덮지 않게 멈춘다" }, { status: 503, headers: cors }); }
+      if (old && old.asof === rec.asof && body.force !== true) return Response.json({ ok: true, dup: true, asof: rec.asof }, { headers: cors });
+      rec.sh = (old && old.sh) || null;
+      rec.pend = { asof: rec.asof, day: localDateStr(rec.mkt), at: Date.now() };   // 다음 거래일 종가에 섀도 진입(propicksDaily)
+      rec.ts = Date.now();
+      await setState(env.DB, _ppKey(rec.mkt), rec);
+      try { await log(env.DB, "INFO", null, "[월간포트폴리오] " + rec.mkt.toUpperCase() + " " + rec.asof + " 바구니 " + rec.picks.length + "종목 수신 · 유지 " + rec.kept.length + " · 신규 " + rec.added.length + " — 다음 거래일 종가에 섀도 진입(실전 장부 무관)"); } catch (e) {}
+      return Response.json({ ok: true, asof: rec.asof, n: rec.picks.length, pend: rec.pend }, { headers: cors });
+    }
+    if (path === "/api/propicks") {   // 화면 · 학습기(지난 바구니 = 유지 판정) 공용 — 사본 2분(사람 수와 무관)
+      return await swrJson("propicks", 120000, 3600000, async function () { return await propicksView(env.DB); });
+    }
     if (path === "/api/omni-q" && request.method === "POST") {
       const au = _trainAuthed(); if (!au.ok) return Response.json({ error: au.msg }, { status: au.code, headers: cors });
       let body = null; try { body = await request.json(); } catch (e) {}
@@ -33616,7 +33802,8 @@ async function handleRequest(request, env, ctx, _inner) {
       const _ixr = await _obIndexLoad(env.DB);
       if (!_ixr.ok) return Response.json({ error: "색인 읽기 실패(D1): " + _ixr.err }, { status: 503, headers: cors });
       return Response.json({ ok: true, baseSec: OMNIBARS.baseSec, index: _ixr.index,
-                             universe: (DEFAULT_US || []).concat(DEFAULT_KR || []) }, { headers: cors });
+                             universe: (DEFAULT_US || []).concat(DEFAULT_KR || []),
+                             etf: Array.from(new Set(Array.from(ETF_SYMBOLS).concat(Object.keys(ETF_TYPE)))) }, { headers: cors });   // [월간 포트폴리오] ETF 는 종목 바구니에서 뺀다
     }
     if (path === "/api/omni-bars") {
       const au = _trainAuthed(); if (!au.ok) return Response.json({ error: au.msg }, { status: au.code, headers: cors });
@@ -58716,6 +58903,7 @@ export default {
     const __cronStart = Date.now();
     try { ctx.waitUntil(liveQuoteKick(env, ctx, __cronStart).catch(function () {})); } catch (e) {}
     try { if (new Date().getUTCMinutes() % 10 === 4) ctx.waitUntil(eqhDaily(env).catch(function () {})); } catch (e) {}   // [V33.854] AI 계좌 총자산 하루 기록(마감 뒤 한 번)   // [V33.848] 한국 5초 · 미국 10초 화면용 시세(DB 쓰기 없음)
+    try { if (new Date().getUTCMinutes() % 10 === 6) ctx.waitUntil(propicksDaily(env).catch(function () {})); } catch (e) {}   // [월간 포트폴리오 · 섀도] 마감 뒤 하루 한 번 평가(실전 장부 무관 · D1 쓰기 시장당 ≤1/일)
     __sleepAccumMs = 0;  // [실시간] invocation 시작마다 sleep 누적 초기화
     cycMemoReset();      // [V33.170] 사이클 상수 캐시 초기화 — warm isolate 의 옛 값을 물려받지 않는다
     let __usageCalib = USAGE_LIMITS_DEFAULT.cpuCalibration;

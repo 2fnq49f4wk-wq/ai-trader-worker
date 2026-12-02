@@ -1,0 +1,51 @@
+# [월간 포트폴리오 · 섀도] ProPicks 식 월간 바구니 — GitHub Actions(공개 저장소: 무료)에서만 계산한다(Modal·유료 서비스 안 씀).
+#   매달 2일 22:40Z(미국 장 마감 뒤 · 한국은 3일 아침) 선정 → 워커가 다음 거래일 종가에 섀도(기록만 · 별도 가상 현금)로 진입한다.
+#   3일은 2일이 실패했을 때의 재시도 — 같은 달(asof) 바구니가 이미 있으면 학습기·워커 둘 다 건너뛴다(한 달에 한 번만 올린다).
+name: 월간 포트폴리오 (섀도 · GitHub Actions · 무료)
+on:
+  schedule:
+    - cron: "40 22 2,3 * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '같은 달 바구니가 있어도 다시 올린다(섀도는 이어서 새 바구니로 맞춘다)'
+        type: boolean
+        default: false
+      dry:
+        description: '올리지 않고 결과만 로그에(확인용)'
+        type: boolean
+        default: false
+concurrency: { group: propicks-gha, cancel-in-progress: false }
+jobs:
+  rank:
+    # 공개 저장소일 때만(표준 러너 분 무제한·무료). 비공개로 바뀌면 월 2,000분 한도를 태우지 않게 아예 돌지 않는다(check-ci-budget).
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install --quiet requests
+      - name: 워커 주소
+        id: url
+        env:
+          WORKER_URL: ${{ vars.WORKER_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$WORKER_URL" ]; then echo "url=${WORKER_URL%/}" >> "$GITHUB_OUTPUT"; exit 0; fi
+          NAME=$(grep -m1 '^name' wrangler.toml | sed 's/.*= *"//; s/"//')
+          SUB=$(curl -sS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | python3 -c 'import sys,json;print((json.load(sys.stdin).get("result") or {}).get("subdomain") or "")')
+          echo "url=https://$NAME.$SUB.workers.dev" >> "$GITHUB_OUTPUT"
+      - name: 순위 · 백테스트 · 업로드
+        env:
+          BASE_URL: ${{ steps.url.outputs.url }}
+          TRAIN_KEY: ${{ secrets.TRAIN_KEY }}
+          PROPICKS_FORCE: ${{ inputs.force && '1' || '0' }}
+          PROPICKS_DRY: ${{ inputs.dry && '1' || '0' }}
+        run: |
+          set -o pipefail
+          python trainer/modal/propicks_gha.py 2>&1 | tee propicks.log
+      - if: always()
+        run: '{ echo "### 월간 포트폴리오(섀도)"; echo; echo "\`\`\`"; head -40 propicks.log; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"'
