@@ -3067,7 +3067,7 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.906";
+const _BUILD_VER = "V33.907";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -3873,6 +3873,7 @@ const DEFAULT_CFG = {
     maxPerCycle: 60        // [PAID] 0.90→60: Paid subreq 여유 활용해 더 많은 분봉 확인
   },
   initialCashUS: 100000, initialCashKR: 100000000,
+  krTurnoverCapX: 3,       // [V33.907] 한국 회전 상한 — 최근 30일 한국 매수 명목 ÷ 한국 자본 ≥ 이 값이면 한국 신규 매수 금지(0 = 끔 · KR_RISK 주석)
   initialCashCM: 100000,   // [COMMODITY] 원자재 초기 보유 금액 $100,000 (USD)
   initialCashBDUS: 100000,    // [BOND] 미국 국채 슬리브 초기금액 $100,000 (USD)
   initialCashBDKR: 100000000, // [BOND] 한국 국채 슬리브 초기금액 ₩100,000,000 (KRW)
@@ -21934,6 +21935,77 @@ function shadowSummary(st) {
    ("executeBuy와 동일 규칙: min(N×ATR, price×stopLoss%)" — 손절 ★거리★ 의 작은 쪽)은 모두 타이트한 쪽이다.
    그래서 수량은 5% 손절로 잡고 실제 손절은 2×ATR(변동 큰 종목 10~20%)에 걸려 ★계획한 위험의 2~4배★ 를 잃었다.
    "최대 손절폭은 stopPct 로 고정" 줄도 부등호가 거꾸로였다. 문턱을 바꾸지 않는다 — 원래 규칙대로 되돌린다. */
+/* ══ [V33.907] ★한국 손실 줄이기 3종★(사용자 12/2 승인) ══
+   원장 6/3~12/1 한국(자본 1억): 손절 청산 −1,236만 · 그중 −6% 넘는 갭 손절 13건 −799만 · 수수료·세금 −299만(6개월 회전 28배) ·
+   미국 자투리 보유($130~140 · 크기 배수 0.8×0.61×0.56×0.5×0.1 이 겹친 1~3주)가 매매법 AI 시험 보유 6칸을 차지.
+   ① 한국 회전 상한 — 최근 30일 한국 매수 명목 ≥ 자본 × krTurnoverCapX(기본 3)면 한국 신규 매수 금지(청산은 그대로).
+      재생(원장): 막힌 진입 73건(대부분 6월 · 명목 4.8억) 손익 −339만 → 안 샀으면 +339만(그중 비용 ~163만).
+   ② ATR 갭 크기 — 한 종목 손실이 '2×ATR 갭'(손절보다 넓으면 그쪽)에서도 시장 자본 × 0.5% 를 넘지 않게 수량 상한(기존 상한은 그대로 · 줄이기만).
+      재생: 287건 중 129건 축소 · −6% 넘는 손절 에피소드 −799만 → −410만 · 한국 전체 −696만 → −341만. 단타는 당일 청산(밤사이 갭 없음)이라 제외.
+   ③ 자투리 — 시가평가 < max(최소 주문액, 시장 자본 × 0.3%) 인 보유는 매매법 AI 시험 보유 칸(maxOpen)에 안 세고,
+      정규장 다음 사이클에 STUB 사유로 정리 · 그 크기 미만 신규 매수도 안 낸다(사자마자 정리 = 수수료만 내는 왕복).
+   ④ 한국 장 시작 손절 — NXT 프리(08:00~08:50) 체결은 얇고, 09:00 직후 몇 분은 동시호가 뒤 첫 체결이 튄다.
+      그 사이 손절(STOP 계열)은 09:05 이후 값으로 다시 본다(재난 −15% 는 바로). 원장: 08:02 프리 손절 3건은 그날 시가가 체결가보다 ₩5.1만 유리. */
+const KR_RISK = {
+  turnoverCapX: 3,            // 최근 30일 한국 매수 명목 ÷ 한국 자본 상한(cfg.krTurnoverCapX 로 바꿀 수 있음)
+  turnoverDays: 30,
+  turnoverTtlMs: 15 * 60000,  // 원장 합계 재계산 주기(아이솔레이트·state 공용) — 사이클마다 D1 를 훑지 않는다
+  riskBudgetPct: 0.5,         // ② 한 종목 갭 손실 예산(시장 자본 %)
+  gapAtrMult: 2.0,            // ② 갭 가정 = 2×ATR
+  stubCapFrac: 0.003,         // ③ 자투리 문턱 = 시장 자본 × 0.3%(최소 주문액보다 작으면 최소 주문액)
+  openGraceMin: 5,            // ④ 한국 정규장 시작 후 손절 미루는 분
+  openHardPct: 15             // ④ 이만큼(%) 잃었으면 미루지 않는다(재난)
+};
+let __mktCap = { ts: 0, v: {} };      // [V33.907] 시장 자본(초기 + 입금 − 출금) — 10분 캐시
+let __krTurn = null;                  // [V33.907] { used, cap, x, blocked, ts } — 15분 캐시 + 매수 때 더함
+async function mktRiskCapital(DB, cfg, market) {
+  if (Date.now() - __mktCap.ts < 600000 && __mktCap.v[market] > 0) return __mktCap.v[market];
+  let dep = 0, outf = 0;
+  try { const d = await getState(DB, "deposits", null); dep = _num(d && d[market], 0); } catch (e) {}
+  try { const o = await getState(DB, "outflows", null); outf = _num(o && o[market], 0); } catch (e) {}
+  const init = _num(_initialCashFor(cfg || DEFAULT_CFG, market), 0) || _num(_initialCashFor(DEFAULT_CFG, market), 0);
+  const v = Math.max(0, init + dep - outf);
+  if (Date.now() - __mktCap.ts >= 600000) __mktCap = { ts: Date.now(), v: {} };
+  __mktCap.v[market] = v;
+  return v;
+}
+/* ③ 자투리 문턱 — 시장 자본 × 0.3% 와 최소 주문액 중 큰 값 */
+function stubMinNotional(market, capital) {
+  return Math.max(_num(RISKENG.minNotional[market], 0), _num(capital, 0) * KR_RISK.stubCapFrac);
+}
+/* ① 한국 회전 — 최근 30일 한국 매수 명목(원장 SUM 1회 · 15분마다) */
+async function krTurnoverGet(DB, cfg, force) {
+  const x = _num(cfg && cfg.krTurnoverCapX, KR_RISK.turnoverCapX);
+  const now = Date.now();
+  if (!force && __krTurn && now - __krTurn.ts < KR_RISK.turnoverTtlMs) return Object.assign(__krTurn, { x: x, blocked: x > 0 && __krTurn.used >= __krTurn.capital * x });
+  let st = null;
+  try { st = await getState(DB, "kr_turnover", null); } catch (e) { st = null; }
+  if (!force && st && now - _num(st.ts, 0) < KR_RISK.turnoverTtlMs && st.capital > 0) {
+    __krTurn = { used: _num(st.used, 0), capital: st.capital, ts: st.ts };
+  } else {
+    const capital = await mktRiskCapital(DB, cfg, "kr");
+    let used = 0;
+    try {
+      const r = await DB.prepare("SELECT SUM(qty * price) AS s FROM trades WHERE ts > ? AND market = 'kr' AND side = 'BUY'")
+        .bind(now - KR_RISK.turnoverDays * 86400000).first();
+      used = _num(r && r.s, 0);
+    } catch (e) { if (__krTurn) return __krTurn; return null; }   // 원장 읽기 실패 = 막지 않는다(판단 근거 없음)
+    __krTurn = { used: used, capital: capital, ts: now, x: x };
+    try { await setState(DB, "kr_turnover", __krTurn); } catch (e) {}
+  }
+  return Object.assign(__krTurn, { x: x, blocked: x > 0 && __krTurn.capital > 0 && __krTurn.used >= __krTurn.capital * x });
+}
+/* ④ 한국 장 시작 손절 미룸 — 미루면 사유 문자열, 아니면 null */
+function krOpenStopDefer(market, reason, pnlPct, extSess, nowMs) {
+  if (market !== "kr" || !reason || !/STOP/.test(reason) || /TIME-STOP|SCALP-TIME/.test(reason)) return null;
+  if (typeof pnlPct === "number" && pnlPct <= -KR_RISK.openHardPct) return null;
+  if (extSess === "pre") return "NXT 프리 손절 → 09:0" + KR_RISK.openGraceMin + " 이후 값으로";
+  const lt = marketLocalTime("kr", new Date(nowMs || Date.now()));
+  const w = marketWindows("kr", null);
+  if (!extSess && lt && w && w.regular && lt.totalMin >= w.regular[0] && lt.totalMin < w.regular[0] + KR_RISK.openGraceMin)
+    return "장 시작 " + KR_RISK.openGraceMin + "분 손절 대기(동시호가 뒤 첫 체결)";
+  return null;
+}
 const OMQ_STOP = { atr: 3.0, floorPct: 15 };   // [V33.863] OMNI-Q 진입 손절(executeBuy 주석)
 function _entryStopPrice(price, stopPct, dailyAtr, atrMult) {
   const pctStop = price * (1 - stopPct / 100);
@@ -21966,6 +22038,16 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
   if (qty <= 0) { return cash; }
   if (typeof ENTRY_ROUTES_ONLY !== "undefined" && ENTRY_ROUTES_ONLY && (market === "us" || market === "kr") && !ENTRY_ROUTES.has(_entryTag(signal))) {   // [V33.649] 마지막 관문(앞에서 이미 안 만든다)
     await log(DB, "INFO", symbol, "BUY 거부 [V33.649 신규 매수는 OMNI-Q·매매법 AI 만] " + _entryTag(signal)); return cash;
+  }
+  /* [V33.907] ① 한국 회전 상한(KR_RISK 주석) — 최근 30일 한국 매수 명목 ≥ 자본 × krTurnoverCapX 면 한국 신규 매수 금지. 헤지·인버스 차선(노출 줄이는 매수)은 제외 · 청산은 이 함수 밖 */
+  if (market === "kr" && strategy !== "hedge" && !(signal && signal.isInvLane)) {
+    try {
+      const _kt = await krTurnoverGet(DB, cfg, false);
+      if (_kt && _kt.blocked) {
+        await logEvery(DB, "INFO", "krturn", symbol, "BUY 한국 회전 상한 [V33.907] 30일 매수 " + Math.round(_kt.used / 1e6) + "백만 ≥ 자본×" + _kt.x + " (" + Math.round(_kt.capital * _kt.x / 1e6) + "백만)", 3600000);
+        return cash;
+      }
+    } catch (e) {}
   }
 
   const _qty0 = qty;   // [V33.794] 크기 배수 기록용 — 상한·관문 전 수량
@@ -22109,6 +22191,31 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
         _omqStop = _new;
       }
     } catch (e) { _omqStop = null; }
+  }
+  /* [V33.907] ② ATR 갭 크기 상한 · ③ 자투리 신규 매수 금지(KR_RISK 주석) — 다른 상한·배수를 다 지난 마지막 수량에 건다(줄이기만).
+     손실/주 = max(진입−손절, 2×ATR) · 상한 = 시장 자본 × 0.5% ÷ 손실/주. 단타(당일 청산 · 밤사이 갭 없음)·헤지·인버스 차선은 제외. */
+  if ((market === "us" || market === "kr") && strategy !== "hedge" && !(signal && signal.isInvLane)) {
+    try {
+      const _cap = await mktRiskCapital(DB, cfg, market);
+      if (_cap > 0 && dailyAtr > 0 && strategy !== "scalp") {
+        const _r1 = getStrategyRules(cfg, strategy, market);
+        const _sp1 = (opts && typeof opts.stopPctOverride === "number") ? opts.stopPctOverride : (_r1.stopLossPct || cfg.stopLoss || 5);
+        const _st1 = _omqStop != null ? _omqStop
+          : ((opts && typeof opts.stopPctOverride === "number") ? price * (1 - _sp1 / 100) : _entryStopPrice(price, _sp1, dailyAtr, _r1.atrStopMult || cfg.atrStopMult));
+        const _lps = Math.max(price - _st1, KR_RISK.gapAtrMult * dailyAtr);
+        const _qAtr = _lps > 0 ? Math.floor(_cap * KR_RISK.riskBudgetPct / 100 / _lps) : qty;
+        if (_qAtr < qty) {
+          _szNote(signal, "ATR갭", _qAtr / qty);
+          if (signal) signal.atrGapNote = "ATR갭 상한 " + qty + "→" + _qAtr + "주 (손실/주 " + _lps.toFixed(2) + " · 예산 " + Math.round(_cap * KR_RISK.riskBudgetPct / 100) + ")";
+          qty = _qAtr;
+        }
+      }
+      const _sm = stubMinNotional(market, _cap);
+      if (!(qty > 0) || qty * price < _sm) {
+        await logEvery(DB, "INFO", "stubbuy:" + market, symbol, "BUY 자투리 크기 거부 [V33.907] " + qty + "주 × " + price + " < 문턱 " + Math.round(_sm), 3600000);
+        return cash;
+      }
+    } catch (e) {}
   }
   const gross = price * qty;
   const fee = gross * costRate;              // [V33.92] 수수료 + 슬리피지
@@ -22283,6 +22390,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
     const stmtPos = stmtSavePosition(DB, market, symbol, strategy, posToSave);
     await DB.batch([stmtTrade, stmtPos]);
     await verifyAfterTrade(DB, market, symbol, "BUY");   // [V33.74] 매수도 쓴 뒤 원장↔포지션 확인
+    if (market === "kr" && __krTurn) __krTurn.used += gross;   // [V33.907] ① 회전 — 15분 재계산 전에도 이번 매수를 바로 센다(메모리만)
   } catch (e) {
     await log(DB, "ERROR", symbol, "BUY transaction aborted (롤백됨, cash·포지션 무변동): " + e.message);
     return cash;
@@ -27041,6 +27149,21 @@ async function runTradingCycle(env) {
         const q = prevQuoteMap[sym];
         return q && q.price > 0 ? q : null;
       };
+      /* [V33.907] ③ 자투리 문턱(KR_RISK 주석) — 매매법 AI 시험 보유 칸(__srOpen)은 시가평가가 문턱 이상인 보유만 센다(이번 사이클 시세 · 없으면 평단) */
+      let __stubMin = 0;
+      try {
+        if (market === "us" || market === "kr") {
+          __stubMin = stubMinNotional(market, await mktRiskCapital(DB, mcfg, market));
+          let _n = 0;
+          for (const _pk in positions) {
+            const _p = positions[_pk], _pm = _p && _p.meta;
+            if (!(_pm && _pm.sr)) continue;
+            const _q = __cycQuote(_p.symbol), _px = (_q && _q.price > 0) ? _q.price : _num(_p.avg, 0);
+            if (_num(_p.qty, 0) * _px >= __stubMin) _n++;
+          }
+          __srOpen = _n;
+        }
+      } catch (e) { __stubMin = 0; }
       // [V10 HOTFIX] setState를 종목마다 호출하면 수백 쿼리 → cron 타임아웃(503).
       //   D1 batch로 한 번에 커밋한다.
       const quoteStmts = [];
@@ -28165,6 +28288,15 @@ async function runTradingCycle(env) {
               await log(DB, "INFO", symbol, "BREAK-EVEN locked [" + stratName + "] at +" + beLockedPnl.toFixed(2) + "% stop=" + beLockedStop.toFixed(2));
             }
 
+            /* [V33.907] ③ 자투리 정리(KR_RISK 주석) — 정규장(시간외 아님)에서 시가평가가 문턱 미만인 보유는 STUB 사유로 전량 정리. 헤지는 제외. */
+            if (__stubMin > 0 && !extSessMkt && stratName !== "hedge" && price > 0 && _num(held.qty, 0) > 0 && held.qty * price < __stubMin) {
+              await executeSell(DB, market, symbol, held, held.qty, price, "STUB 자투리 정리 " + (held.qty * price).toFixed(market === "kr" ? 0 : 2) + " < 문턱 " + Math.round(__stubMin) + " [V33.907]", mcfg, cash);
+              sold++;
+              const _skS = Object.keys(positions).some(k => positions[k].symbol === symbol && k !== posKey);
+              if (!_skS) { heldSymbols.delete(symbol); const _scS = SECTOR_MAP[symbol]; if (_scS && sectorCounts[_scS]) sectorCounts[_scS]--; }
+              continue;
+            }
+
             // [V14] 감성 오버라이드 — 최상위 권한. 종목 연관 치명 악재(횡령·배임·분식·상폐·거래정지
             //   ·감사의견거절 등) 감지 시 기술신호·손익 무관하게 즉시 전량청산(자본 보호 최우선).
             {
@@ -28428,6 +28560,9 @@ async function runTradingCycle(env) {
               continue;
             }
             if (sellDecision.sell) {
+              /* [V33.907] ④ 한국 장 시작 손절 미룸(KR_RISK 주석) — NXT 프리·09:00~09:05 의 손절은 이번 사이클 건너뛰고 동시호가 뒤 값으로 다시 본다(재난 −15% 는 바로) */
+              const _kd = krOpenStopDefer(market, sellDecision.reason, held.avg > 0 ? (price / held.avg - 1) * 100 : null, extSessMkt, Date.now());
+              if (_kd) { await logEvery(DB, "INFO", "krOpenStop:" + symbol, symbol, "SELL 보류 [V33.907] " + sellDecision.reason + " — " + _kd, 600000); continue; }
               await executeSell(DB, market, symbol, held, sellDecision.sellQty, price, sellDecision.reason, mcfg, cash);
               sold++;
               // 전량 매도 시 카운트 갱신 — 같은 종목 다른 전략 남아 있는지 확인
@@ -32482,7 +32617,22 @@ async function handleRequest(request, env, ctx, _inner) {
           };
           _thr = { us: await _mkThr("us"), kr: await _mkThr("kr") };
         } catch (e) {}
-        const _out = { aiReady: aiReady, mode: aiReady ? "AI_AUTONOMOUS" : "RULE_FALLBACK", scalp: _scalp,
+        /* [V33.907] 한국 위험 3종(KR_RISK 주석) — 회전(사이클이 15분마다 남긴 kr_turnover 1행 · 여기선 원장을 안 훑는다) · ATR 갭 예산 · 자투리 문턱 · 장 시작 손절 대기 */
+        let _krRisk = null;
+        try {
+          const _kt = await getState(env.DB, "kr_turnover", null);
+          const _x = _num(_kt && _kt.x, KR_RISK.turnoverCapX);
+          const _cKr = await mktRiskCapital(env.DB, DEFAULT_CFG, "kr"), _cUs = await mktRiskCapital(env.DB, DEFAULT_CFG, "us");
+          _krRisk = {
+            krTurnover: _kt ? { used: Math.round(_num(_kt.used, 0)), cap: Math.round(_num(_kt.capital, _cKr) * _x), x: _x, days: KR_RISK.turnoverDays,
+                                ratio: _num(_kt.capital, 0) > 0 ? +(_num(_kt.used, 0) / _kt.capital).toFixed(2) : null,
+                                blocked: _x > 0 && _num(_kt.capital, 0) > 0 && _num(_kt.used, 0) >= _kt.capital * _x, ts: _num(_kt.ts, 0) } : null,
+            atrGap: { riskPct: KR_RISK.riskBudgetPct, atrMult: KR_RISK.gapAtrMult, budget: { us: Math.round(_cUs * KR_RISK.riskBudgetPct / 100), kr: Math.round(_cKr * KR_RISK.riskBudgetPct / 100) } },
+            stub: { pct: KR_RISK.stubCapFrac * 100, min: { us: Math.round(stubMinNotional("us", _cUs)), kr: Math.round(stubMinNotional("kr", _cKr)) } },
+            openGraceMin: KR_RISK.openGraceMin, openHardPct: KR_RISK.openHardPct
+          };
+        } catch (e) { _krRisk = null; }
+        const _out = { aiReady: aiReady, mode: aiReady ? "AI_AUTONOMOUS" : "RULE_FALLBACK", scalp: _scalp, krRisk: _krRisk,
                  committee: { mind: mindOk, dnn: dnnOk, gbdt: gbdtOk, xgb: xgb, lgb: lgb, cat: cat },
                  alt: _alt, thr: _thr,
                  diag: _diag,

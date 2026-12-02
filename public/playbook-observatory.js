@@ -447,13 +447,14 @@
 
   /* [V33.865] ★AI 자기 교정 칸★(사용자 11/21 "멈추지 말고 AI 가 스스로 구조적으로 해결 · 호가창도") — 실전 결과로 갱신하는 차선·매매법별 기대수익(베이즈 사후)과
      지금 매수 크기(분수 켈리 · 음수면 ×0.1 학습 크기) · 호가창 판단(체결 보호 · 알파 근거 n/60). 자료 = /api/perf-gate · /api/orderbook-ai (둘 다 공용 사본 1분) · 5분마다 · 화면에 보일 때만. */
-  var fx = { pg: null, ob: null, at: 0, busy: false };
+  var fx = { pg: null, ob: null, am: null, at: 0, busy: false };   // [V33.907] am = /api/ai-mode krRisk(위험 관문)
   function fxLoad() {
     if (fx.busy || (Date.now() - fx.at < 300000 && fx.pg)) return;
     fx.busy = true; fx.at = Date.now();
     Promise.all([fetch('/api/perf-gate').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-                 fetch('/api/orderbook-ai').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })])
-      .then(function (a) { fx.pg = a[0]; fx.ob = a[1]; fx.busy = false; var el = root && root.querySelector('.k-selffix'); if (el && data) { var t = document.createElement('div'); t.innerHTML = selfFix(mkSel); if (t.firstElementChild) el.parentNode.replaceChild(t.firstElementChild, el); } })
+                 fetch('/api/orderbook-ai').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                 fetch('/api/ai-mode').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })])
+      .then(function (a) { fx.pg = a[0]; fx.ob = a[1]; fx.am = a[2]; fx.busy = false; var el = root && root.querySelector('.k-selffix'); if (el && data) { var t = document.createElement('div'); t.innerHTML = selfFix(mkSel); if (t.firstElementChild) el.parentNode.replaceChild(t.firstElementChild, el); } })
       .catch(function () { fx.busy = false; });
   }
   var FX_LANE = { core: '정식', probe: '시험', inv: '인버스', pb: '매매법' }, FX_TAG = { 'AI-Q': 'OMNI-Q', AI: 'AI', RULE: '규칙', INV: '인버스', PANIC: '공황', SURGE: '급등', 'AI-SCALP': 'AI 단타', SROUTE: '매매법' }, FX_ST = { TREND: '추세', SCALP: '단타', SNAP: '스냅', HEDGE: '헤지', 'CM-SWING': '스윙' };
@@ -479,7 +480,19 @@
     var minN = (fx.ob && fx.ob.ev && fx.ob.ev.rule && fx.ob.ev.rule.minN) || 60;
     h += '<div class="k-row" style="margin-top:8px"><span>호가창</span><span>체결 보호 켜짐(호가 간격·쫓아 사기·잔량) · 최근 ' + rc.length + '건' + (rc.length ? ' — ' + Object.keys(cnt).map(function (k) { return ({ ok: '그대로', shrink: '수량 줄임', exempt: '면제', neutral: '자료 이상' })[k] + ' ' + cnt[k]; }).join(' · ') : '') + '</span></div>' +
       '<div class="k-row"><span>호가 알파</span><span>' + (ev ? (ev.live ? '<b class="pos">켜짐</b> · 잔량 쏠림으로 크기 ×0.70~×1.15' : '기록만(그늘) · 결과 붙은 표본 ' + (ev.n || 0) + '/' + minN + ' — 통계로 맞으면 자동으로 켜짐') : '—') + '</span></div>';
+    h += riskLine(mk);
     return h + '</section>';
+  }
+  /* [V33.907] 위험 관문 한 줄 — 한국 회전 상한(30일 매수 ÷ 자본) · ATR 갭 크기 예산 · 자투리 문턱 · 한국 장 시작 손절 대기. 자료 = /api/ai-mode krRisk */
+  function riskLine(mk) {
+    var r = fx.am && fx.am.krRisk; if (!r) return '';
+    var won = mk === 'kr', money = function (v) { return v == null ? '—' : (won ? '₩' : '$') + Number(v).toLocaleString(); };
+    var parts = [];
+    if (won && r.krTurnover) { var t = r.krTurnover; parts.push('30일 회전 <b class="' + (t.blocked ? 'neg' : '') + '">' + (t.ratio != null ? t.ratio.toFixed(1) : '—') + '배</b> / 상한 ' + t.x + '배' + (t.blocked ? ' — <b class="neg">한국 신규 매수 멈춤</b>' : ' — 열림')); }
+    if (r.atrGap) parts.push('갭 손실 예산 ' + money(r.atrGap.budget && r.atrGap.budget[mk]) + '(' + r.atrGap.atrMult + '×ATR)');
+    if (r.stub) parts.push('자투리 문턱 ' + money(r.stub.min && r.stub.min[mk]) + ' 미만 정리');
+    if (won) parts.push('장 시작 ' + r.openGraceMin + '분 손절 대기');
+    return '<div class="k-row"><span>위험 관문</span><span>' + parts.join(' · ') + '</span></div>';
   }
   function live(j) {
     var open = j.open || [], rec = j.recent || [], ex = j.exits || [];
