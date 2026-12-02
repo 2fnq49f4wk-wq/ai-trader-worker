@@ -9,6 +9,7 @@
  *     ④ 워크플로 존재 · 무료 조건(공개 저장소) · 시간 상한 · Modal 안 씀 · 학습기 파일 존재
  *     ⑤ 화면 카드 · 정직한 주석(가상 백테스트 · 생존편향 · 수익 보장 아님)
  *     ⑥ 돌연변이 — 섀도 함수에 executeBuy 를 넣으면 ② 가 잡는지
+ *     ⑦ 결합 모델(바구니 × 시장 노출 e · 나머지 현금) — 같은 행 · 같은 쓰기 · 앞날 자료 없음 · 정직한 화면
  */
 import { readFileSync, existsSync } from "node:fs";
 
@@ -103,6 +104,27 @@ console.log("⑥ 돌연변이 — 검사가 헛돌지 않는지");
   ok(mut !== src && shadowClean(mut).length > 0, "섀도 하루 평가에 executeBuy 를 넣으면 ② 가 잡는다");
   const mut2 = src.replace("rec.sh = (old && old.sh) || null;", "rec.sh = (old && old.sh) || null; await DB.prepare(\"INSERT INTO trades (x) VALUES (1)\");");
   ok(mut2 !== src && shadowClean(mut2).length > 0, "POST 라우트에 trades 쓰기를 넣으면 ② 가 잡는다");
+}
+
+
+console.log("⑦ 결합 모델(바구니 × 시장 노출 · 섀도)");
+{
+  const clean = fnBody(src, "function ppClean(");
+  ok(/b\.cmb/.test(clean) && /e >= 0 && e <= 1/.test(clean), "ppClean 이 결합 노출 e 를 0~1 로만 받는다");
+  ok(/rec\.sh2 = \(old && old\.sh2\)/.test(post), "POST 는 결합 섀도(sh2)도 옛 행에서 이어 받는다");
+  ok(/x\.w \* e/.test(daily) && /ppRebalance\(sh2,/.test(daily), "결합 섀도 = 같은 종목 · 비중 × e · 나머지 현금");
+  ok(/rec\.sh2 = sh2/.test(daily) && (daily.match(/setState\(/g) || []).length === 1, "결합 섀도도 같은 행 · 같은 쓰기 1번(D1 쓰기 늘지 않음)");
+  const view = fnBody(src, "async function propicksView(");
+  ok(/cmb: cmb/.test(view) && /view\(r\.sh2/.test(view), "/api/propicks 가 결합 노출·백테스트·섀도를 준다");
+  ok(/EXPO = \{"vl": 63, "k": 1\.0, "floor": 0\.3, "sma": 200\}/.test(py), "학습기 노출 규칙(63일 변동성 · 200일선 · 바닥 30%) 고정 — 시장별로 맞추지 않는다");
+  ok(/def expo_series\(/.test(py) && /ex\.get\(mshift\(d, -1\)\)/.test(py), "백테스트 노출은 전달 말 값(앞날 자료 없음)");
+  ok(/COST\[mk\] \* abs\(e - /.test(py), "노출을 바꾼 만큼 비용을 뺀다");
+  ok(/pay\["cmb"\]/.test(py) && /e_now = ex\.get\(form_m\)/.test(py), "지난 달 말 노출을 업로드한다");
+  ok(/결합 모델/.test(card) && /mergeCurve/.test(card) && /var\(--p-good\)/.test(card), "화면: 결합 섀도 칸 · 곡선 · 설명");
+  ok(/T\.sh < T\.shPP/.test(card) && /비교용으로만/.test(card), "화면: 결합이 백테스트상 못하면 그렇게 말한다(미국)");
+  ok(/덜 먹습니다/.test(card), "화면: 대가(상승장 덜 먹음)를 적는다");
+  const mut3 = src.replace("const r2 = ppRebalance(sh2,", "await executeBuy(env.DB, 'kr', '005930.KS', 1); const r2 = ppRebalance(sh2,");
+  ok(mut3 !== src && shadowClean(mut3).length > 0, "결합 섀도 쪽에 executeBuy 를 넣어도 ② 가 잡는다");
 }
 
 console.log(fail ? `\n✗ ${fail}건 실패` : "\n월간 포트폴리오(섀도) 계약 통과");

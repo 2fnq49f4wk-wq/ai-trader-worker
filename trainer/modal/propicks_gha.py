@@ -35,6 +35,13 @@ MIN_PX = {"us": 5.0, "kr": 1000.0}
 LIQ_KEEP = 0.60                               # 거래대금 상위 60%
 BENCH = {"us": ("SPY", "^GSPC"), "kr": ("^KS11", "069500.KS")}
 VER = 1
+# [결합 모델] 같은 바구니 × 시장 노출(나머지 현금) — 지금 실전 AI 의 장점(하락장 현금)을 규칙으로 옮긴 것.
+#   노출 e = min(1, 평소 변동성 / 최근 63일 지수 변동성) × (지수 > 200일선 ? 1 : 0.3)
+#   평소 변동성 = 그 달까지 월말마다 잰 63일 변동성의 중앙값(앞날 자료 안 씀) · 미·한 같은 규칙(시장별로 맞추지 않음)
+#   근거(2013~2026 월간 · 비용 포함 · 생존편향): 한 최대낙폭 −43% → −22% · 2026 7~11월 −43% → −10% · 샤프 0.48 → 0.57
+#   (변수 90조합 중앙값도 100% 개선) — 대가: 상승장 덜 먹음(한 2025 +86% → +29% · CAGR 9.2 → 6.5%).
+#   미국은 이득 없음(샤프 1.07 → 0.91 · 90조합 중 0%) — 비교용으로만 같이 기록한다.
+EXPO = {"vl": 63, "k": 1.0, "floor": 0.3, "sma": 200}
 
 
 def log(*a):
@@ -61,6 +68,40 @@ def monthly_from_daily(bd):
     return px, {m: tv[m] / nd[m] for m in tv}
 
 
+def daily_closes(bd):
+    """일봉 {t,c} → [(YYYYMM, 종가)] (시간순)"""
+    out = []
+    for t, c in zip(bd.get("t") or [], bd.get("c") or []):
+        if c and c > 0:
+            d = _dt.datetime.fromtimestamp(t, _dt.timezone.utc)
+            out.append((d.year * 100 + d.month, float(c)))
+    return out
+
+
+def expo_series(dly):
+    """[결합 모델] 월말마다 시장 노출 e — 그 달 말까지의 지수 일봉만 쓴다(앞날 자료 없음).
+    반환 {YYYYMM: {e, vt, up, rv, med}}"""
+    out, rvh = {}, []
+    vl, n = EXPO["vl"], len(dly)
+    for i in range(n):
+        if i + 1 < n and dly[i + 1][0] == dly[i][0]:
+            continue                                       # 그 달 마지막 거래일만
+        if i + 1 < max(260, EXPO["sma"] + 1):
+            continue
+        xs = [c for _, c in dly[i + 1 - 260:i + 1]]
+        r = [xs[k] / xs[k - 1] - 1 for k in range(len(xs) - vl, len(xs))]
+        rv = math.sqrt(sum(x * x for x in r) / len(r) * 252)
+        if rv <= 0:
+            continue
+        rvh.append(rv)
+        med = sorted(rvh)[len(rvh) // 2] if len(rvh) % 2 else sum(sorted(rvh)[len(rvh) // 2 - 1:len(rvh) // 2 + 1]) / 2
+        vt = min(1.0, EXPO["k"] * med / rv)
+        up = xs[-1] > sum(xs[-EXPO["sma"]:]) / EXPO["sma"]
+        out[dly[i][0]] = {"e": round(vt * (1.0 if up else EXPO["floor"]), 4), "vt": round(vt, 4), "up": bool(up),
+                          "rv": round(rv, 4), "med": round(med, 4)}
+    return out
+
+
 def load_worker(BASE, HDR):
     import requests
     import omni
@@ -71,17 +112,20 @@ def load_worker(BASE, HDR):
     syms = sorted(set(ix) | set(j.get("universe") or []) | {s for b in BENCH.values() for s in b})
     mkt = {s: ((ix.get(s) or {}).get("m") or ("kr" if s.endswith((".KS", ".KQ")) or s.startswith("^KS") else "us")) for s in syms}
     etf = set(j.get("etf") or [])
-    P, L = {}, {}
+    P, L, DLY = {}, {}, {}
+    bset = {b for bb in BENCH.values() for b in bb}
     for got in omni._get_bars(BASE, HDR, syms, "1d", log):
         for s, bd in got.items():
             if isinstance(bd, dict):
                 P[s], L[s] = monthly_from_daily(bd)
-    log("   · 일봉 %d종목 → 월말 종가 · ETF 표 %d" % (len(P), len(etf)))
-    return P, L, mkt, etf
+                if s in bset:
+                    DLY[s] = daily_closes(bd)
+    log("   · 일봉 %d종목 → 월말 종가 · ETF 표 %d · 기준지수 일봉 %s" % (len(P), len(etf), ",".join("%s:%d" % (k, len(v)) for k, v in DLY.items())))
+    return P, L, mkt, etf, DLY
 
 
 def load_local(d):
-    P, L, mkt = {}, {}, {}
+    P, L, mkt, DLY = {}, {}, {}, {}
     for mk in ("us", "kr"):
         fn = os.path.join(d, mk + ".txt")
         syms = open(fn).read().split() if os.path.exists(fn) else []
@@ -97,7 +141,15 @@ def load_local(d):
                 mkt[s] = mk
             except Exception:  # noqa: BLE001
                 pass
-    return P, L, mkt, set()
+        for s in BENCH[mk]:   # 기준지수 일봉(있으면): <dir>/d/<sym>.json (야후 1d)
+            try:
+                j = json.load(open(os.path.join(d, "d", s + ".json")))["chart"]["result"][0]
+                q = j["indicators"]["quote"][0]
+                ad = (j["indicators"].get("adjclose") or [{}])[0].get("adjclose") or q["close"]
+                DLY[s] = daily_closes({"t": [x + 9 * 3600 for x in j["timestamp"]], "c": ad})
+            except Exception:  # noqa: BLE001
+                pass
+    return P, L, mkt, set(), DLY
 
 
 # ─────────────────────────── 점수 ───────────────────────────
@@ -185,7 +237,7 @@ def _stats(r, b):
             "exMo": round(100 * mu, 3)}
 
 
-def backtest(P, L, syms, mk, bench_px, last_m):
+def backtest(P, L, syms, mk, bench_px, last_m, ex=None):
     N = N_PICK[mk]
     months = sorted({m for s in syms for m in P[s]} & set(bench_px))
     months = [m for m in months if m <= last_m]
@@ -213,6 +265,7 @@ def backtest(P, L, syms, mk, bench_px, last_m):
         hold = picks
     if len(R) < 24:
         return {"ok": False, "n": len(R), "surv": True}
+    cmb = _combined_bt(R, B, D, mk, ex) if ex else None
     half = len(R) // 2
     yrs = {}
     for d, r, b in zip(D, R, B):
@@ -224,7 +277,43 @@ def backtest(P, L, syms, mk, bench_px, last_m):
             "all": _stats(R, B), "h1": _stats(R[:half], B[:half]), "h2": _stats(R[half:], B[half:]),
             "last36": _stats(R[-36:], B[-36:]), "last12": _stats(R[-12:], B[-12:]),
             "years": [[y, round(100 * (a[0] - 1), 1), round(100 * (a[1] - 1), 1)] for y, a in sorted(yrs.items())][-12:],
-            "cost": COST[mk], "N": N, "rule": "top%d band%d eq cap%d%%" % (N, 2 * N, int(CAP * 100))}
+            "cost": COST[mk], "N": N, "rule": "top%d band%d eq cap%d%%" % (N, 2 * N, int(CAP * 100)), "cmb": cmb}
+
+
+def _win(r, D, a, b):
+    xs = [x for x, d in zip(r, D) if a <= d <= b]
+    return round(100 * (math.prod(1 + x for x in xs) - 1), 1) if xs else None
+
+
+def _sharpe(r):
+    n = len(r)
+    mu = sum(r) / n
+    sd = math.sqrt(sum((x - mu) ** 2 for x in r) / max(1, n - 1)) or 1e-9
+    return round(mu / sd * math.sqrt(12), 2)
+
+
+def _combined_bt(R, B, D, mk, ex):
+    """[결합 모델] 같은 바구니 월수익 × 전달 말 노출 e − 노출 바꾼 만큼 비용. 바구니 단독과 나란히."""
+    C, E, pe = [], [], None
+    for r, d in zip(R, D):
+        e = (ex.get(mshift(d, -1)) or {}).get("e", 1.0)   # 결정 = 전달 말(앞날 자료 없음)
+        C.append(e * r - COST[mk] * abs(e - (pe if pe is not None else e)))
+        E.append(e)
+        pe = e
+    half = len(C) // 2
+    yrs = {}
+    for d, c, r, b in zip(D, C, R, B):
+        a = yrs.setdefault(d // 100, [1.0, 1.0, 1.0])
+        a[0] *= 1 + c
+        a[1] *= 1 + r
+        a[2] *= 1 + b
+    lastY = D[-1] // 100
+    return {"all": _stats(C, B), "h1": _stats(C[:half], B[:half]), "h2": _stats(C[half:], B[half:]), "last12": _stats(C[-12:], B[-12:]),
+            "sh": _sharpe(C), "shPP": _sharpe(R), "shB": _sharpe(B), "avgE": round(sum(E) / len(E), 3),
+            "recent": {"from": "%d-07" % lastY, "cmb": _win(C, D, lastY * 100 + 7, lastY * 100 + 11),
+                       "pp": _win(R, D, lastY * 100 + 7, lastY * 100 + 11), "bench": _win(B, D, lastY * 100 + 7, lastY * 100 + 11)},
+            "years": [[y, round(100 * (a[0] - 1), 1), round(100 * (a[1] - 1), 1), round(100 * (a[2] - 1), 1)] for y, a in sorted(yrs.items())][-8:],
+            "rule": "e=min(1,med/rv%d)x(sma%d?1:%.1f)" % (EXPO["vl"], EXPO["sma"], EXPO["floor"])}
 
 
 # ─────────────────────────── 실행 ───────────────────────────
@@ -250,9 +339,9 @@ def run():
             log("   ⚠️ 지금 바구니 못 읽음(처음이면 정상): %s" % e)
 
     if LOCAL:
-        P, L, mkt, etf = load_local(LOCAL)
+        P, L, mkt, etf, DLY = load_local(LOCAL)
     else:
-        P, L, mkt, etf = load_worker(BASE, HDR)
+        P, L, mkt, etf, DLY = load_worker(BASE, HDR)
 
     out = {}
     for mk in ("us", "kr"):
@@ -270,7 +359,11 @@ def run():
         prev = [p.get("s") for p in (c0.get("picks") or []) if p.get("s")]
         picks, keep, add = choose(rank, prev, N)
         w = round(min(CAP, 1.0 / N), 4)
-        bt = backtest(P, L, syms, mk, P.get(bsym) or {}, form_m) if bsym else {"ok": False, "surv": True, "why": "기준지수 없음"}
+        dsym = next((b for b in BENCH[mk] if len(DLY.get(b) or []) >= 260), None)
+        ex = expo_series(DLY[dsym]) if dsym else {}
+        bt = backtest(P, L, syms, mk, P.get(bsym) or {}, form_m, ex) if bsym else {"ok": False, "surv": True, "why": "기준지수 없음"}
+        cbt = bt.pop("cmb", None) if isinstance(bt, dict) else None
+        e_now = ex.get(form_m)
         pay = {
             "ver": VER, "mkt": mk, "asof": asof, "day": today.isoformat(), "formEnd": "%d-%02d" % divmod(form_m, 100),
             "N": N, "band": 2 * N, "cost": COST[mk], "bench": bsym, "nUni": n_all, "nElig": ne,
@@ -281,6 +374,17 @@ def run():
                        "zm": round(F[s]["zm"], 2), "zh": round(F[s]["zh"], 2), "zv": round(F[s]["zv"], 2)} for s in picks],
             "bt": bt, "surv": True, "force": FORCE,
         }
+        if e_now:   # [결합 모델] 지난 달 말 기준 노출 — 지수 일봉이 없으면 결합은 이번 달 쉰다(바구니는 그대로)
+            pay["cmb"] = dict(e_now, ver=1, idx=dsym, floor=EXPO["floor"], vl=EXPO["vl"], sma=EXPO["sma"], bt=cbt)
+            log("   · [%s] 결합 노출 %.0f%% (변동성 몫 %.0f%% · 200일선 %s · 63일 변동성 %.1f%% / 평소 %.1f%%)" % (
+                mk, 100 * e_now["e"], 100 * e_now["vt"], "위" if e_now["up"] else "아래", 100 * e_now["rv"], 100 * e_now["med"]))
+            if cbt:
+                ca = cbt.get("all") or {}
+                log("     결합 백테스트 CAGR %s%% MDD %s%% 샤프 %s (바구니 %s · 지수 %s) · 평균 노출 %s · %s~11월 결합 %s%% / 바구니 %s%% / 지수 %s%%" % (
+                    ca.get("cagr"), ca.get("mdd"), cbt["sh"], cbt["shPP"], cbt["shB"], cbt["avgE"], cbt["recent"]["from"],
+                    cbt["recent"]["cmb"], cbt["recent"]["pp"], cbt["recent"]["bench"]))
+        else:
+            log("   ⚠️ [%s] 기준지수 일봉 부족 — 결합 노출 없음(바구니만 올린다)" % mk)
         a = bt.get("all") or {}
         log("   · [%s] %s 바구니 %d (유지 %d · 신규 %d) · 거름 %d/%d · 백테스트 %s~%s CAGR %s%% 기준 %s%% MDD %s%% t %s" % (
             mk, asof, len(picks), len(keep), len(add), ne, n_all, bt.get("from"), bt.get("to"),
