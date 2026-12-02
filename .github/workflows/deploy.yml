@@ -377,6 +377,9 @@ jobs:
       # [V33.907] 한국 손실 줄이기 — 회전 상한 · ATR 갭 크기 · 자투리 정리 · 장 시작 손절 대기가 실제 경로에 배선됐는가
       - name: KR risk trio check
         run: node tools/check-kr-risk.mjs
+      # [V33.909] 초보·전문가 화면 등락 기준 일치(정규장) — 순위·집계가 시간외 값으로 갈리지 않게
+      - name: Regular-session basis check
+        run: node tools/check-reg-basis.mjs
       # [V33.365] ★성능이 안 나오던 실체★ — R2 스냅샷 분기는 offset 으로, D1 분기는 cursorTs 로
       #   페이지를 골랐다. 트레이너는 커서를 받으면 offset 을 안 보냈다(if/else). 수집 도중
       #   스냅샷이 done 으로 뒤집히면 이후 전 페이지가 파트0 만 돌려줬다 —

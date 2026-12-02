@@ -36,7 +36,7 @@
   function ctxOf(st, mk, regime) {
     var ixs = (st && st.indices) || [], ix = null, want = mk === "kr" ? "^KS11" : "^GSPC";
     for (var i = 0; i < ixs.length; i++) if (ixs[i].symbol === want) ix = ixs[i];
-    var up = 0, dn = 0; ((st && st.watchlist) || []).forEach(function (x) { if (x.market === mk && !x.isEtf && typeof x.dayPct === "number") { if (x.dayPct > 0.005) up++; else if (x.dayPct < -0.005) dn++; } });
+    var up = 0, dn = 0; ((st && st.watchlist) || []).forEach(function (x) { var _rp = typeof x.regPct === "number" ? x.regPct : x.dayPct; if (x.market === mk && !x.isEtf && typeof _rp === "number") { if (_rp > 0.005) up++; else if (_rp < -0.005) dn++; }   /* [V33.909] 정규장 기준 */ });
     var h = ix && ix.history || [], ix60 = h.length >= 40 && h[0] > 0 ? (ix.price / h[0] - 1) * 100 : null;
     var ix5 = h.length >= 6 && h[h.length - 6] > 0 ? (ix.price / h[h.length - 6] - 1) * 100 : null;
     return { ixDay: ix ? ix.dayPct : null, ix60: ix60, ix5: ix5, upRatio: up + dn > 0 ? up / (up + dn) : null, regime: regime || null, mk: mk };
@@ -163,7 +163,7 @@
     mem.forEach(function (x) {
       var o = stock(x, C, { sector: key }), w = Math.sqrt(x.mcap || 1); if (!o) return;
       tw += w; acc.s += o.s.score * w; acc.m += o.m.score * w; acc.l += o.l.score * w;
-      d1 += (x.dayPct || 0) * w; r5 += (x.return5 || 0) * w; r60 += (x.return60 || 0) * w; if ((x.dayPct || 0) > 0) up++; if (x.ma50 > 0 && x.price > x.ma50) ab50++;
+      var _rp1 = typeof x.regPct === "number" ? x.regPct : x.dayPct; d1 += (_rp1 || 0) * w; r5 += (x.return5 || 0) * w; r60 += (x.return60 || 0) * w; if ((_rp1 || 0) > 0) up++; if (x.ma50 > 0 && x.price > x.ma50) ab50++;
     });
     if (!tw) return null;
     var avg = function (v) { return v / tw; };
