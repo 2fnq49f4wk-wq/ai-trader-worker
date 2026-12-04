@@ -3067,7 +3067,7 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.912";
+const _BUILD_VER = "V33.913";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -15418,8 +15418,14 @@ async function __d1Attempt(fn) {
    값(가격·등락·세션·시간외·지표)이 같고 마지막 기록이 90초 안이면 덮어쓰지 않는다(업서트 WHERE 거짓 = 쓴 행 0).
    90초마다는 반드시 다시 써서 ts 가 묵지 않는다(신선도 문턱 3~4분 안). 장전·장후처럼 체결이 드문 시간에 크게 준다. */
 const QUOTE_SAME_MS = 90000;
-const QUOTE_CHANGED_WHERE = " WHERE NOT json_valid(state.v) OR state.updated_ts < excluded.updated_ts - " + QUOTE_SAME_MS +
-  " OR " + ["price", "dayPct", "prevClose", "mstate", "pre", "post", "ovn", "extTs", "rsi", "ma", "atr", "vol", "avgVol20"].map(function (f) {
+/* [V33.913] ★가격·거래량만 바뀐 시세는 110초에 한 번만 D1 에★(사용자 12/4 "D1 쓰는 거 옮겨라 · 비용 폭증 없이 더 실시간").
+   실측: D1 쓴 행 평일 하루 ~82만(대부분 quote:*) — 거래량(vol)은 매분 바뀌므로 '하나라도 바뀌면 쓴다' 가 사실상 종목마다 매분(쓰는 곳이 여럿이면 그 이상) 썼다.
+   화면의 초 단위 가격은 이미 D1 이 아니라 Durable Object → R2(pub/f/live.js · 한국 5초 · 미국 10초)로 간다. D1 시세 행은 1분 사본·감시·AI 보조용이라
+   세션이 바뀌는 값(전일 종가·세션·프리·애프터·야간·시간외 시각)만 즉시 쓰고, 가격·등락·거래량·지표 변화는 110초마다 몰아 쓴다(쓴 행 약 절반↓).
+   매매는 사이클이 그 자리에서 받은 시세(bq)로 판단하므로 영향 없음 · 데이터 감시 문턱(정규 4분)보다 짧다. */
+const QUOTE_PX_MS = 110000;
+const QUOTE_CHANGED_WHERE = " WHERE NOT json_valid(state.v) OR state.updated_ts < excluded.updated_ts - " + QUOTE_PX_MS +
+  " OR " + ["prevClose", "mstate", "pre", "post", "ovn", "extTs"].map(function (f) {
     return "json_extract(state.v, '$." + f + "') IS NOT json_extract(excluded.v, '$." + f + "')"; }).join(" OR ");
 /* [V33.829] ★시간외 값 지우기 경쟁 — 쓰는 순간 DB 에서 막는다★ 매매 사이클은 시작할 때 읽은 직전 시세(prevQ)로 행을 통째로 덮어쓴다.
    그 사이(같은 분)에 시간외 수집(가격 샤드 · 나스닥 배치)이 새 프리·애프터 값을 써 넣으면, 사이클은 그 값을 모른 채 빈칸으로 덮어 지운다.
@@ -24228,14 +24234,13 @@ async function refreshPriceShard(env, market, shard) {
           "'$.vol', COALESCE(?16, json_extract(v, '$.vol'))) " +   // [V33.645] 실시간 누적 거래량(있을 때만)
           "ELSE ?2 END, updated_ts = ?6" +
           // [V33.642] 값이 같고 90초 안이면 안 쓴다(쓴 행 0) — 지울 값(clr)이 남아 있거나 하나라도 바뀌면 쓴다
-          " WHERE (NOT json_valid(state.v) OR state.updated_ts < ?6 - " + QUOTE_SAME_MS +
-          " OR json_extract(state.v, '$.price') IS NOT ?3 OR json_extract(state.v, '$.dayPct') IS NOT ?5 OR json_extract(state.v, '$.prevClose') IS NOT ?4" +
+          " WHERE (NOT json_valid(state.v) OR state.updated_ts < ?6 - " + QUOTE_PX_MS +   // [V33.913] 가격·등락·거래량만 바뀐 건 110초마다
+          " OR json_extract(state.v, '$.prevClose') IS NOT ?4" +
           " OR (?7 IS NOT NULL AND json_extract(state.v, '$.mstate') IS NOT ?7)" +
           " OR (?8 IS NOT NULL AND json_extract(state.v, '$.pre') IS NOT ?8) OR (?10 IS NOT NULL AND json_extract(state.v, '$.post') IS NOT ?10)" +
           " OR (?14 IS NOT NULL AND json_extract(state.v, '$.extTs') IS NOT ?14)" +
           " OR (?12 = 1 AND json_extract(state.v, '$.pre') IS NOT NULL) OR (?13 = 1 AND json_extract(state.v, '$.post') IS NOT NULL)" +
-          " OR (?15 = 1 AND json_extract(state.v, '$.extTs') IS NOT NULL)" +
-          " OR (?16 IS NOT NULL AND json_extract(state.v, '$.vol') IS NOT ?16))" +
+          " OR (?15 = 1 AND json_extract(state.v, '$.extTs') IS NOT NULL))" +
           /* [V33.784] ★하루 되감기 거부★(사용자 11/7 "미국장 가격이 목요일 가격으로 나온다") — 라이브 실측: 금 20:00:19 ET 한 번의 쓰기가 미국 557종을
              (가격 = 목 종가 · 전일 종가 = 수 종가)로 덮었다(NVDA 181.60/200.13 · 실제 금 186.64/181.60). 그 뒤 주말 내내 미국 시세를 안 받아 그대로 굳었다.
              모양: 새 가격 = 저장된 전일 종가 · 새 전일 종가 ≠ 저장된 가격·전일 종가 → 원천이 하루 전 봉을 '오늘' 로 준 것. 다음 거래일 정상 갱신은

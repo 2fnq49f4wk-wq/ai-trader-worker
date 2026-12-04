@@ -12,6 +12,13 @@
 
 ## Current handoff
 
+### V33.913 (2026-12-04) 초보 화면 5초 시세 · D1 시세 쓰기 약 절반 · R2/CPU 실측
+- 실측(billing-probe): R2 Class A ~1만/일(월 ~30만 · 무료 100만) · Class B ~1.5~2만/일(무료 1천만의 ~5%) · 저장 5.1GB(무료 10GB · ai-trader-models 16,089개 — 증가 추세 감시 필요) · D1 쓰기 평일 ~82만 행/일 · CPU ~35초/시간.
+- 실시간: Durable Object LiveQuotes(한국 5초·미국 10초 → R2 pub/f/live.js · max-age 4)는 이미 돎(라이브 446종 · 4초 전). 그런데 ★전문가 대시보드만★ 받았다 → 초보 화면도 받음(lux:quotes 이벤트 · 초보가 따로 받은 상태도 갱신). 정규장이면 regPrice 도 갱신(TOP MOVERS·초보 가격이 등락과 같은 순간 — 종전엔 등락만 5초·가격은 1분).
+- D1: 시세 행 쓰기 조건 = 세션 값(전일 종가·세션·프리·애프터·야간·시간외 시각) 바뀌면 즉시 · 가격·등락·거래량·지표는 110초마다(QUOTE_PX_MS). 종전엔 거래량이 매분 바뀌어 사실상 종목마다 매분. 매매는 사이클이 받은 시세로 판단(영향 없음) · 감시 문턱 4분 안. 샤드 json_set 경로도 같게. tools/check-d1-cost.mjs 갱신(실제 SQLite).
+- CPU(벽시계 단계별): trading 52~57% · extSweep 6~15% · altSleeve 6% · omniBars 2~7%. 초과 단가 $0.02/백만 ms 라 폭증 위험 낮음 — 다음 CPU 절감 대상은 trading.
+- 다음 날 확인: billing-probe 의 d1Write 가 평일 ~82만 → 대략 절반 근처로 내려갔는지.
+
 ### V33.912 (2026-12-04) 데이터 밀림 감시 확대 + 자가 복구 (사용자 "비슷한 데이터 밀리는 것도 해결")
 - dataHealthRun(매분 · 거래 앞) 감시가 시세·환율·지표만 봐서 V33.910 공개 피드 7시간 멈춤을 못 봤다 → 추가: ① pubfeeds(공개 피드 낡음 = 주기×3·최소 5분 · 낡으면 feedPubWrite) ② statepub(pub/state.js R2 head 5분 · 낡으면 statePubWrite) ③ news(75분 · 15분 간격 force 수집). ①② 는 화면이 15분 안에 열렸을 때만. /api/data-health items 에 함께 나옴 · 상태 바뀌면 [데이터감시] 로그.
 - tools/check-data-watch.mjs(감시 3종 · 피드 기록 매번 저장 · 실패 피드 뒤로 · /api/pub-feeds) · deploy.yml 배선.

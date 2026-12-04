@@ -74,22 +74,25 @@ chk(/function _d1MeterW\(sql, binds, meta\)/.test(S) && /m\.w = m\.w \|\| \{\}/.
   const db = new DatabaseSync(":memory:");
   db.exec("CREATE TABLE state (k TEXT PRIMARY KEY, v TEXT, updated_ts INTEGER)");
   const a = S.indexOf("const QUOTE_SAME_MS = "), b = S.indexOf("const D1_DAY_CAP = ");
-  const C = new Function(S.slice(a, b) + "; return { QUOTE_SAME_MS, QUOTE_CHANGED_WHERE };")();
+  const C = new Function(S.slice(a, b) + "; return { QUOTE_SAME_MS, QUOTE_PX_MS, QUOTE_CHANGED_WHERE };")();
   const up = db.prepare("INSERT INTO state (k, v, updated_ts) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, updated_ts=excluded.updated_ts" + C.QUOTE_CHANGED_WHERE);
   const q = (px, extra) => JSON.stringify(Object.assign({ price: px, dayPct: 1.5, prevClose: 100, mstate: "REGULAR", rsi: 50, ts: 0 }, extra || {}));
   const ch = (px, t, extra) => Number(up.run("quote:A", q(px, extra), t).changes);
   chk(ch(101, 1000) === 1, "첫 기록은 쓴다");
-  chk(ch(101, 61000) === 0, "값 같고 90초 안 → 안 씀(쓴 행 0)");
-  chk(ch(101.5, 62000) === 1, "가격이 바뀌면 바로 쓴다");
-  chk(ch(101.5, 120000, { mstate: "POST", post: 102 }) === 1, "세션·시간외 값이 바뀌면 쓴다");
-  chk(ch(101.5, 125000, { mstate: "POST", post: 102 }) === 0 && ch(101.5, 215001, { mstate: "POST", post: 102 }) === 1, "같아도 90초 지나면 다시 쓴다(ts 신선도)");
+  chk(ch(101, 61000) === 0, "값 같고 110초 안 → 안 씀(쓴 행 0)");
+  chk(ch(101.5, 62000, { vol: 5 }) === 0, "[V33.913] 가격·거래량만 바뀐 건 110초 안이면 안 씀(초 단위 가격은 R2 live)");
+  chk(ch(101.6, 112000) === 1, "[V33.913] 가격 변화는 110초 지나면 쓴다");
+  chk(ch(101.6, 120000, { mstate: "POST", post: 102 }) === 1, "세션·시간외 값이 바뀌면 바로 쓴다");
+  chk(ch(101.6, 125000, { mstate: "POST", post: 102 }) === 0 && ch(101.6, 230001, { mstate: "POST", post: 102 }) === 1, "같아도 110초 지나면 다시 쓴다(ts 신선도)");
+  chk(C.QUOTE_PX_MS <= 120000, "가격 몰아쓰기 간격 ≤ 2분(데이터 감시 문턱 4분 안)");
   // 샤드 json_set 업서트(원문 그대로)
   const s0 = S.indexOf('"INSERT INTO state (k, v, updated_ts) VALUES (?1, ?2, ?6) " +'), s1 = S.indexOf(').bind("quote:" + r.symbol', s0);
-  const sql = new Function("QUOTE_SAME_MS", "return " + S.slice(s0, s1).replace(/\/\/[^\n]*\n/g, "\n") + ";")(C.QUOTE_SAME_MS);
+  const sql = new Function("QUOTE_SAME_MS", "QUOTE_PX_MS", "return " + S.slice(s0, s1).replace(/\/\/[^\n]*\n/g, "\n") + ";")(C.QUOTE_SAME_MS, C.QUOTE_PX_MS);
   const sh = db.prepare(sql);
   const run = (px, t, pre, clrPre) => Number(sh.run("quote:B", JSON.stringify({ price: px, prevClose: 100, dayPct: 1, mstate: "PRE", pre: pre, extTs: pre ? 999 : null }), px, 100, 1, t, "PRE", pre, null, null, null, clrPre, 1, pre ? 999 : null, 0).changes);
   chk(run(50, 1000, 51, 0) === 1 && run(50, 30000, 51, 0) === 0, "샤드 갱신: 값 같으면 안 씀");
   chk(run(50, 40000, 51.2, 0) === 1, "샤드 갱신: 장전가가 바뀌면 씀");
+  chk(run(50.5, 45000, 51.2, 0) === 0 && run(50.5, 151000, 51.2, 0) === 1, "[V33.913] 샤드 갱신: 가격만 바뀐 건 110초 뒤에");
   chk(run(50, 50000, null, 1) === 1, "샤드 갱신: 지울 장전가가 남아 있으면 씀");
 }
 if (fails) { console.log("\n✗ D1 비용 " + fails + "건 실패"); process.exit(1); }
