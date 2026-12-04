@@ -12,7 +12,14 @@ ok(!/DB\.|setState\(|getState\(|INSERT|UPDATE /.test(jb.replace(/getYahooAuth\(e
 ok(!/live\[/.test(jb), "일본 값은 화면용 live.js 에 섞지 않는다");
 ok(/if \(market === "jp" \|\| \/\\\.T\$\/\.test\(String\(symbol/.test(s), "executeBuy 입구에서 일본 매수 거부");
 ok(!/JP_TOPIX500/.test(s.slice(s.indexOf("async function runTradingCycle("), s.indexOf("async function runTradingCycle(") + 200000)), "거래 사이클이 일본 유니버스를 쓰지 않는다");
-const pub = readdirSync("public").filter(f => /\.(js|html)$/.test(f)).map(f => readFileSync("public/" + f, "utf8")).join("\n");
-ok(!/live_jp/.test(pub), "화면(public/)은 아직 일본 사본을 읽지 않는다(숨김)");
+// [V33.915] 화면 노출(사용자 12/4) — '기타 주식' · 실시간 시세·회사 정보만 · AI 없음
+const files = readdirSync("public").filter(f => /\.(js|html)$/.test(f));
+const readers = files.filter(f => /live_jp/.test(readFileSync("public/" + f, "utf8")));
+ok(readers.length === 1 && readers[0] === "etc-live.js", "일본 사본은 etc-live.js 한 곳에서만 읽는다(" + readers.join(",") + ")");
+const si = readFileSync("public/stock-info.js", "utf8");
+ok(/function tabsFor\(\) \{ return isEtc\(sym\) \? TABS\.filter\(function \(t\) \{ return t\[0\] !== "ai"/.test(si), "종목 상세: 기타 주식은 AI 분석 탭 없음");
+const ez = readFileSync("public/easy-dash.js", "utf8");
+ok(/\["etc", "🌏", "기타 주식"\]/.test(ez) && !/일본/.test(ez.slice(ez.indexOf('["etc"'), ez.indexOf('["etc"') + 40)), "초보 화면 이름표 = '기타 주식'");
+ok(/const LIVEQ_NAME = "live\d+"/.test(s) && !/idFromName\("live"\)/.test(s), "실시간 루프 객체 이름 상수(코드 바뀌면 올림 — 옛 코드 고착 방지)");
 if (bad) { console.log("\n일본 수집 계약 위반 " + bad + "건 — 배포 차단"); process.exit(1); }
 console.log("✓ 일본 수집(화면·매매 없음) 계약 통과");

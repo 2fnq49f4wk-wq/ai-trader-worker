@@ -12,6 +12,21 @@
 
 ## Current handoff
 
+### V33.916 (2026-12-04) 성적 관문 열기(GATES_OPEN) — 사용자 "관문 막아 논 거 전부 풀어서 실전매매 계속 · 그 데이터로 문제 확인해 수정"
+- 근거(에이전트 카탈로그 · 12/4 03Z 라이브): 신규 롱 거의 0 = ① OMNI-Q 머리 4개 전부 g3live 회수(AI-Q 매수 11/23 이후 0) ② 한국 매매법 AI 시험 기준 미달(legacy t 1.69·국면 V+.47% n16) ③ 미국 매매법 AI 보유 6칸이 ×0.01~0.03 자투리로 참.
+- GATES_OPEN=true(src 상단 · ENTRY_ROUTES_ONLY 옆): omniqLiveRevoked→false(기록만)·speak 판정 · PERF_GATE blockPf 0·probationMult 1 · negExpDefersToPerfGate(OMNI-Q·SROUTE 통과) · 베이즈 줄이는 배수 무시(raw 기록) · pbDailyTrialOk(검증값 있으면) · PB_SLEEVE_TRIAL 기준 없음 · STRAT_ROUTE 하루 6·보유 12·배수 1 · OMNIQ_LOW 차단 끔 · OMNI-Q 도 MARKET_CRASH·BEAR_WEAK 면제 · 크기 배수 바닥 0.25.
+- ★유지(위험 통제)★: 손절 · RISKENG(1주문 ≤ 총자산 35% · 총노출 1.6 · ADV 5% · 최소 주문) · 원장 현금 · crashGate 차단(DD_L2·일일 손실 2.5%·VIX≥40) · ATR 갭(0.5%) · 한국 회전 상한 3배 · 레버리지/인버스 AI 진입 금지 · 시간외 가드 · 일본(.T) 매수 거부 · ENTRY_ROUTES_ONLY(퇴역 위원회 경로는 모델이 없어 열지 않음).
+- 화면: /api/ai-mode krRisk.gatesOpen → AI 자기 교정 '위험 관문' 줄 맨 앞 '성적 관문 열림'.
+- ★1주 뒤 판정★: 이 배포 시각 이후 체결 = 관문 열린 기간. 원장 사유의 크기 메모(_szNote: 바닥0.25 등)·OMNI-Q/SROUTE 꼬리표로 차선별 n·평균·PF 를 열기 전과 비교 → 주간 점검(12/6·12/13)에서 판정. 되돌리기 = GATES_OPEN=false.
+
+### V33.915 (2026-12-04) '기타 주식'(일본 TOPIX 500) 화면 — 실시간 시세·회사 정보만, AI 없음 · 실시간 루프 객체 이름 올림
+- 사용자 "UI 도 다른 데이터처럼 · AI 는 보지 않고 실시간 시세만 · 회사 정보 · 초보 화면엔 일본 말고 '기타 주식'".
+- public/etc-live.js(새): R2 pub/f/live_jp.js(CDN) → 시세 객체(market "etc" · JPY) · 보고 있을 때만 10초 · window.luxEtc{want,list,get,index,on} · 'lux:etc' 이벤트.
+  초보 화면 분류 '🌏 기타 주식'(순위 7탭 그대로 · ¥ 표시) · 전문가 TOP MOVERS '🌏 기타' 버튼 · 종목 상세(.T) = AI 분석·호가·내부자 탭 숨김(개요·밸류·KPI·재무·실적·IR) · 머리 가격 ¥.
+- 서버: live_jp 항목 7번째 = 영문 회사명(shortName).
+- ★V33.914 일본 수집이 안 붙은 이유★: LiveQuotes DO 가 알람으로 쉬지 않아 배포 뒤에도 옛 코드로 계속 돌았다(/api/liveq 에 jp 칸 없음 · 카운터 안 줄어듦). → 객체 이름 상수 LIVEQ_NAME="live2"(루프 코드 바뀌면 올릴 것) · 옛 "live" 는 신호 끊긴 뒤 150초에 멈춤.
+- 유럽(검토만 · 추가 안 함): 같은 경로(야후 일괄 → DO → R2 사본만)면 D1 0 · R2 쓰기 +~3천/일(월 ~9만, 무료 100만 중 현재 ~30~40만) · DO 요청 +~5만/월(무료 100만) · DO 시간 +~7만 GB-s/월(무료 40만). 유니버스 후보 STOXX 600 상위 500(.L .PA .DE .AS .SW .MI …) · 장 07:00~15:30 UTC.
+
 ### V33.914 (2026-12-04) 일본 TOPIX 500 + 닛케이 수집 통합(화면·매수·거래 사이클 없음) · 지도 렉 줄임
 - 일본: 원천 = 야후 v7 일괄 시세(미국 실시간과 같은 인증·50종씩) · 유니버스 = JPX topixweight_j.csv 의 TOPIX 500(Core30·Large70·Mid400 · 501종 · 비중 순 · JP_TOPIX500/JP_NAME) + ^N225.
   LiveQuotes DO 가 도쿄 정규장(JST 09:00~11:30·12:30~15:30 · jpSessionNow)에 10초마다 받아 ★R2 pub/f/live_jp.js 만★(max-age 8) — D1 0 · 화면(public/) 미연결 · executeBuy 입구에서 일본 거부 · 거래 사이클 미사용. /api/liveq 에 jp{n,writes,deadUntil}.

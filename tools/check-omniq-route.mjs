@@ -9,6 +9,9 @@ import { readFileSync } from "node:fs";
 const S = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
 const H = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const M = await import("../src/index.js");
+/* [V33.916] 사용자 12/4 승인으로 워커는 성적 관문을 연다(GATES_OPEN) — 이 검사는 닫힌 규칙(되돌렸을 때의 동작)을 계속 지킨다. */
+globalThis.__LUX_GATES_OPEN = false;
+if (!/const GATES_OPEN = (true|false);/.test(S)) { console.log("  FAIL GATES_OPEN 스위치가 없다"); process.exit(1); }
 let fails = 0;
 const chk = (c, m, d) => { if (c) console.log("  ok   " + m); else { fails++; console.log("  FAIL " + m + (d ? " — " + d : "")); } };
 

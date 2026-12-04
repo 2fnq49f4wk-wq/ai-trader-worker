@@ -3065,9 +3065,11 @@ async function applySignalTypeWeights(DB, cfg) {
    CPU 낭비도 없게 · OMNI-Q 랑 매매법 AI 로만". 원장(6~10월): AI_PRIMARY 미 10월 −1.22%/승률 29% · 9월 −0.66% · 한 9월 −2.01% (퇴역 위원회 확률로 매수) ·
    단타 한 −0.24%/34% · 급등 레버리지 한 −1.85%/17%. 미국·한국 주식만 해당(원자재·채권 슬리브는 그대로). 청산·손절·트레일은 전부 그대로. */
 const ENTRY_ROUTES_ONLY = true;
+const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12/4) — 설명은 PERF_GATE 위 주석 · 되돌리려면 false
+globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.914";
+const _BUILD_VER = "V33.916";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -14157,6 +14159,7 @@ function omniqFresh(st, nowMs) {
 const OMNIQ_LIVE = { revokeDays: 10 };
 function omniqLiveRevoked(g) {
   const L = g && g.g3live;
+  if ((globalThis.__LUX_GATES_OPEN === true)) return false;   // [V33.916 관문 열기 · 사용자 12/4 "관문 막아 논 거 전부 풀어서 실전매매 계속 · 그 데이터로 문제 확인"] 실시간 회수(mx<0)는 기록만 · 발언은 막지 않는다
   return !!(L && _num(L.days, 0) >= OMNIQ_LIVE.revokeDays && typeof L.mx === "number" && L.mx < 0);
 }
 /* [V33.685] ★어떤 국면에서도★ — ③ 은 전체 규칙에 더해 ① 어느 국면도 확실히 지지 않고(거래 ≥ regMinN 인 국면 t > −2)
@@ -14342,7 +14345,7 @@ function pairRoutePick(ext, symbol, price, ma50, pbNow, nowMs) {
 /* [V33.603] ★매매법 선택 AI(STRAT_ROUTE) — 실전 경로★ (사용자 10/15: "리포트 말고 실제 제작")
    [V33.607] 선택은 PB_ROUTE(아래 · 모의 시뮬 표 실시간 조회)가 한다 — 이 상수는 그 경로의 상한(크기 잠정 ×0.5 · 사이클 1 · 하루 3 · 동시 6 · 표 신선도 36시간).
    위원회는 막지도 키우지도 않는다(페어와 같다) · 실적 관문은 자기 키(시장:SROUTE:전략)로 따로 본다 · 위험 관문은 전부 그대로. */
-const STRAT_ROUTE = { enabled: true, maxPerCycle: 1, maxPerDay: 3, maxOpen: 6, mult: 0.5, freshMs: 36 * 3600000, calPerTradingDay: 1.45 };
+const STRAT_ROUTE = { enabled: true, maxPerCycle: 1, maxPerDay: (globalThis.__LUX_GATES_OPEN === true) ? 6 : 3, maxOpen: (globalThis.__LUX_GATES_OPEN === true) ? 12 : 6, mult: (globalThis.__LUX_GATES_OPEN === true) ? 1 : 0.5, freshMs: 36 * 3600000, calPerTradingDay: 1.45 };
 /* [V33.607] ★매매법 모의 시뮬(Playbook-Sim) 실시간 선택★ (사용자 10/15: "확률 높은 종목 먼저 → 그 종목에 맞는 매매법")
    ① 후보 = OMNI-Q 5일 머리 상위 20%(점수 ≥ 0.80 · 신선) — 매매법 신호가 떴는지는 묻지 않는다.
    ② 그 종목의 ★지금★ 상황 열쇠를 매 분 계산(일봉: 국면·RSI14·MA20 거리·5일 수익·거래량 배수·FOMC/CPI 근접 /
@@ -14784,7 +14787,7 @@ function _pbTradeOk(v0) { const v = (v0 && v0.legacy) || v0; return !!(v && v.pa
    실전 손실 제동(pbLiveBrake) · 하루·동시 상한 · 공황 차단은 그대로. 끄려면 PB_ABS_TRIAL.us = false. */
 const PB_ABS_TRIAL = { us: true, kr: false };
 function _pbAbsOk(v0) { const v = (v0 && v0.legacy) || v0; return !!(v && _num(v.n, 0) >= 30 && _num(v.mean, 0) > 0 && _num(v.t, 0) >= 2 && !(v.recent && v.recent.ok === false)); }   // [V33.675] 시험 기준은 종전 표본(legacy)
-function pbDailyTrialOk(st, mk) { const v = st && st.daily && st.daily.val; return _pbPass(v) || _pbTradeOk(v) || !!(PB_ABS_TRIAL[mk] && _pbAbsOk(v)); }
+function pbDailyTrialOk(st, mk) { const v = st && st.daily && st.daily.val; if ((globalThis.__LUX_GATES_OPEN === true)) return !!v; return _pbPass(v) || _pbTradeOk(v) || !!(PB_ABS_TRIAL[mk] && _pbAbsOk(v)); }
 function pbTrialWhy(v, mk) { return _pbPass(v) ? "pass" : _pbTradeOk(v) ? "trade" : (PB_ABS_TRIAL[mk] && _pbAbsOk(v)) ? "abs" : null; }   // 화면: 시험 매수가 열린 근거
 function _pbMkOf(st, symbol) { return (st && (st.mkt === "us" || st.mkt === "kr")) ? st.mkt : (/\.(KS|KQ)$/.test(String(symbol || "")) ? "kr" : "us"); }
 // 실시간 선택(순수 함수) — ctx: { reg, symbol, D(pbLiveDaily), bars5(pbAgg5) | null, prevClose, evNear, minToClose }
@@ -14794,7 +14797,7 @@ function pbSleeveHas(st, sym) { const SL = st && st.sleeve; return !!(SL && SL.c
 /* [V33.706] ★국면 전략 시험 투입★(사용자 10/29 "한국장은 선택 기록만 하고 매수가 안 일어난다 — 바로 실전 투입" · 명시 승인)
    정식 실전(live) = 두 구간 모두 ≥ +5% 는 그대로. 그보다 약하지만 ★두 구간 모두 수익★ 인 국면은 시험 투입:
    검증 [60,80%) ≥ +5% · 판정 [80,100%) > 0 · 각 표본 ≥ 20(사전 등록). 크기는 다른 매매법 AI 시험 매수와 같은 잠정 배수(STRAT_ROUTE.mult). */
-const PB_SLEEVE_TRIAL = { vMin: 5, hMin: 0, nMin: 20 };
+const PB_SLEEVE_TRIAL = (globalThis.__LUX_GATES_OPEN === true) ? { vMin: -99, hMin: -99, nMin: 0 } : { vMin: 5, hMin: 0, nMin: 20 };
 function pbSleeveTrial(SL) {
   if (!SL || !SL.cur || SL.live) return false;
   const v = SL.wf && SL.wf.V && SL.wf.V[SL.reg], h = SL.wf && SL.wf.H && SL.wf.H[SL.reg];
@@ -15050,7 +15053,7 @@ function pbEvNear(nowMs) {
 function _omqHeadOn(st, h) {
   if (!st) return null;
   const g = h === 20 ? st.gate20 : st.gate, sp = h === 20 ? st.speak20 : st.speak;
-  if (sp === true && omniqSpeakOf(g)) return "speak";
+  if ((sp === true || (globalThis.__LUX_GATES_OPEN === true)) && omniqSpeakOf(g)) return "speak";
   return omniqProvOf(g) ? "prov" : null;
 }
 function _omqScore(st, h, symbol) {
@@ -21462,8 +21465,9 @@ function evaluateBuyBlocks(price, dayPct, dailyData, cfg, regime, signal, ctx) {
   const isSR = !!(signal && signal.isStratRoute === true && signal.sr);
   /* [V33.709] OMNI-Q 진입 경로는 면제하지 않는다 — V33.578 사전 등록('OMNI-Q 는 WEAK_RS 만 면제 · 폭락 차단은 그대로' · check-omniq-route).
      10/30 실측 OMNI-Q 한국 후보 57종목이 MARKET_CRASH·BEAR_WEAK 로 0건이었지만, 바꾸려면 사용자 승인이 필요하다(AI_HANDOFF 10/30). */
-  const _exemptCrash = isInverse || isPanicScalp || isSR;
-  const _exemptSig = isPanicScalp || isSR;
+  const _isOQ = (globalThis.__LUX_GATES_OPEN === true) && !!(signal && signal.isOmniQ);   // [V33.916 관문 열기 · 사용자 12/4 "관문 막아 논 거 전부 풀어서 실전매매 계속 · 그 데이터로 문제 확인"] 사용자 승인 · OMNI-Q 도 폭락·약세 거르개 면제(손절·일일 손실 차단은 그대로)
+  const _exemptCrash = isInverse || isPanicScalp || isSR || _isOQ;
+  const _exemptSig = isPanicScalp || isSR || _isOQ;
 
   // 시장 붕괴 / 장중 급락 — 인버스·패닉단타는 면제
   if (!_exemptCrash && regime.worstDayPct <= cfg.marketCrashPct) return "MARKET_CRASH " + regime.worstDayPct.toFixed(2) + "%";
@@ -21624,7 +21628,9 @@ async function extBuyGuard(DB, market, qty, price, signal, cfg, opts, now) {
         (지금 한국 단타가 다시 스캔 중인 이유).
    → 옛 형식은 규칙엔진(RULE) 으로 센다 · 창을 180일로 — 최근 maxN(40)건만 판단에 쓰므로 '오래된 성적' 이 아니라
      '마지막 40건' 이다. 막힌 전략은 종전대로 7일 뒤 반 크기 시험(8건)으로만 다시 연다. 문턱(blockPf·minN)은 그대로. */
-const PERF_GATE = { windowDays: 180, maxN: 40, minN: 15, blockPf: 0.8, coolDays: 7, probationMult: 0.5, probationMinN: 8 };
+/* [V33.916 관문 열기 · 사용자 12/4 "관문 막아 논 거 전부 풀어서 실전매매 계속 · 그 데이터로 문제 확인"] (globalThis.__LUX_GATES_OPEN === true) — 과거 성적 관문(실적 관문 막기·시험 축소 · OMNI-Q 실시간 회수 · 매매법 AI 시험 기준 · 베이즈 축소 · 크기 배수 겹침)을 연다.
+   위험 통제(손절 · 1주문 ≤ 총자산 35% · 총노출 · 원장 현금 · 일일 손실·DD 차단 · ATR 갭 · 한국 회전 상한 · 레버리지 금지)는 그대로. 되돌리려면 false. */
+const PERF_GATE = { windowDays: 180, maxN: 40, minN: 15, blockPf: (globalThis.__LUX_GATES_OPEN === true) ? 0 : 0.8, coolDays: 7, probationMult: (globalThis.__LUX_GATES_OPEN === true) ? 1 : 0.5, probationMinN: 8 };
 /* ══ [V33.797] ★맞으면서 배운다 — 시험 차선(probation lane) · 차선별 성적 · 자동 크기 축소★ (사용자 11/9 명시 지시 · 모의 자금) ══
    실적 관문(합산 PF 0.505 · OMNI-Q 23건)이 몇 주째 AI 신규 매수를 0 으로 막아 ★성과 자료가 더 쌓이지 않았다★.
    관문 판정 자체(막힘·시험·합산 · 문턱)는 그대로 두고, 막힌 매수를 ★작은 크기로★ 따로 들인다:
@@ -21700,7 +21706,7 @@ function laneBayesMult(L, market, lane, tagStrat, pb) {
   L = L || {};
   const cands = [pb ? market + ":pb:" + pb : null, market + ":" + lane + ":" + tagStrat, market + ":" + lane];
   for (const k of cands) {
-    if (k && L[k] && L[k].post) return { mult: L[k].post.kellyMult, key: k, post: L[k].post };
+    if (k && L[k] && L[k].post) return { mult: (globalThis.__LUX_GATES_OPEN === true) ? Math.max(1, L[k].post.kellyMult) : L[k].post.kellyMult, key: k, post: L[k].post, raw: L[k].post.kellyMult };   // [V33.916] 관문 열기 — 줄이는 배수는 기록(raw)만, 키우는 건 그대로
   }
   return { mult: 1, key: null, post: null };
 }
@@ -23778,7 +23784,7 @@ async function liveQuoteTick(env, live, wantUs, st) {
         const j = await yahooFetch(u, hdr), rows = (j && j.quoteResponse && j.quoteResponse.result) || [];
         let n = 0;
         for (const q of rows) { const px = q.regularMarketPrice; if (!(px > 0) || !q.symbol) continue;
-          jl[q.symbol] = [px, typeof q.regularMarketChangePercent === "number" ? +q.regularMarketChangePercent.toFixed(3) : null, q.regularMarketPreviousClose || null, q.marketCap || null, t, q.regularMarketVolume || 0]; n++; }
+          jl[q.symbol] = [px, typeof q.regularMarketChangePercent === "number" ? +q.regularMarketChangePercent.toFixed(3) : null, q.regularMarketPreviousClose || null, q.marketCap || null, t, q.regularMarketVolume || 0, String(q.shortName || q.longName || "").slice(0, 40)]; n++; }   // [V33.915] 7번째 = 영문 회사명(화면 '기타 주식')
         return n;
       };
       const first = await one(sl[0]);
@@ -23794,6 +23800,9 @@ async function liveQuoteTick(env, live, wantUs, st) {
   return { krOn, usOn, jpOn };
 }
 const LIVEQ_LEASE_MS = 150000;
+/* [V33.915] ★배포해도 실시간 루프가 옛 코드로 계속 돌았다★ — 알람이 5초마다 이어져 객체가 쉬지 않으니 재시작되지 않았다(V33.914 일본 수집이 안 붙음).
+   루프 코드를 바꿀 때마다 이름을 올리면 새 객체가 새 코드로 시작하고, 옛 객체는 신호가 끊긴 뒤 150초에 스스로 멈춘다. */
+const LIVEQ_NAME = "live2";
 export class LiveQuotes {
   constructor(state, env) { this.state = state; this.env = env; this.live = {}; this.st = {}; this.n = 0; this.until = 0; }
   async fetch(req) {   // cron 의 '계속 돌아라' 신호 · /stat 은 상태
@@ -23831,7 +23840,7 @@ async function liveQuoteKick(env, ctx, cronStart) {
   let lr = 0; try { lr = _num(await getState(env.DB, "state_last_req", 0), 0); } catch (e) {}
   if (Date.now() - lr > 15 * 60000) return;
   const n0 = new Date(); if (marketSessionNow("kr", n0) === "CLOSED" && marketSessionNow("us", n0) === "CLOSED" && jpSessionNow(n0) === "CLOSED") return;
-  if (env.LIVEQ) { try { __fetchBudget.used++; } catch (e) {} return env.LIVEQ.get(env.LIVEQ.idFromName("live")).fetch("https://liveq/kick"); }
+  if (env.LIVEQ) { try { __fetchBudget.used++; } catch (e) {} return env.LIVEQ.get(env.LIVEQ.idFromName(LIVEQ_NAME)).fetch("https://liveq/kick"); }
   return liveQuoteLoop(env, cronStart + 55000);
 }
 /* [V33.854] ★AI 계좌 총자산 하루 기록★(사용자 11/17 "LUX-POSITION 도 MY 처럼 그래프로 포트폴리오·수익률 한눈에") — 종전엔 날짜별 총자산이 어디에도 없었다.
@@ -24931,6 +24940,7 @@ function sigStatsByMarket(rows, perMkt) {
      실적 관문에 맡긴다(시험이면 반 크기 · 8건 뒤 여전히 지면 다시 7일 차단). 실적 관문에 기록이 없는 AI 키(예: 한국 AI 스냅)는 종전대로 막는다.
      규칙 신호는 그대로다. 문턱(30건 · 기대값 < 0 · 평균 < 0)도 실적 관문 문턱도 하나도 안 바꾼다. */
 function negExpDefersToPerfGate(pg, market, signal, strategy) {
+  if ((globalThis.__LUX_GATES_OPEN === true) && signal && (signal.isOmniQ || signal.isStratRoute)) return true;   // [V33.916 관문 열기 · 사용자 12/4 "관문 막아 논 거 전부 풀어서 실전매매 계속 · 그 데이터로 문제 확인"] 신호 통계 음수 차단에 다시 걸리지 않게
   if (!(signal && (signal.isAiPrimary || signal.isAiScalp || signal.isOmniQ || signal.isPair || signal.isStratRoute))) return false;
   const e = pg && pg.keys && pg.keys[market + ":" + _entryTag(signal) + ":" + String(strategy || "").toUpperCase()];
   return !!(e && (e.mode === "probation" || (e.mode === "open" && _num(e.n, 0) >= PERF_GATE.minN)));
@@ -29201,7 +29211,7 @@ async function runTradingCycle(env) {
             } catch (e) {}
           }
           /* [V33.535] ★OMNI-Q 하위 절반 차단★ — 관문 ①②③ 모두 통과해 발언 중일 때만. 추세·스냅 신규 진입만(단타·보유 무관). 좁히기만 한다. */
-          if (stratResults.length > 0 && !heldSymbols.has(symbol) && omniqBlocks(__omniq, symbol, Date.now()) &&
+          if (!(globalThis.__LUX_GATES_OPEN === true) && stratResults.length > 0 && !heldSymbols.has(symbol) && omniqBlocks(__omniq, symbol, Date.now()) &&
               stratResults.some(function (sr) { return sr.strategy !== "scalp"; })) {
             stratResults = stratResults.filter(function (sr) { return sr.strategy === "scalp"; });
             incBlock("OMNIQ_LOW");
@@ -29742,6 +29752,7 @@ async function runTradingCycle(env) {
             if (_scalpSz)      _baseRisk = (_scalpSz.riskPerTrade != null ? _scalpSz.riskPerTrade : 0.5);
             else if (_snapSz)  _baseRisk = (_snapSz.riskPerTrade != null ? _snapSz.riskPerTrade : 0.5) * (market === "kr" ? (_snapSz.krRiskScale != null ? _snapSz.krRiskScale : 0.7) : 1.0);
             else               _baseRisk = (tsz.riskPerTrade != null ? tsz.riskPerTrade : 0.75);
+            if ((globalThis.__LUX_GATES_OPEN === true) && sizeScale < 0.25) { _szNote(signal, "바닥0.25", 0.25 / Math.max(1e-6, sizeScale)); sizeScale = 0.25; }   // [V33.916 관문 열기 · 사용자 12/4 "관문 막아 논 거 전부 풀어서 실전매매 계속 · 그 데이터로 문제 확인"] 배수가 겹쳐 ×0.01 자투리가 되던 것
             let riskPct = _baseRisk * (signal.sizeBoost || 1.0) * sizeScale;
             let maxPosPct = _scalpSz ? (_scalpSz.maxPositionPct != null ? _scalpSz.maxPositionPct : 6)
                             : _snapSz ? (_snapSz.maxPositionPct != null ? _snapSz.maxPositionPct : 8)
@@ -32742,7 +32753,7 @@ async function handleRequest(request, env, ctx, _inner) {
                                 blocked: _x > 0 && _num(_kt.capital, 0) > 0 && _num(_kt.used, 0) >= _kt.capital * _x, ts: _num(_kt.ts, 0) } : null,
             atrGap: { riskPct: KR_RISK.riskBudgetPct, atrMult: KR_RISK.gapAtrMult, budget: { us: Math.round(_cUs * KR_RISK.riskBudgetPct / 100), kr: Math.round(_cKr * KR_RISK.riskBudgetPct / 100) } },
             stub: { pct: KR_RISK.stubCapFrac * 100, min: { us: Math.round(stubMinNotional("us", _cUs)), kr: Math.round(stubMinNotional("kr", _cKr)) } },
-            openGraceMin: KR_RISK.openGraceMin, openHardPct: KR_RISK.openHardPct
+            openGraceMin: KR_RISK.openGraceMin, openHardPct: KR_RISK.openHardPct, gatesOpen: (globalThis.__LUX_GATES_OPEN === true)
           };
         } catch (e) { _krRisk = null; }
         const _out = { aiReady: aiReady, mode: aiReady ? "AI_AUTONOMOUS" : "RULE_FALLBACK", scalp: _scalp, krRisk: _krRisk,
@@ -33105,7 +33116,7 @@ async function handleRequest(request, env, ctx, _inner) {
 
     if (path === "/api/liveq") {   // [V33.852] 초 단위 시세 루프(Durable Object) 상태 — 확인용 · 읽기만
       if (!env.LIVEQ) return Response.json({ ok: false, why: "no binding" }, { headers: cors });
-      try { const r = await env.LIVEQ.get(env.LIVEQ.idFromName("live")).fetch("https://liveq/stat"); return new Response(await r.text(), { headers: Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors) }); } catch (e) { return Response.json({ ok: false, err: String(e && e.message || e) }, { headers: cors }); }
+      try { const r = await env.LIVEQ.get(env.LIVEQ.idFromName(LIVEQ_NAME)).fetch("https://liveq/stat"); return new Response(await r.text(), { headers: Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors) }); } catch (e) { return Response.json({ ok: false, err: String(e && e.message || e) }, { headers: cors }); }
     }
     if (path === "/api/omni-structure") {   // [V33.437] OMNI 구조 전부(가중치 · 나무 분기) — 화면 전용
       /* [V33.442] 줄인 결과는 R2 에 있는데, 판 확인에 D1 모델 요약을 먼저 읽느라 7초가 걸렸다(운영 실측).

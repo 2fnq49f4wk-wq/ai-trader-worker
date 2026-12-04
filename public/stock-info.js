@@ -12,7 +12,7 @@
   var sym = null, tab = "ai", fsTab = "is", C = {};   // C[sym] = { fund, prof, ir }
   var INS = null, insTs = 0, EARN = null, earnTs = 0;
   var isKr = function (s) { return /\.(KS|KQ)$/.test(s || ""); };
-  function q() { var a = window.__lastQuotesArr || []; for (var i = 0; i < a.length; i++) if (a[i].symbol === sym) return a[i]; return null; }
+  function q() { if (window.luxEtc && /\.T$/.test(String(sym || ""))) { window.luxEtc.want(true); return window.luxEtc.get(sym); } var a = window.__lastQuotesArr || []; for (var i = 0; i < a.length; i++) if (a[i].symbol === sym) return a[i]; return null; }
   function money(v, kr) {
     if (v == null || !isFinite(v)) return "—"; var a = Math.abs(v), sg = v < 0 ? "−" : "";
     if (kr) return sg + (a >= 1e12 ? (a / 1e12).toFixed(2) + "조" : a >= 1e8 ? Math.round(a / 1e8).toLocaleString() + "억" : Math.round(a).toLocaleString()) + "원";
@@ -235,11 +235,15 @@
       if (!rm && window.dv3Motion) { window.dv3Motion.countAll(pn.querySelectorAll(".ls .v b,.tl b,.cd .v,.h2c b")); window.dv3Motion.grow(pn.querySelectorAll(".pb i,.cb .vb,.lxa-rg .fg")); }
     }
   }
+  /* [V33.915] 기타 주식(.T) = 실시간 시세·회사 정보만 — AI 분석·호가·내부자(미국 SEC) 탭은 보이지 않는다(사용자 12/4 "AI 가 보지 않고") */
+  function isEtc(s) { return /\.T$/.test(String(s || "")); }
+  function tabsFor() { return isEtc(sym) ? TABS.filter(function (t) { return t[0] !== "ai" && t[0] !== "ob" && t[0] !== "ins"; }) : TABS; }
   function draw() {
     var el = $("luxInfo"); if (!el || !sym) return; css();
+    if (isEtc(sym) && (tab === "ai" || tab === "ob" || tab === "ins")) tab = "ov";
     var body = tab === "ob" ? '<div id="lxObSlot"></div>' : tab === "ai" ? vAi() : tab === "ov" ? vOv() : tab === "val" ? vVal() : tab === "kpi" ? vKpi() : tab === "fs" ? vFs() : tab === "er" ? vEr() : tab === "ir" ? vIr() : vIns();
-    var x = q(), hd = x && x.price > 0 ? '<div class="lxh"><span><b>' + esc(x.name || sym) + "</b> " + esc(isKr(sym) ? sym.split(".")[0] : sym) + '</span><span><b>' + money(x.price, isKr(sym)).replace(/\.00$/, "") + '</b> <span class="' + cls(x.dayPct) + '">' + pct(x.dayPct, 2) + "</span></span></div>" : "";
-    el.innerHTML = '<div class="lxs">' + hd + '<nav class="lxt" role="tablist" aria-label="종목 정보">' + TABS.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === tab) + '" data-lxt="' + t[0] + '" class="' + (t[0] === tab ? "on" : "") + '">' + t[1] + "</button>"; }).join("") + "</nav></div><div class=\"lxp\">" + body + "</div>";
+    var x = q(), hd = x && x.price > 0 ? '<div class="lxh"><span><b>' + esc(x.name || sym) + "</b> " + esc(isKr(sym) ? sym.split(".")[0] : sym) + '</span><span><b>' + (isEtc(sym) ? "¥" + Math.round(x.price).toLocaleString() : money(x.price, isKr(sym)).replace(/\.00$/, "")) + '</b> <span class="' + cls(x.dayPct) + '">' + pct(x.dayPct, 2) + "</span></span></div>" : "";
+    el.innerHTML = '<div class="lxs">' + hd + '<nav class="lxt" role="tablist" aria-label="종목 정보">' + tabsFor().map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === tab) + '" data-lxt="' + t[0] + '" class="' + (t[0] === tab ? "on" : "") + '">' + t[1] + "</button>"; }).join("") + "</nav></div><div class=\"lxp\">" + body + "</div>";
     try { fx(el); } catch (e) {}
     if (tab === "ob") try { if (window.luxOB && window.luxOB.mount) window.luxOB.mount($("lxObSlot")); } catch (e) {}   // [V33.839] 종목 상세 탭 '호가' — 호가·체결 창을 탭 안에 크게(사용자 11/13)
     if (tab === "fs") el.querySelectorAll(".tw").forEach(function (t) { if (t.scrollWidth > t.clientWidth) t.scrollLeft = t.scrollWidth; });   // [V33.750] 재무 표는 최신 연도부터 보이게(왼쪽으로 밀면 이전 해)
@@ -250,5 +254,6 @@
     draw();
   }
   window.addEventListener("lux:luxmini", function () { if (sym && tab === "ov") try { draw(); } catch (e) {} });   // [V33.783]
+  window.addEventListener("lux:etc", function () { if (sym && /\.T$/.test(sym)) try { draw(); } catch (e) {} });   // [V33.915] 기타 주식 시세 10초
   window.luxInfo = { open: open };
 })();

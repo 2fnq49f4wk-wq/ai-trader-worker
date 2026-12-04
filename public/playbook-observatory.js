@@ -492,6 +492,7 @@
     if (r.atrGap) parts.push('갭 손실 예산 ' + money(r.atrGap.budget && r.atrGap.budget[mk]) + '(' + r.atrGap.atrMult + '×ATR)');
     if (r.stub) parts.push('자투리 문턱 ' + money(r.stub.min && r.stub.min[mk]) + ' 미만 정리');
     if (won) parts.push('장 시작 ' + r.openGraceMin + '분 손절 대기');
+    if (r.gatesOpen) parts.unshift('<b class="neg">성적 관문 열림</b>(12/4 · 실전 데이터 수집 · 손절·노출 상한은 유지)');
     return '<div class="k-row"><span>위험 관문</span><span>' + parts.join(' · ') + '</span></div>';
   }
   function live(j) {

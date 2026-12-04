@@ -15,7 +15,8 @@ chk(/"sleeve": sleeve/.test(PB) && /import regime_sleeve as RSL/.test(PB), "학�
 chk(/rec\.sleeve = \(body\.sleeve/.test(S) && /sleeve: \(mk === "kr" && r\.sleeve && krMarketStateNow\(\) !== "REGULAR"\) \? pbSleeveWithExt\(r\.sleeve, st0\["kr_ext_reg"\], r\.day\) : \(r\.sleeve \|\| null\)/.test(S), "워커 저장 · /api/playbook 노출", "★워커가 sleeve 를 버린다★");
 /* [V33.706] 사용자 10/29 명시 승인 — 시험 투입(검증 ≥ +5% · 판정 > 0 · 각 n ≥ 20) 추가. 문턱이 더 느슨해지면 막는다. */
 chk(/!\(SL\.live \|\| trial \|\| ctx\.shadow\)\) return null/.test(S) && /if \(slp && \(st\.sleeve\.live \|\| slp\.trial \|\| ctx\.shadow\)\) return slp/.test(S), "워커는 실전 자격(live) 또는 시험 투입일 때만 실제로 고른다 · 아니면 관측", "★자격 없이 국면 전략으로 산다★");
-chk(/const PB_SLEEVE_TRIAL = \{ vMin: 5, hMin: 0, nMin: 20 \};/.test(S), "시험 투입 문턱(검증 ≥ +5% · 판정 > 0 · n ≥ 20 · 사용자 승인 10/29)", "★시험 투입 문턱이 바뀌었다(사용자 승인 필요)★");
+chk(/const PB_SLEEVE_TRIAL = (\(globalThis\.__LUX_GATES_OPEN === true\) \? \{ vMin: -99, hMin: -99, nMin: 0 \} : )?\{ vMin: 5, hMin: 0, nMin: 20 \};/.test(S),   // [V33.916] 관문 열기(사용자 12/4 승인) 때만 기준 없음 · 닫히면 10/29 기준
+ "시험 투입 문턱(검증 ≥ +5% · 판정 > 0 · n ≥ 20 · 사용자 승인 10/29)", "★시험 투입 문턱이 바뀌었다(사용자 승인 필요)★");
 chk(/pbSleeveHas\(__sr, symbol\)/.test(S) && /!pbSleeveHas\(__sr, sym\)/.test(S), "국면 전략 종목은 OMNI-Q 후보 거름 밖에서도 평가(평가 루프 · 선행 판정)", "★국면 전략 종목이 평가되지 않는다★");
 chk(/aria-label="국면별 한눈에"/.test(UI) && /SL\.wf && SL\.wf\.H/.test(UI), "두뇌관측 매매법 화면에 국면 전략(고른 전략 · 오늘 종목 · 국면별 두 구간)", "★화면에 국면 전략이 없다★");
 /* [V33.698] 사용자 10/28 "왜 한국만 폭등·폭락" — 다섯 국면을 늘 그린다(표본 부족도 숨기지 않음) · 학습기도 n<10 국면을 thin 으로 보낸다 */
