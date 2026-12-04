@@ -3067,7 +3067,7 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.909";
+const _BUILD_VER = "V33.910";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -23900,6 +23900,8 @@ function ppRebalance(sh, picks, px, mk) {
   for (const s in hold) value += hold[s].q * (px[s] > 0 ? px[s] : hold[s].px);
   const want = {};
   for (const p of picks) if (px[p.s] > 0) want[p.s] = p.w;
+  /* [V33.910] 비중 합이 1을 넘으면(반올림 0.0667×15 = 1.0005) 현금이 음수가 됐다(라이브 한국 섀도 −₩49,374) → 합 1 이하로 맞춘다 */
+  { let ws = 0; for (const s in want) ws += want[s]; if (ws > 1) for (const s in want) want[s] = want[s] / ws; }
   let traded = 0, fees = 0;
   for (const s of Object.keys(hold)) {   // 빠진 종목은 전부 판다(오늘 값이 없으면 마지막 값으로)
     if (want[s] != null) continue;
@@ -23907,9 +23909,11 @@ function ppRebalance(sh, picks, px, mk) {
     sh.cash += gv * (1 - cost); traded += gv; fees += gv * cost; delete hold[s];
   }
   for (const s in want) {
-    const pr = px[s], cur = hold[s] ? hold[s].q * pr : 0, tgt = want[s] * value * (1 - cost), d = tgt - cur;
+    const pr = px[s], cur = hold[s] ? hold[s].q * pr : 0, tgt = want[s] * value * (1 - cost); let d = tgt - cur;
     if (Math.abs(d) < value * 0.002) { if (hold[s]) hold[s].px = pr; continue; }   // 0.2% 미만 차이는 그대로(잔 거래 비용 아끼기)
     if (d > 0) {
+      if (d * (1 + cost) > sh.cash) d = Math.max(0, sh.cash / (1 + cost));   // [V33.910] 가진 현금보다 많이 사지 않는다
+      if (!(d > 0)) continue;
       const q0 = hold[s] ? hold[s].q : 0, e0 = hold[s] ? hold[s].e : pr, dq = d / pr;
       sh.cash -= d * (1 + cost);
       hold[s] = { q: Math.round((q0 + dq) * 1e6) / 1e6, px: pr, e: Math.round(((q0 * e0 + dq * pr) / (q0 + dq)) * 1e4) / 1e4 };
@@ -24102,19 +24106,31 @@ async function feedPubWrite(env, ctx, budgetMs) {
   let ts = {}; try { ts = (await getState(env.DB, "pub_feed_ts", {}, true)) || {}; } catch (e) { return null; }   // 엄격 읽기 — 못 읽으면 이번 회차는 쉰다(되쓰기로 기록을 지우지 않게)
   const due = Object.keys(PUB_FEEDS).filter(function (u) { return t0 - _num(ts[u], 0) >= PUB_FEEDS[u] * 1000 - 15000; })
     .sort(function (a, b) { return _num(ts[a], 0) - _num(ts[b], 0); });
+  /* [V33.910] ★공개 피드 15종이 7시간 멈췄다★(라이브 12/4: news·heatmap·trades·ai-mode·fx… _pubAt 413분 · pipeline·econ·earnings 는 매분 다시 씀).
+     기록(pub_feed_ts)을 회차 ★끝에 한 번★ 저장했는데, 회차가 중간에 끊기면(장 마감 뒤 시간외 수집과 겹친 크론 CPU·시간 한도) 저장이 안 돼
+     매분 같은 순서(가장 오래된 것부터)로 앞의 몇 개만 다시 쓰고 나머지는 영영 못 갔다 → 화면은 5분 넘은 사본을 버리고 워커로 직접 와 요청·CPU 가 늘었다.
+     고침: ① 쓸 때마다 기록 저장(피드당 주기마다 1행 · 하루 수천 행 = 포함량의 1% 미만) ② 실패한 피드도 시각을 찍어 한 주기 뒤로 미룬다(앞에서 막아 뒤를 굶기지 않게)
+     ③ 마지막 실패 이유를 __e 에 남긴다(/api/pub-feeds 로 본다). */
   let n = 0;
+  const _save = async function () { try { await setState(env.DB, "pub_feed_ts", ts); } catch (e) {} };
   for (const u of due) {
     if (Date.now() - t0 > (budgetMs || 8000)) break;
+    let why = null;
     try {
       const r = await handleRequest(new Request("https://lux-inv.com" + u, { headers: { "x-lux-pub": "1" } }), env, ctx, true);
-      if (!r || !r.ok) continue;
-      const b = await r.text();
-      if (!b || (b.charAt(0) !== "{" && b.charAt(0) !== "[")) continue;
-      await PUB.put(pubFeedKey(u), '{"_pubAt":' + Date.now() + ',"d":' + b + "}", { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=" + Math.min(60, PUB_FEEDS[u]) + ", s-maxage=" + Math.min(60, PUB_FEEDS[u]) } });
-      ts[u] = Date.now(); n++;
-    } catch (e) {}
+      if (!r || !r.ok) why = "status " + (r ? r.status : "none");
+      else {
+        const b = await r.text();
+        if (!b || (b.charAt(0) !== "{" && b.charAt(0) !== "[")) why = "body";
+        else {
+          await PUB.put(pubFeedKey(u), '{"_pubAt":' + Date.now() + ',"d":' + b + "}", { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=" + Math.min(60, PUB_FEEDS[u]) + ", s-maxage=" + Math.min(60, PUB_FEEDS[u]) } });
+          ts[u] = Date.now(); n++;
+        }
+      }
+    } catch (e) { why = "err " + String(e && e.message || e).slice(0, 80); }
+    if (why) { ts[u] = Date.now(); ts.__e = ts.__e || {}; ts.__e[u] = { at: Date.now(), why: why }; }
+    await _save();
   }
-  if (n) { try { await setState(env.DB, "pub_feed_ts", ts); } catch (e) {} }
   return { n: n, due: due.length, ms: Date.now() - t0 };
 }
 
@@ -37413,6 +37429,14 @@ async function handleRequest(request, env, ctx, _inner) {
       return Response.json({ ok: true, data: payload, ts: Date.now() }, { headers: cors });
     }
 
+    /* [V33.910] 공개 피드(CDN 사본) 상태 — 피드마다 마지막으로 쓴 지 몇 분 · 주기 · 마지막 실패 이유. 주간 점검이 이걸로 '멈춘 피드' 를 바로 본다(D1 1행 읽기). */
+    if (path === "/api/pub-feeds") {
+      let ts = {}; try { ts = (await getState(env.DB, "pub_feed_ts", {})) || {}; } catch (e) {}
+      const now = Date.now(), out = {};
+      for (const u of Object.keys(PUB_FEEDS)) { const ag = ts[u] ? (now - ts[u]) / 60000 : null; out[u] = { ageMin: ag == null ? null : +ag.toFixed(1), periodMin: +(PUB_FEEDS[u] / 60).toFixed(1), stale: ag == null || ag > Math.max(5, PUB_FEEDS[u] * 3 / 60), err: (ts.__e && ts.__e[u]) || null }; }
+      const nStale = Object.keys(out).filter(function (k) { return out[k].stale; }).length;
+      return Response.json({ ok: nStale === 0, nStale: nStale, feeds: out }, { headers: cors });
+    }
     // === [NEWS] 섹터 뉴스 헤드라인 조회 ===
     if (path === "/api/news") {
       const cfg = migrateCfgToMarkets(Object.assign({}, DEFAULT_CFG, await getState(env.DB, "cfg", {})));
