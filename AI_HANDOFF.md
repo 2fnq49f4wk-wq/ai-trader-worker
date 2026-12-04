@@ -12,6 +12,16 @@
 
 ## Current handoff
 
+### V33.912 (2026-12-04) 데이터 밀림 감시 확대 + 자가 복구 (사용자 "비슷한 데이터 밀리는 것도 해결")
+- dataHealthRun(매분 · 거래 앞) 감시가 시세·환율·지표만 봐서 V33.910 공개 피드 7시간 멈춤을 못 봤다 → 추가: ① pubfeeds(공개 피드 낡음 = 주기×3·최소 5분 · 낡으면 feedPubWrite) ② statepub(pub/state.js R2 head 5분 · 낡으면 statePubWrite) ③ news(75분 · 15분 간격 force 수집). ①② 는 화면이 15분 안에 열렸을 때만. /api/data-health items 에 함께 나옴 · 상태 바뀌면 [데이터감시] 로그.
+- tools/check-data-watch.mjs(감시 3종 · 피드 기록 매번 저장 · 실패 피드 뒤로 · /api/pub-feeds) · deploy.yml 배선.
+
+### V33.911 (2026-12-04) TOP MOVERS 미국·한국 분리 버튼 + 비용 실측
+- 사용자 "TOP MOVERS 미국이랑 한국 분리 · 버튼 신설". #fvMvMkt [🇺🇸 미국 | 🇰🇷 한국] — 처음엔 한국 정규장(평일 09:00~15:30 KST)이면 한국, 아니면 미국 · 고르면 localStorage lux-mv-mkt. 한 시장만 상승·하락 각 최대 28칸. 머리글 한 줄(부제 숨김·nowrap).
+- 비용 실측(billing-probe 12/1~12/2): D1 쓰기 ~3.5만 행/시간(월 ~2,500만 = 포함량 5천만의 ~50%) · 읽기 ~75만 행/시간(~2%) · ★CPU 스크립트 2,763만 ms(포함 3천만의 ~92%)★ → 데이터 늘리기의 병목은 D1 이 아니라 CPU.
+- 사용자가 붙여넣은 'D1 대신 Durable Objects WebSocket·엣지 캐시·배치·R2' 조언 평가: 조회는 이미 R2/CDN 사본(V33.759·762) · 쓰기는 값 같으면 생략(V33.642·643). 시세 원천이 스트림이 아니라 1분 폴링이라 DO WebSocket 이득 작음(DO 시간 과금 추가). 다음 단계 후보(사용자 확인 대기): ① quote:* D1 쓰기(쓰기의 ~95%)를 R2 샤드+메모리로 ② 매매 사이클 CPU 절감 후 종목 수 늘리기.
+- index.html 220KB 한도 — 옛 주석 3개 줄임.
+
 ### V33.910 (2026-12-04) 공개 피드 15종 7시간 멈춤 수리 · 섀도 현금 음수 · 주간 점검 체계
 - ★공개 피드(CDN 사본) 멈춤★: 라이브 _pubAt news·heatmap·trades·ai-mode·ai-picks·fx·bonds·alerts·events·playbook… 413분 · pipeline·econ·earnings·leaderboard 는 매분 다시 씀(econ 주기 10분인데 0.2분) = 기록(pub_feed_ts)이 저장 안 됨.
   원인: feedPubWrite 가 회차 끝에 한 번만 저장 → 회차가 중간에 끊기면(장 마감 뒤 시간외 수집과 겹친 크론 한도) 매분 같은 앞 몇 개만. 화면은 5분 넘은 사본을 버리고 워커로 직접 와 요청·CPU 증가(사용자 화면 데이터는 최신이었다).

@@ -3067,7 +3067,7 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.910";
+const _BUILD_VER = "V33.912";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24816,6 +24816,28 @@ async function dataHealthRun(env) {
     try { const r = await runFredMacroUpdate(DB, true); J.macro.healed = r && r.got; acts.push("경제지표 다시 받음(" + _num(r && r.got, 0) + "개)"); } catch (e) { J.macro.err = String(e && e.message || e).slice(0, 80); }
     try { await runInternalMacroUpdate(env, true); } catch (e) {}
   }
+  /* [V33.912] ★감시 범위 확대★(사용자 12/4 "비슷한 데이터 밀리는 것도 해결") — V33.910 의 공개 피드 7시간 멈춤을 이 감시가 못 봤다(시세·환율·지표만 봤다).
+     ① 공개 피드(CDN 사본 · 화면이 먼저 읽는 것) ② 화면 상태 사본(pub/state.js) ③ 뉴스 — 화면이 열려 있을 때(15분 안 요청)만 판정하고, 낡으면 그 자리에서 다시 쓴다. */
+  let _act = false; try { _act = now - _num(await getState(DB, "state_last_req", 0), 0) < 15 * 60000; } catch (e) {}
+  const _noCtx = { waitUntil: function (p) { try { p && p.catch && p.catch(function () {}); } catch (e) {} }, passThroughOnException: function () {} };
+  if (env.PUB && _act) {
+    try {
+      const pts = (await getState(DB, "pub_feed_ts", {})) || {};
+      const st = Object.keys(PUB_FEEDS).filter(function (u) { return now - _num(pts[u], 0) > Math.max(5 * 60000, PUB_FEEDS[u] * 3000); });
+      J.pubfeeds = { ok: st.length === 0, n: st.length, stale: st.slice(0, 8) };
+      if (st.length && due("pubfeeds", DATA_HEAL_GAP_MS)) { heal.pubfeeds = now; try { const r = await feedPubWrite(env, _noCtx, 8000); J.pubfeeds.healed = r && r.n; acts.push("공개 피드 " + _num(r && r.n, 0) + "개 다시 씀"); } catch (e) {} }
+    } catch (e) {}
+    try {
+      const h = await env.PUB.head("pub/state.js"), ag = h && h.uploaded ? now - new Date(h.uploaded).getTime() : Infinity;
+      J.statepub = { ok: ag <= 5 * 60000, age: isFinite(ag) ? Math.round(ag) : null, limit: 5 * 60000 };
+      if (!J.statepub.ok && due("statepub", DATA_HEAL_GAP_MS)) { heal.statepub = now; try { await statePubWrite(env); J.statepub.healed = 1; acts.push("상태 사본 다시 씀"); } catch (e) {} }
+    } catch (e) {}
+  }
+  try {
+    const nw = await getState(DB, "sector_news_sentiment", null), ag = nw && nw.ts ? now - nw.ts : Infinity;
+    J.news = { ok: ag <= 75 * 60000, age: isFinite(ag) ? Math.round(ag) : null, limit: 75 * 60000 };
+    if (!J.news.ok && due("news", 15 * 60000)) { heal.news = now; try { resetFetchBudget(80); const r = await updateSectorNewsSentiment(DB, cfg, true); J.news.healed = r && r.ts ? 1 : 0; acts.push("뉴스 다시 모음"); } catch (e) {} }
+  } catch (e) {}
   const bad = Object.keys(J).filter(function (k) { return !J[k].ok; });
   const sig = bad.join(",");
   try { await setState(DB, "data_health", { ts: now, items: J, bad: bad, heal: heal, sig: sig, since: sig === prev.sig ? _num(prev.since, now) : now }); } catch (e) {}

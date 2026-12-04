@@ -91,6 +91,21 @@ console.log("\n④ ★줄 세우기가 맞는가★ (상승표는 내림차순 �
     "★두 표가 같은 쪽을 보고 있다★");
 }
 
+console.log("\n⑦ ★미국·한국 분리 버튼★  [V33.911 · 사용자 12/4]");
+{
+  const now = Date.UTC(2026, 8, 22, 3, 0, 0);
+  const qs = [];
+  for (let i = 0; i < 40; i++) qs.push(mkQ("KR" + i + ".KS", "kr", (i % 21) - 10, 1, now));
+  for (let i = 0; i < 40; i++) qs.push(mkQ("US" + i, "us", (i % 11) - 5, 30, now));   // 미국은 묵었다
+  const runM = (m) => { const lastQuotes = {}; for (const q of qs) lastQuotes[q.symbol] = q;
+    const fn = new Function("lastQuotes", "_freshLimit", "mvMarketChoice", body + "\n return { up: pickSide(true), down: pickSide(false) };");
+    return fn(lastQuotes, now - 24 * 3600 * 1000, function () { return m; }); };
+  const u = runM("us"), k = runM("kr");
+  chk(u.up.length > 0 && cnt(u.up, "kr") === 0 && cnt(u.down, "kr") === 0, "미국 버튼 = 미국만 " + u.up.length + "줄(묵어도 나온다)", "★미국 버튼에 한국이 섞이거나 비었다★");
+  chk(k.up.length > 0 && cnt(k.up, "us") === 0 && cnt(k.down, "us") === 0, "한국 버튼 = 한국만 " + k.up.length + "줄", "★한국 버튼에 미국이 섞이거나 비었다★");
+  chk(/function mvMarketChoice\(\)[\s\S]{0,300}localStorage\.getItem\('lux-mv-mkt'\)/.test(H) && /id="fvMvMkt"/.test(H), "버튼(#fvMvMkt)과 선택 기억(lux-mv-mkt)", "★분리 버튼이나 선택 기억이 없다★");
+}
+
 console.log("\n⑤ ★회사명으로 적는가★ · ★없던 정보를 만들지 않는가★  [V33.422 → V33.520]");
 {
   /* ★선언이 아니라 ★쓰임★ 을 본다.★ 이 저장소에서 "이름만 세고 실제 사용을 안 세는" 실수는

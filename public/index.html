@@ -22,7 +22,7 @@
 </script>
 <script>/* [UI1] 첫 방문 배너 판정 */
 (function(){try{var q=location.search,f=/[?&]intro=hero(&|$)/.test(q);if(!f&&(/[?&]intro=0(&|$)/.test(q)||localStorage.getItem("lux-hero-seen")||localStorage.getItem("lux-auth")||/bot|crawl|spider|slurp|lighthouse|pagespeed|preview|headless|facebookexternalhit|kakaotalk-scrap/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone))return;
-localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.910";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.910";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
+localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.912";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.912";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>/* [V33.740] ★첫 그림부터 축소 보기★(사용자 11/2 "로딩할 때 처음에 옛날 화면이 보인다") — 휴대폰은 늘 대시보드로 시작하므로, 첫 그림 전에 PC 폭 뷰포트로 바꿔 둔다
    (종전엔 스크립트가 다 돈 뒤 showPage 에서 바꿔 휴대폰 배치가 한 번 보였다). 폭은 지난번 잰 높이(localStorage lux-dz-vh)로 같은 식. */
@@ -345,20 +345,20 @@ window.luxGuard=function(id){if(id==='dashboard'||id==='detail')return true;try{
 window.__luxAct=Date.now();['pointerdown','keydown','touchstart','wheel'].forEach(function(e){addEventListener(e,function(){window.__luxAct=Date.now();},{passive:true,capture:true});});
 window.luxIdle=function(){return document.hidden||Date.now()-window.__luxAct>600000;};
 </script>
-<meta name="lux-build" content="V33.910">
-<script src="/i18n.js?v=33.910" defer></script>
-<script src="/outlook.js?v=33.910" defer></script>
-<script src="/advisor.js?v=33.910" defer></script>
-<script src="/luxmini.js?v=33.910" defer></script>
-<script src="/luxmini-view.js?v=33.910" defer></script>
-<script src="/ovn-live.js?v=33.910" defer></script>
-<script src="/mine.js?v=33.910" defer></script>
-<script src="/easy-dash.js?v=33.910" defer></script>
-<script src="/lux-motion.js?v=33.910" defer></script>
-<script src="/stock-analysis.js?v=33.910" defer></script>
-<script src="/stock-info.js?v=33.910" defer></script>
-<script src="/detail-v3.js?v=33.910" defer></script><script src="/orderbook.js?v=33.910" defer></script>
-<script src="/neural-observatory.js?v=33.910" defer></script>
+<meta name="lux-build" content="V33.912">
+<script src="/i18n.js?v=33.912" defer></script>
+<script src="/outlook.js?v=33.912" defer></script>
+<script src="/advisor.js?v=33.912" defer></script>
+<script src="/luxmini.js?v=33.912" defer></script>
+<script src="/luxmini-view.js?v=33.912" defer></script>
+<script src="/ovn-live.js?v=33.912" defer></script>
+<script src="/mine.js?v=33.912" defer></script>
+<script src="/easy-dash.js?v=33.912" defer></script>
+<script src="/lux-motion.js?v=33.912" defer></script>
+<script src="/stock-analysis.js?v=33.912" defer></script>
+<script src="/stock-info.js?v=33.912" defer></script>
+<script src="/detail-v3.js?v=33.912" defer></script><script src="/orderbook.js?v=33.912" defer></script>
+<script src="/neural-observatory.js?v=33.912" defer></script>
 
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="application-name" content="LUX">
@@ -4502,6 +4502,7 @@ html:not([data-theme="light"]) .fv-breadth-top .r{color:#FF5A5D}html[data-theme=
 .fv-panel-head{display:flex;align-items:center;gap:8px}
 .fv-mvseg button{border:0;background:none;color:var(--t3);font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:6px;cursor:pointer;letter-spacing:.02em}
 .fv-mvseg button.on{background:var(--t1);color:var(--s1,#0b0c0f)}
+#fvMvMkt+.fv-mvseg{margin-left:6px}.fv-mvseg button{white-space:nowrap}.fv-panel-head:has(#fvMvMkt){flex-wrap:wrap;row-gap:4px}.fv-panel-head:has(#fvMvMkt) .fv-panel-sub{display:none}
 </style>
 <style id="luxDbList">/* [V33.778] ★종목 상세 목록 — 사이트 카드 디자인★(사용자 11/6 "목록도 우리 사이트에 어울리게 · 초보/전문 나누지 말고") — 둥근 카드 · 이름 크게 · 가격 본문 글꼴 · 등락 배지 · 시간외 한 줄 */
 .detail-browse{gap:14px}
@@ -4784,7 +4785,7 @@ window.LUX_NV = {
         <!-- 상승/하락 TOP + 히트맵 -->
         <div class="fv-mid">
           <div class="fv-panel">
-            <div class="fv-panel-head">TOP MOVERS <span class="fv-panel-sub">워치리스트 기준 · 실시간</span><span class="fv-mvseg" id="fvMvSeg" role="group" aria-label="TOP MOVERS 기준"><button type="button" data-mvx="0">정규장</button><button type="button" data-mvx="1">시간외 포함</button></span></div>
+            <div class="fv-panel-head">TOP MOVERS <span class="fv-panel-sub">워치리스트 기준 · 실시간</span><span class="fv-mvseg" id="fvMvMkt" role="group" aria-label="TOP MOVERS 시장"><button type="button" data-mvm="us">🇺🇸 미국</button><button type="button" data-mvm="kr">🇰🇷 한국</button></span><span class="fv-mvseg" id="fvMvSeg" role="group" aria-label="TOP MOVERS 기준"><button type="button" data-mvx="0">정규장</button><button type="button" data-mvx="1">시간외 포함</button></span></div>
             <div class="fv-movers-grid">
               <table class="fv-table"><thead><tr><th>종목</th><th class="right">Last</th><th class="right">Change</th><th>Signal</th></tr></thead><tbody id="fvGainers"></tbody></table>
               <table class="fv-table"><thead><tr><th>종목</th><th class="right">Last</th><th class="right">Change</th><th>Signal</th></tr></thead><tbody id="fvLosers"></tbody></table>
@@ -7496,12 +7497,7 @@ html[data-theme="light"] #page-nnviz .nlv-sec-h{ border-color:transparent; color
 </style>
 
 
-<!-- ═══════════════════════════════════════════════════════════════════════════
-     [V33] ① 우측 사이드바(열린 종목창 트레이)  ② 터미널 밀도 레이어
-            ③ AI 두뇌 "실시간 스캔·판정" 형상화 패널 구동부
-     전부 기존 코드에 덧붙이는 방식(추가만) — 기존 DOM/함수를 고쳐 쓰지 않는다.
-     원본은 backup/index.V32.70.html 에 보관.
-     ═══════════════════════════════════════════════════════════════════════════ -->
+<!-- [V33] 우측 사이드 -->
 <style>
 /* ══════ ① 우측 사이드바 — 지금 열어 둔 종목창 트레이 ══════ */
 .rail{
@@ -9326,19 +9322,19 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
   #page-detail .detail-main .detail-chart{height:46vh !important;min-height:300px !important}
 }
 </style>
-<link rel="stylesheet" href="/brain-console.css?v=33.910">
-<link rel="stylesheet" href="/workspace-layout.css?v=33.910">
-<link rel="stylesheet" href="/detail-v3.css?v=33.910">
-<link rel="stylesheet" href="/detail-v3b.css?v=33.910">
-<link rel="stylesheet" href="/detail-v3c.css?v=33.910"><link rel="stylesheet" href="/detail-v3d.css?v=33.910">
-<link rel="stylesheet" href="/neural-observatory.css?v=33.910">
-<link rel="stylesheet" href="/model-evidence.css?v=33.910">
+<link rel="stylesheet" href="/brain-console.css?v=33.912">
+<link rel="stylesheet" href="/workspace-layout.css?v=33.912">
+<link rel="stylesheet" href="/detail-v3.css?v=33.912">
+<link rel="stylesheet" href="/detail-v3b.css?v=33.912">
+<link rel="stylesheet" href="/detail-v3c.css?v=33.912"><link rel="stylesheet" href="/detail-v3d.css?v=33.912">
+<link rel="stylesheet" href="/neural-observatory.css?v=33.912">
+<link rel="stylesheet" href="/model-evidence.css?v=33.912">
 <!-- [V33.526] 리퀴드 메탈 테마(다크 기본 테마 전용 · 라이트는 그대로) — 맨 뒤에 둔다 -->
-<link rel="stylesheet" href="/liquid-metal.css?v=33.910">
-<link rel="stylesheet" href="/lux-polish.css?v=33.910">
-<link rel="stylesheet" href="/lux-glass.css?v=33.910">
-<link rel="stylesheet" href="/lux-navy.css?v=33.910">
-<link rel="stylesheet" href="/lux-glass2.css?v=33.910"><link rel="stylesheet" href="/lux-detail.css?v=33.910"><link rel="stylesheet" href="/lux-admin.css?v=33.910"><link rel="stylesheet" href="/lux-liquid.css?v=33.910"><script src="/lux-liquid.js?v=33.910" defer></script><script src="/lux-admin.js?v=33.910" defer></script><script src="/lux-topbar.js?v=33.910"></script>
+<link rel="stylesheet" href="/liquid-metal.css?v=33.912">
+<link rel="stylesheet" href="/lux-polish.css?v=33.912">
+<link rel="stylesheet" href="/lux-glass.css?v=33.912">
+<link rel="stylesheet" href="/lux-navy.css?v=33.912">
+<link rel="stylesheet" href="/lux-glass2.css?v=33.912"><link rel="stylesheet" href="/lux-detail.css?v=33.912"><link rel="stylesheet" href="/lux-admin.css?v=33.912"><link rel="stylesheet" href="/lux-liquid.css?v=33.912"><script src="/lux-liquid.js?v=33.912" defer></script><script src="/lux-admin.js?v=33.912" defer></script><script src="/lux-topbar.js?v=33.912"></script>
 <script>
 /* [V33.621] 디자인 지킴이 — 브라우저는 앞의 시트를 다 받기(또는 실패하기) 전엔 이 스크립트를 돌리지 않는다. 여기서 시트마다 실제로 읽혔는지 보고,
    못 읽힌 것은 캐시를 우회해 한 번 더 받는다(최대 2번 · 각 4초). 다 오거나 시간이 다 되면 본문을 드러낸다. */
@@ -10242,32 +10238,21 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
       // [V9.11] 단, 주말·휴장으로 신선표본이 거의 0이 되면(전종목 필터 탈락) 전체(최근 알려진 등락)로 폴백
       //   — breadth 막대와 동일한 버그·동일한 수정(신선도 필터 자체는 유지, 폴백만 추가).
       var _freshLimit = Date.now() - 24 * 3600 * 1000;
-      /* ══ [V33.419] ★한 시장이 조용히 사라지고 있었다 — 미국이 안 보인다는 그 증상★ ══
-         종전은 US·KR 을 ★한 통에 넣고★ 등락률로 줄 세웠다. 거기에 문제가 둘 겹쳤다:
-          ① 신선도 폴백이 ★전체 기준★ 이었다. 한국장이 열려 있고 미국장이 닫혀 있으면
-             미국 시세는 24시간을 넘겨 탈락하는데, 한국 것만으로 10개가 채워지므로
-             "표본 부족" 폴백이 ★발동하지 않는다.★ → 미국이 통째로 빠진다.
-          ② 설령 살아남아도 코스닥은 하루 ±30% 가 흔하다. 한 통에 섞어 줄 세우면
-             변동성이 큰 시장이 상·하위 20칸을 ★독식★ 한다.
-         → 시장별로 ★따로 모으고 · 따로 폴백하고 · 자리를 나눠 준다.★
-           한쪽에 자료가 없으면 남는 자리는 다른 쪽이 채운다(칸을 비우지 않는다).
-         q.market 은 워치리스트 시세가 ★이미 싣고 있다★ — 없던 정보를 만들지 않는다. */
+      /* [V33.419] 시장별로 따로 모으고·폴백·자리 나눔 */
       /* [V33.779] ★시간외 포함 보기★(사용자 11/6 "TOP MOVERS 에 시간외도 포함시키는 버튼") — 켜면 지금 가격(프리·애프터·넥스트레이드 포함) ÷ 전일 종가.
          그 값은 서버가 이미 q.price · q.dayPct 로 싣는다(V33.777 — 다른 화면 등락률과 같은 기준). 끄면 종전대로 정규장(regPct). 이 기기에만 기억(서버 0). */
       var MVX = false; try { MVX = localStorage.getItem('lux-mv-ext') === '1'; } catch (e) {}
       window.__fvRerender = function(){ try { renderFvDeck(state); } catch (e) {} };
       var _seg = $('fvMvSeg'); if (_seg) { [].forEach.call(_seg.querySelectorAll('button'), function(b){ b.classList.toggle('on', (b.getAttribute('data-mvx') === '1') === MVX); b.setAttribute('aria-pressed', String((b.getAttribute('data-mvx') === '1') === MVX)); });
         if (!_seg.__b) { _seg.__b = 1; _seg.addEventListener('click', function(e){ var b = e.target.closest('button[data-mvx]'); if (!b) return; try { localStorage.setItem('lux-mv-ext', b.getAttribute('data-mvx')); } catch (e2) {} if (window.__fvRerender) window.__fvRerender(); }); } }
+      /* [V33.911] 사용자 12/4 "TOP MOVERS 미국·한국 분리 · 버튼" — 처음엔 한국 정규장(평일 09:00~15:30 KST)이면 한국 · 고르면 이 기기에 기억(서버 0) */
+      function mvMarketChoice(){ var m = null; try { m = localStorage.getItem('lux-mv-mkt'); } catch (e) {}
+        if (m !== 'us' && m !== 'kr') { var _kh = new Date(Date.now() + 9 * 3600000), _km = _kh.getUTCHours() * 60 + _kh.getUTCMinutes(), _kd = _kh.getUTCDay(); m = (_kd >= 1 && _kd <= 5 && _km >= 540 && _km < 930) ? 'kr' : 'us'; }
+        var sg = $('fvMvMkt'); if (sg) { [].forEach.call(sg.querySelectorAll('button'), function(b){ var on = b.getAttribute('data-mvm') === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+          if (!sg.__b) { sg.__b = 1; sg.addEventListener('click', function(e){ var b = e.target.closest('button[data-mvm]'); if (!b) return; try { localStorage.setItem('lux-mv-mkt', b.getAttribute('data-mvm')); } catch (e2) {} if (window.__fvRerender) window.__fvRerender(); }); } }
+        return m; }
       var MOVER_SLOT = ((typeof window !== "undefined" && (window.__luxVW ? window.__luxVW() : window.innerWidth)) || 1200) >= 1000 ? 14 : 10;   // [V33.758] 캐시 폭(강제 레이아웃 1.36s 제거)                 // [V33.649] 시장당 14(표당 28줄) — 늘어난 칸을 종목으로 채운다(넘치면 안에서 스크롤)
-      /* ══ [V33.422] ★TOP MOVERS 는 정규장 등락만 본다★ (사용자 지시) ═════════════════
-         백엔드(applyDisplayOverMarket)는 시간외(PRE/POST)에 q.price·q.dayPct 를 ★시간외 값으로
-         덮어쓴다★ — 워치리스트가 "지금 얼마"를 보여줘야 하기 때문이다. 그런데 TOP MOVERS 는
-         "오늘 누가 얼마나 움직였나" 를 묻는 표다. 그 물음의 답은 정규장 등락이다:
-           · 시간외는 호가가 얇아 몇 주 거래로 ±10% 가 찍힌다 — 그게 상위 칸을 먹는다
-           · 두 시장을 한 표에 놓는데 한쪽만 시간외면 ★서로 다른 것을 비교★ 하게 된다
-           · 미국이 23시간 장이 되면(V33.417) 시간외 구간이 하루의 대부분이라 더 심해진다
-         덮어쓰기 전 값은 regPrice·regPct 로 ★보존돼 있다★ — 없던 정보를 만들지 않는다.
-         (종목상세·워치리스트가 이미 같은 값을 쓴다. 이 표만 안 쓰고 있었다.) */
+      /* [V33.422] TOP MOVERS = 정규장 등락(regPct) — 시간외는 버튼으로 */
       /* [V33.649] ★장전(정규장 체결 전)엔 정규 등락이 아직 없다★ — V33.627 이 장전에 날을 넘기면서(전일 종가 = 어제 종가)
          한국 정규 등락이 장 시작 전까지 전 종목 0% 가 됐고 TOP MOVERS 한국 칸이 '+0.00%' 로 찼다(라이브 10/16 08:28 KST · 446/446 종목 0).
          정규 등락이 0 이고 장전 체결(pre · prePct)이 있으면 그 값을 쓰고 이름표(장전/프리)를 붙인다 — 지금 실제로 움직이는 값이다. */
@@ -10301,6 +10286,8 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
         return a.sort(function(x, y){ return y.pct - x.pct; });
       }
       var mvUS = byMarket('us'), mvKR = byMarket('kr');
+      var MVM = (typeof mvMarketChoice === 'function') ? mvMarketChoice() : 'all';   // [V33.911] 미국·한국 분리(버튼)
+      if (MVM === 'us') mvKR = []; else if (MVM === 'kr') mvUS = [];
       /* 상승·하락 각각 시장별로 자리를 나눈다. 한쪽이 모자라면 다른 쪽이 그만큼 더 가져간다. */
       function pickSide(top){
         var cut = function(arr, n){ return top ? arr.slice(0, n) : arr.slice(-n).reverse(); };
@@ -22433,8 +22420,8 @@ setTimeout(function(){
   window.addEventListener('load', function(){ setTimeout(function(){ try{ boot(); }catch(e){} }, 0); });
 })();
 </script>
-<script src="/model-evidence.js?v=33.910"></script>
-<script src="/workspace-ui.js?v=33.910"></script>
+<script src="/model-evidence.js?v=33.912"></script>
+<script src="/workspace-ui.js?v=33.912"></script>
 <script>
 /* [V33.722] 설정창 경고·오류 로그 — 누를 때만 /api/logs?warn=1 */
 window.__luxWarnLogs = function () {
