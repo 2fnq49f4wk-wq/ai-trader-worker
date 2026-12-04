@@ -12,6 +12,16 @@
 
 ## Current handoff
 
+### V33.914 (2026-12-04) 일본 TOPIX 500 + 닛케이 수집 통합(화면·매수·거래 사이클 없음) · 지도 렉 줄임
+- 일본: 원천 = 야후 v7 일괄 시세(미국 실시간과 같은 인증·50종씩) · 유니버스 = JPX topixweight_j.csv 의 TOPIX 500(Core30·Large70·Mid400 · 501종 · 비중 순 · JP_TOPIX500/JP_NAME) + ^N225.
+  LiveQuotes DO 가 도쿄 정규장(JST 09:00~11:30·12:30~15:30 · jpSessionNow)에 10초마다 받아 ★R2 pub/f/live_jp.js 만★(max-age 8) — D1 0 · 화면(public/) 미연결 · executeBuy 입구에서 일본 거부 · 거래 사이클 미사용. /api/liveq 에 jp{n,writes,deadUntil}.
+  비용 추정: 일본장 = 한국장 같은 시간대라 DO 는 어차피 돌고 있음 · R2 쓰기 +~2,300/일(월 ~7만 · 무료 100만) · 야후 요청 +11/10초 · D1·워커 요청 0.
+  tools/check-jp-ingest.mjs(유니버스 480~520 · D1 없음 · 화면 미연결 · 매수 거부 · 거래 사이클 미사용).
+  다음(사용자 결정): 화면 노출(일본 탭·맵·TOP MOVERS) · 한국어/영어 종목명(지금 일본어) · AI 매매는 별도.
+- 지도 렉(CPU 4배 느리게 실측 · 지도 SVG 노드 2,153): 대기 20초 동안 긴 작업 13번·합 4.4초 → 6번·0.9초 · 호버 40번 이동 긴 작업 35번(최대 .75초) → 7번.
+  원인 ① ovn-live(데이마켓 · 2초마다 lux:quotes)와 5초 live 가 매번 지도 전체를 다시 그림 → fvHmDue(15초 · 보일 때만 · 호버 중 미룸) ② 호버가 매 이동마다 말풍선 HTML·SVG 테두리 다시 씀 → 칸 바뀔 때만 · rAF transform · HTML 강조 테두리 #fvHeatHl ③ #fvHeatmap contain:layout paint.
+  남은 근본 해결(다른 사이트 방식): 지도를 SVG 2천 노드 대신 canvas 한 장(+ 손가락/마우스 위치로 칸 찾기) — 큰 작업 · 사용자 확인 대기.
+
 ### V33.913 (2026-12-04) 초보 화면 5초 시세 · D1 시세 쓰기 약 절반 · R2/CPU 실측
 - 실측(billing-probe): R2 Class A ~1만/일(월 ~30만 · 무료 100만) · Class B ~1.5~2만/일(무료 1천만의 ~5%) · 저장 5.1GB(무료 10GB · ai-trader-models 16,089개 — 증가 추세 감시 필요) · D1 쓰기 평일 ~82만 행/일 · CPU ~35초/시간.
 - 실시간: Durable Object LiveQuotes(한국 5초·미국 10초 → R2 pub/f/live.js · max-age 4)는 이미 돎(라이브 446종 · 4초 전). 그런데 ★전문가 대시보드만★ 받았다 → 초보 화면도 받음(lux:quotes 이벤트 · 초보가 따로 받은 상태도 갱신). 정규장이면 regPrice 도 갱신(TOP MOVERS·초보 가격이 등락과 같은 순간 — 종전엔 등락만 5초·가격은 1분).

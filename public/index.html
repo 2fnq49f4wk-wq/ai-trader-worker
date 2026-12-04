@@ -22,7 +22,7 @@
 </script>
 <script>/* [UI1] 첫 방문 배너 판정 */
 (function(){try{var q=location.search,f=/[?&]intro=hero(&|$)/.test(q);if(!f&&(/[?&]intro=0(&|$)/.test(q)||localStorage.getItem("lux-hero-seen")||localStorage.getItem("lux-auth")||/bot|crawl|spider|slurp|lighthouse|pagespeed|preview|headless|facebookexternalhit|kakaotalk-scrap/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone))return;
-localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.913";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.913";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
+localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.914";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.914";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>/* [V33.740] ★첫 그림부터 축소 보기★(사용자 11/2 "로딩할 때 처음에 옛날 화면이 보인다") — 휴대폰은 늘 대시보드로 시작하므로, 첫 그림 전에 PC 폭 뷰포트로 바꿔 둔다
    (종전엔 스크립트가 다 돈 뒤 showPage 에서 바꿔 휴대폰 배치가 한 번 보였다). 폭은 지난번 잰 높이(localStorage lux-dz-vh)로 같은 식. */
@@ -345,20 +345,20 @@ window.luxGuard=function(id){if(id==='dashboard'||id==='detail')return true;try{
 window.__luxAct=Date.now();['pointerdown','keydown','touchstart','wheel'].forEach(function(e){addEventListener(e,function(){window.__luxAct=Date.now();},{passive:true,capture:true});});
 window.luxIdle=function(){return document.hidden||Date.now()-window.__luxAct>600000;};
 </script>
-<meta name="lux-build" content="V33.913">
-<script src="/i18n.js?v=33.913" defer></script>
-<script src="/outlook.js?v=33.913" defer></script>
-<script src="/advisor.js?v=33.913" defer></script>
-<script src="/luxmini.js?v=33.913" defer></script>
-<script src="/luxmini-view.js?v=33.913" defer></script>
-<script src="/ovn-live.js?v=33.913" defer></script>
-<script src="/mine.js?v=33.913" defer></script>
-<script src="/easy-dash.js?v=33.913" defer></script>
-<script src="/lux-motion.js?v=33.913" defer></script>
-<script src="/stock-analysis.js?v=33.913" defer></script>
-<script src="/stock-info.js?v=33.913" defer></script>
-<script src="/detail-v3.js?v=33.913" defer></script><script src="/orderbook.js?v=33.913" defer></script>
-<script src="/neural-observatory.js?v=33.913" defer></script>
+<meta name="lux-build" content="V33.914">
+<script src="/i18n.js?v=33.914" defer></script>
+<script src="/outlook.js?v=33.914" defer></script>
+<script src="/advisor.js?v=33.914" defer></script>
+<script src="/luxmini.js?v=33.914" defer></script>
+<script src="/luxmini-view.js?v=33.914" defer></script>
+<script src="/ovn-live.js?v=33.914" defer></script>
+<script src="/mine.js?v=33.914" defer></script>
+<script src="/easy-dash.js?v=33.914" defer></script>
+<script src="/lux-motion.js?v=33.914" defer></script>
+<script src="/stock-analysis.js?v=33.914" defer></script>
+<script src="/stock-info.js?v=33.914" defer></script>
+<script src="/detail-v3.js?v=33.914" defer></script><script src="/orderbook.js?v=33.914" defer></script>
+<script src="/neural-observatory.js?v=33.914" defer></script>
 
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="application-name" content="LUX">
@@ -4502,7 +4502,7 @@ html:not([data-theme="light"]) .fv-breadth-top .r{color:#FF5A5D}html[data-theme=
 .fv-panel-head{display:flex;align-items:center;gap:8px}
 .fv-mvseg button{border:0;background:none;color:var(--t3);font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:6px;cursor:pointer;letter-spacing:.02em}
 .fv-mvseg button.on{background:var(--t1);color:var(--s1,#0b0c0f)}
-#fvMvMkt+.fv-mvseg{margin-left:6px}.fv-mvseg button{white-space:nowrap}.fv-panel-head:has(#fvMvMkt){flex-wrap:wrap;row-gap:4px}.fv-panel-head:has(#fvMvMkt) .fv-panel-sub{display:none}
+#fvMvMkt+.fv-mvseg{margin-left:6px}#fvHeatmap{contain:layout paint}.fv-mvseg button{white-space:nowrap}.fv-panel-head:has(#fvMvMkt){flex-wrap:wrap;row-gap:4px}.fv-panel-head:has(#fvMvMkt) .fv-panel-sub{display:none}
 </style>
 <style id="luxDbList">/* [V33.778] ★종목 상세 목록 — 사이트 카드 디자인★(사용자 11/6 "목록도 우리 사이트에 어울리게 · 초보/전문 나누지 말고") — 둥근 카드 · 이름 크게 · 가격 본문 글꼴 · 등락 배지 · 시간외 한 줄 */
 .detail-browse{gap:14px}
@@ -9322,19 +9322,19 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
   #page-detail .detail-main .detail-chart{height:46vh !important;min-height:300px !important}
 }
 </style>
-<link rel="stylesheet" href="/brain-console.css?v=33.913">
-<link rel="stylesheet" href="/workspace-layout.css?v=33.913">
-<link rel="stylesheet" href="/detail-v3.css?v=33.913">
-<link rel="stylesheet" href="/detail-v3b.css?v=33.913">
-<link rel="stylesheet" href="/detail-v3c.css?v=33.913"><link rel="stylesheet" href="/detail-v3d.css?v=33.913">
-<link rel="stylesheet" href="/neural-observatory.css?v=33.913">
-<link rel="stylesheet" href="/model-evidence.css?v=33.913">
+<link rel="stylesheet" href="/brain-console.css?v=33.914">
+<link rel="stylesheet" href="/workspace-layout.css?v=33.914">
+<link rel="stylesheet" href="/detail-v3.css?v=33.914">
+<link rel="stylesheet" href="/detail-v3b.css?v=33.914">
+<link rel="stylesheet" href="/detail-v3c.css?v=33.914"><link rel="stylesheet" href="/detail-v3d.css?v=33.914">
+<link rel="stylesheet" href="/neural-observatory.css?v=33.914">
+<link rel="stylesheet" href="/model-evidence.css?v=33.914">
 <!-- [V33.526] 리퀴드 메탈 테마(다크 기본 테마 전용 · 라이트는 그대로) — 맨 뒤에 둔다 -->
-<link rel="stylesheet" href="/liquid-metal.css?v=33.913">
-<link rel="stylesheet" href="/lux-polish.css?v=33.913">
-<link rel="stylesheet" href="/lux-glass.css?v=33.913">
-<link rel="stylesheet" href="/lux-navy.css?v=33.913">
-<link rel="stylesheet" href="/lux-glass2.css?v=33.913"><link rel="stylesheet" href="/lux-detail.css?v=33.913"><link rel="stylesheet" href="/lux-admin.css?v=33.913"><link rel="stylesheet" href="/lux-liquid.css?v=33.913"><script src="/lux-liquid.js?v=33.913" defer></script><script src="/lux-admin.js?v=33.913" defer></script><script src="/lux-topbar.js?v=33.913"></script>
+<link rel="stylesheet" href="/liquid-metal.css?v=33.914">
+<link rel="stylesheet" href="/lux-polish.css?v=33.914">
+<link rel="stylesheet" href="/lux-glass.css?v=33.914">
+<link rel="stylesheet" href="/lux-navy.css?v=33.914">
+<link rel="stylesheet" href="/lux-glass2.css?v=33.914"><link rel="stylesheet" href="/lux-detail.css?v=33.914"><link rel="stylesheet" href="/lux-admin.css?v=33.914"><link rel="stylesheet" href="/lux-liquid.css?v=33.914"><script src="/lux-liquid.js?v=33.914" defer></script><script src="/lux-admin.js?v=33.914" defer></script><script src="/lux-topbar.js?v=33.914"></script>
 <script>
 /* [V33.621] 디자인 지킴이 — 브라우저는 앞의 시트를 다 받기(또는 실패하기) 전엔 이 스크립트를 돌리지 않는다. 여기서 시트마다 실제로 읽혔는지 보고,
    못 읽힌 것은 캐시를 우회해 한 번 더 받는다(최대 2번 · 각 4초). 다 오거나 시간이 다 되면 본문을 드러낸다. */
@@ -10798,10 +10798,12 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     });
   }
   /* [V33.780] 데이마켓 실시간 값(ovn-live.js · ~5초)이 시세 객체를 고치면 지금 보이는 표만 다시 그린다(값 같으면 각 렌더가 DOM 을 안 건드린다) */
+  /* [V33.914] 지도 다시 그리기는 15초에 한 번 · 보일 때만 · 호버 중엔 미룸 — 데이마켓 피드(ovn-live · 2초마다 lux:quotes)가 매번 지도 전체를 다시 그려 느린 기기에서 0.7초씩 멈췄다(CPU 4배 실측) */
+  function fvHmDue() { var hm = document.getElementById('fvHeatmap'); if (!hm || Date.now() - (window.__fvHmLive || 0) < 15000 || (hm.__fvHoverAt && Date.now() - hm.__fvHoverAt < 3000)) return false; var r = hm.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight && r.width > 0; }
   window.addEventListener('lux:quotes', function () {
     try {
       var pg = document.querySelector('.page.active'), id = pg ? pg.id : '';
-      if (id === 'page-dashboard' && !document.documentElement.classList.contains('lux-easy')) { if (window.__fvRerender) window.__fvRerender(); renderFvHeatmap(); }
+      if (id === 'page-dashboard' && !document.documentElement.classList.contains('lux-easy')) { if (window.__fvRerender) window.__fvRerender(); if (fvHmDue()) { window.__fvHmLive = Date.now(); renderFvHeatmap(); } }
       else if (id === 'page-detail' && typeof renderDetailBrowse === 'function') { var emp = $('detailEmpty'); if (emp && emp.style.display !== 'none') renderDetailBrowse(); }
     } catch (e) {}
   });
@@ -10830,7 +10832,9 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
         if (!n) return;
         if (EZ) { try { window.dispatchEvent(new Event('lux:quotes')); } catch (e) {} return; }
         var st = window.__lastState || {};
-        requestAnimationFrame(function () { try { renderFvDeck({ __partial: 1, indices: st.indices || [], watchlist: arr }); } catch (e) {} try { renderFvHeatmap(); } catch (e) {} });
+        /* [V33.914] 지도는 5초마다 통째로 다시 그리면 느린 기기에서 0.75초씩 멈췄다 → 15초에 한 번 · 화면에 보일 때만 · 마우스를 올려 둔 동안은 미룬다 */
+        var hmOk = fvHmDue();
+        requestAnimationFrame(function () { try { renderFvDeck({ __partial: 1, indices: st.indices || [], watchlist: arr }); } catch (e) {} if (hmOk) { window.__fvHmLive = Date.now(); try { renderFvHeatmap(); } catch (e) {} } });
       })['catch'](function () { busy = 0; });
     }
     setInterval(tick, 5000);
@@ -11182,36 +11186,29 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
       tip.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;display:none;background:rgba(10,10,14,.96);border:1px solid var(--bd);padding:8px 10px;font-size:10px;line-height:1.7;color:#eee;border-radius:4px;max-width:280px;box-shadow:0 6px 20px rgba(0,0,0,.5);';
       document.body.appendChild(tip);
     }
-    host.addEventListener('mousemove', function(e){
-      var g = e.target.closest ? e.target.closest('[data-sym]') : null;
-      if (host.__fvHover && host.__fvHover !== g) {
-        var pr = host.__fvHover.querySelector('rect');
-        if (pr) { pr.setAttribute('stroke', pr.__hold || '#0a0c10'); pr.setAttribute('stroke-width', pr.__holdW || '0.6'); }
-      }
+    /* [V33.914] ★지도 호버가 렉★(사용자 12/4 · CPU 4배 느리게 실측: 호버 8초에 긴 작업 35번 · 최대 0.75초) — 마우스가 움직일 때마다 말풍선 HTML 을 새로 만들고
+       SVG 칸(2천여 개 중 하나)의 테두리 속성을 바꿔 지도 전체를 다시 그렸다. 이제 칸이 바뀔 때만 말풍선을 새로 만들고, 위치는 프레임당 한 번 transform 으로,
+       강조는 SVG 를 건드리지 않는 HTML 테두리 한 장(#fvHeatHl)을 옮긴다. */
+    var hl = document.getElementById('fvHeatHl'), _mvE = null, _mvRaf = 0;
+    if (!hl) { hl = document.createElement('div'); hl.id = 'fvHeatHl'; hl.style.cssText = 'position:fixed;left:0;top:0;z-index:99998;pointer-events:none;display:none;border:1.5px solid #fff;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35);will-change:transform'; document.body.appendChild(hl); }
+    tip.style.left = '0px'; tip.style.top = '0px'; tip.style.willChange = 'transform';
+    function fvHoverFrame() {
+      _mvRaf = 0; var e = _mvE; if (!e) return;
+      var g = e.target && e.target.closest ? e.target.closest('[data-sym]') : null;
       if (g) {
-        var rc = g.querySelector('rect');
-        if (rc) {
-          if (host.__fvHover !== g) { rc.__hold = rc.getAttribute('stroke'); rc.__holdW = rc.getAttribute('stroke-width'); }
-          rc.setAttribute('stroke', '#ffffff'); rc.setAttribute('stroke-width', '1.2');
+        if (host.__fvHover !== g) {
+          host.__fvHover = g;
+          tip.innerHTML = g.__tip ? fvTipHtml(g.__tip[0], g.__tip[1], g.__tip[2], g.__tip[3]) : '';
+          var rc = g.querySelector('rect'), bb = rc ? rc.getBoundingClientRect() : null;
+          if (bb) { hl.style.width = bb.width + 'px'; hl.style.height = bb.height + 'px'; hl.style.transform = 'translate(' + bb.left + 'px,' + bb.top + 'px)'; hl.style.display = 'block'; }
         }
-        host.__fvHover = g;
-        tip.innerHTML = g.__tip ? fvTipHtml(g.__tip[0], g.__tip[1], g.__tip[2], g.__tip[3]) : '';
         tip.style.display = 'block';
-        tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 290) + 'px';
-        tip.style.top = Math.min(e.clientY + 14, window.innerHeight - 140) + 'px';
-      } else {
-        host.__fvHover = null;
-        tip.style.display = 'none';
-      }
-    });
-    host.addEventListener('mouseleave', function(){
-      tip.style.display = 'none';
-      if (host.__fvHover) {
-        var pr = host.__fvHover.querySelector('rect');
-        if (pr) { pr.setAttribute('stroke', pr.__hold || '#0a0c10'); pr.setAttribute('stroke-width', pr.__holdW || '0.6'); }
-        host.__fvHover = null;
-      }
-    });
+        tip.style.transform = 'translate(' + Math.min(e.clientX + 14, window.innerWidth - 290) + 'px,' + Math.min(e.clientY + 14, window.innerHeight - 140) + 'px)';
+      } else { host.__fvHover = null; tip.style.display = 'none'; hl.style.display = 'none'; }
+    }
+    host.addEventListener('mousemove', function(e){ _mvE = e; host.__fvHoverAt = Date.now(); if (!_mvRaf) _mvRaf = requestAnimationFrame(fvHoverFrame); }, { passive: true });
+    host.addEventListener('mouseleave', function(){ tip.style.display = 'none'; hl.style.display = 'none'; host.__fvHover = null; host.__fvHoverAt = 0; });
+    host.addEventListener('wheel', function(){ hl.style.display = 'none'; }, { passive: true });
   }
   function loadFvHeatmap() { renderFvHeatmap(); }  // 하위호환 별칭 (↻ 버튼·초기 로드)
   var _bfvh = $('btnFvHeatRefresh');
@@ -22424,8 +22421,8 @@ setTimeout(function(){
   window.addEventListener('load', function(){ setTimeout(function(){ try{ boot(); }catch(e){} }, 0); });
 })();
 </script>
-<script src="/model-evidence.js?v=33.913"></script>
-<script src="/workspace-ui.js?v=33.913"></script>
+<script src="/model-evidence.js?v=33.914"></script>
+<script src="/workspace-ui.js?v=33.914"></script>
 <script>
 /* [V33.722] 설정창 경고·오류 로그 — 누를 때만 /api/logs?warn=1 */
 window.__luxWarnLogs = function () {

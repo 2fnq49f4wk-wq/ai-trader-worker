@@ -383,6 +383,9 @@ jobs:
       # [V33.912] 데이터 밀림 감시(공개 피드·상태 사본·뉴스 낡음 판정 + 자가 복구)
       - name: Data watch check
         run: node tools/check-data-watch.mjs
+      # [V33.914] 일본 TOPIX 500 수집만(화면·매수·거래 사이클 없음)
+      - name: JP ingest check
+        run: node tools/check-jp-ingest.mjs
       # [V33.365] ★성능이 안 나오던 실체★ — R2 스냅샷 분기는 offset 으로, D1 분기는 cursorTs 로
       #   페이지를 골랐다. 트레이너는 커서를 받으면 offset 을 안 보냈다(if/else). 수집 도중
       #   스냅샷이 done 으로 뒤집히면 이후 전 페이지가 파트0 만 돌려줬다 —
