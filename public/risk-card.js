@@ -28,6 +28,7 @@
   ].join('');
   var el = null, D = null, mk = 'us', at = 0;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function nm(sym) { var a = window.__lastQuotesArr || []; for (var i = 0; i < a.length; i++) if (a[i].symbol === sym && a[i].name && a[i].name !== sym) return a[i].name; return sym; }
   function num(v, d) { return v == null || !isFinite(v) ? '—' : Number(v).toFixed(d == null ? 1 : d); }
   var SEC = { TECH: '기술', FINANCE: '금융', HEALTH: '헬스케어', CONSUMER: '소비재', INDUSTRIAL: '산업재', RESOURCES: '에너지·원자재', OTHER: '기타', HEDGE: '헤지(인버스)' };
   function bars(list, lim, label) {
@@ -45,9 +46,9 @@
       '<div><dt>지수 대비 베타</dt><dd>' + num(S && S.beta, 2) + '<small>1 = 지수와 같은 폭</small></dd></div>' +
       '<div><dt>연 변동성</dt><dd>' + num(S && S.volAnn) + '%<small>최근 ' + (S ? S.n : '—') + '거래일 · 지금 비중</small></dd></div>' +
       '<div><dt>1일 VaR 95%</dt><dd class="dn">−' + num(S && S.var95, 2) + '%<small>나쁜 날 평균(CVaR) −' + num(S && S.cvar95, 2) + '%</small></dd></div></dl>';
-    h += '<div class="rk-two"><div><h4>종목 집중 (한도 ' + M.limits.maxName + '%)</h4>' + bars(M.top, M.limits.maxName, function (x) { return x.s; }) + '</div>' +
+    h += '<div class="rk-two"><div><h4>종목 집중 (한도 ' + M.limits.maxName + '%)</h4>' + bars(M.top, M.limits.maxName, function (x) { return nm(x.s); }) + '</div>' +
       '<div><h4>섹터 집중 (한도 ' + M.limits.maxSector + '%)</h4>' + bars(M.sectors, M.limits.maxSector, function (x) { return SEC[x.k] || x.k; }) + '</div></div>';
-    if (M.scen && M.scen.length) h += '<div><h4>충격 시나리오 — 총자산 영향</h4><div class="rk-scen">' + M.scen.map(function (s) { return '<div>' + esc(s.nm) + '<b>' + (s.pct > 0 ? '+' : '') + num(s.pct, 2) + '%</b></div>'; }).join('') + '</div></div>';
+    if (M.scen && M.scen.length) h += '<div><h4>충격 시나리오 — 총자산 영향</h4><div class="rk-scen">' + M.scen.map(function (s) { return '<div>' + esc(s.nm) + '<b style="color:var(' + (s.pct >= 0 ? '--r-good' : '--r-bad') + ')">' + (s.pct > 0 ? '+' : '') + num(s.pct, 2) + '%</b></div>'; }).join('') + '</div></div>';
     h += M.flags && M.flags.length ? '<div class="rk-flag">⚠ 한도 넘음: ' + M.flags.map(esc).join(' · ') + ' — 이 방향 신규 매수는 AI 가 주문 전에 거부합니다.</div>'
       : '<div class="rk-flag ok">한도 안 — AI 신규 매수는 매번 이 수치로 주문 전에 확인합니다(한 종목 ' + M.limits.maxName + '% · 한 섹터 ' + M.limits.maxSector + '% 넘으면 거부).</div>';
     h += '<div class="rk-note">과거 일봉을 지금 비중으로 다시 계산한 값입니다(미래 보장 아님). 지수 충격은 베타로 추정 · 헤지(인버스)는 집중 한도에서 뺍니다.</div>';
