@@ -21,5 +21,11 @@ ok(/function tabsFor\(\) \{ return isEtc\(sym\) \? TABS\.filter\(function \(t\) 
 const ez = readFileSync("public/easy-dash.js", "utf8");
 ok(/\["etc", "🌏", "기타 주식"\]/.test(ez) && !/일본/.test(ez.slice(ez.indexOf('["etc"'), ez.indexOf('["etc"') + 40)), "초보 화면 이름표 = '기타 주식'");
 ok(/const LIVEQ_NAME = "live\d+"/.test(s) && !/idFromName\("live"\)/.test(s), "실시간 루프 객체 이름 상수(코드 바뀌면 올림 — 옛 코드 고착 방지)");
+// [V33.917] 지도·종목 상세에도 안정적으로(사용자 12/5)
+const ih = readFileSync("public/index.html", "utf8"), dc = readFileSync("public/lux-detail.css", "utf8"), el = readFileSync("public/etc-live.js", "utf8");
+ok(/data-market="etc"/.test(ih) && /if \(fvHeatMarket === 'etc'\) quotes = window\.luxEtc/.test(ih), "지도 '기타' — etc-live 시세로 그린다");
+ok(/var isEtc = \/\\\.T\$\/\.test\(symbol\)/.test(ih) && /if \(!isEtc\) try \{ if \(window\.luxMine/.test(ih) && /if \(!isEtc\) loadDetailCrowd\(\)/.test(ih), "종목 상세: 기타 주식은 모의 매매 막대·투자심리(AI 의견) 없음");
+ok(/#page-detail\.lux-etc #mineDetailBar,#page-detail\.lux-etc #detailOB,#page-detail\.lux-etc #detailReportBtn/.test(dc), "종목 상세: 매매 막대·호가·AI 리포트 숨김(CSS)");
+ok(/want: function \(on, key\)/.test(el) && /var SECN = /.test(el), "etc-live: 화면마다 따로 원함(key) · 업종 14묶음");
 if (bad) { console.log("\n일본 수집 계약 위반 " + bad + "건 — 배포 차단"); process.exit(1); }
 console.log("✓ 일본 수집(화면·매매 없음) 계약 통과");

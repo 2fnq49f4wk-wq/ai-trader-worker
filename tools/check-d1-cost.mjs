@@ -91,8 +91,8 @@ chk(/function _d1MeterW\(sql, binds, meta\)/.test(S) && /m\.w = m\.w \|\| \{\}/.
   const sh = db.prepare(sql);
   const run = (px, t, pre, clrPre) => Number(sh.run("quote:B", JSON.stringify({ price: px, prevClose: 100, dayPct: 1, mstate: "PRE", pre: pre, extTs: pre ? 999 : null }), px, 100, 1, t, "PRE", pre, null, null, null, clrPre, 1, pre ? 999 : null, 0).changes);
   chk(run(50, 1000, 51, 0) === 1 && run(50, 30000, 51, 0) === 0, "샤드 갱신: 값 같으면 안 씀");
-  chk(run(50, 40000, 51.2, 0) === 1, "샤드 갱신: 장전가가 바뀌면 씀");
-  chk(run(50.5, 45000, 51.2, 0) === 0 && run(50.5, 151000, 51.2, 0) === 1, "[V33.913] 샤드 갱신: 가격만 바뀐 건 110초 뒤에");
+  chk(run(50, 40000, 51.2, 0) === 0 && run(50, 112000, 51.2, 0) === 1, "[V33.917] 샤드 갱신: 장전가 변화는 110초마다(23시간 장 · 밤새 매분 쓰기 방지)");
+  chk(run(50.5, 115000, 51.2, 0) === 0 && run(50.5, 223000, 51.2, 0) === 1, "[V33.913] 샤드 갱신: 가격만 바뀐 건 110초 뒤에");
   chk(run(50, 50000, null, 1) === 1, "샤드 갱신: 지울 장전가가 남아 있으면 씀");
 }
 if (fails) { console.log("\n✗ D1 비용 " + fails + "건 실패"); process.exit(1); }

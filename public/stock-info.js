@@ -12,7 +12,7 @@
   var sym = null, tab = "ai", fsTab = "is", C = {};   // C[sym] = { fund, prof, ir }
   var INS = null, insTs = 0, EARN = null, earnTs = 0;
   var isKr = function (s) { return /\.(KS|KQ)$/.test(s || ""); };
-  function q() { if (window.luxEtc && /\.T$/.test(String(sym || ""))) { window.luxEtc.want(true); return window.luxEtc.get(sym); } var a = window.__lastQuotesArr || []; for (var i = 0; i < a.length; i++) if (a[i].symbol === sym) return a[i]; return null; }
+  function q() { if (window.luxEtc && /\.T$/.test(String(sym || ""))) { window.luxEtc.want(true, "det"); return window.luxEtc.get(sym); } var a = window.__lastQuotesArr || []; for (var i = 0; i < a.length; i++) if (a[i].symbol === sym) return a[i]; return null; }
   function money(v, kr) {
     if (v == null || !isFinite(v)) return "—"; var a = Math.abs(v), sg = v < 0 ? "−" : "";
     if (kr) return sg + (a >= 1e12 ? (a / 1e12).toFixed(2) + "조" : a >= 1e8 ? Math.round(a / 1e8).toLocaleString() + "억" : Math.round(a).toLocaleString()) + "원";

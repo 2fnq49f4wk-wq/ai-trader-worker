@@ -125,3 +125,5 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
   html:not([data-theme="light"]) body #page-detail :is(.detail-head,#detailChart,#detailOB,.detail-side,.detail-tf){border-color:rgba(255,255,255,.12)!important}
   html body #page-detail #detailChart,html body #page-detail #detailOB{align-self:stretch!important;margin-bottom:12px!important;box-sizing:border-box}
 }
+/* [V33.917] 기타 주식(.T) 종목 상세 — 실시간 시세·차트·회사 정보만(사용자 12/4 "AI 가 보지 않고 실시간 시세만"). 모의 매매 막대·호가·AI 리포트·투자심리(AI 의견) 숨김 */
+#page-detail.lux-etc #mineDetailBar,#page-detail.lux-etc #detailOB,#page-detail.lux-etc #detailReportBtn,#page-detail.lux-etc #detailCrowd{display:none!important}

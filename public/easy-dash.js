@@ -380,7 +380,7 @@
       /* [V33.896] 카테고리 버튼(사용자 "미국장·한국장·채권·ETF 따로 볼 수 있게") — 고른 묶음 안에서 탭 순위 */
       var all = ((ST && ST.watchlist) || []).filter(function (x) { return typeof DP(x) === "number" && PX(x) > 0 && !LEV.test(x.name || "") && LEVS.indexOf(x.symbol) < 0; }), pool;
       /* [V33.915] 기타 주식 = 실시간 시세만(AI 판단 없음 · etc-live.js · CDN) */
-      if (window.luxEtc) window.luxEtc.want(rkCat === "etc");
+      if (window.luxEtc) window.luxEtc.want(rkCat === "etc" && H.classList.contains("lux-easy"), "ez");
       if (rkCat === "etc") { var el = window.luxEtc ? window.luxEtc.list() : []; if (!el.length) return tabs0() + '<div class="ld">기타 주식 시세 불러오는 중…</div>'; all = el.filter(function (x) { return typeof DP(x) === "number" && PX(x) > 0; }); }
       if (rkCat === "bond") { if (!BD) { bdGet(); return '<div class="ld">채권 불러오는 중…</div>'; } pool = BD; }
       else if (rkCat === "etf") pool = all.filter(function (x) { return x.isEtf; });

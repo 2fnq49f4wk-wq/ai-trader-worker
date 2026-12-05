@@ -3069,7 +3069,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.916";
+const _BUILD_VER = "V33.917";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -5619,9 +5619,11 @@ const MARKET_HOURS_US_23H = {
   regular: [570, 960],                          // ★안 바꾼다★ — 공식 종가·일봉·라벨의 뿌리
   // 야간(전날 저녁부터 이어진 구간) — 월~금 00:00~09:30
   pre: [{ a: 0, b: 570, days: [1, 2, 3, 4, 5] }],
+  /* [V33.917] ★나스닥 공식 일정으로 고침★(nasdaq.com/23-5-trading · 2026-12 사용자 "12/6 부터 23시간") — 데이 세션 04:00~20:00 · 쉼 20:00~21:00 · 나이트 21:00~04:00 ET
+     (종전 표는 쉼을 19:00~20:00 으로 잡았다). 일요일 21:00 시작 · 금요일 20:00 끝. SIP 준비가 안 되면 출시가 밀릴 수 있다 — 그래도 이 창은 '관측' 이라 해가 없다. */
   post: [
-    { a: 960, b: 1140, days: [1, 2, 3, 4, 5] },  // 16:00~19:00 (월~금)
-    { a: 1200, b: 1440, days: [0, 1, 2, 3, 4] }  // 20:00~24:00 (일~목 저녁 — ★금요일 저녁 없음★)
+    { a: 960, b: 1200, days: [1, 2, 3, 4, 5] },  // 16:00~20:00 (월~금)
+    { a: 1260, b: 1440, days: [0, 1, 2, 3, 4] }  // 21:00~24:00 (일~목 밤 — ★금요일 밤 없음★)
   ],
   // ★거래창은 종전 그대로★ — 넓히려면 야간 스프레드·슬리피지를 먼저 재야 한다
   preTrade: [420, 570],
@@ -15428,7 +15430,7 @@ const QUOTE_SAME_MS = 90000;
    매매는 사이클이 그 자리에서 받은 시세(bq)로 판단하므로 영향 없음 · 데이터 감시 문턱(정규 4분)보다 짧다. */
 const QUOTE_PX_MS = 110000;
 const QUOTE_CHANGED_WHERE = " WHERE NOT json_valid(state.v) OR state.updated_ts < excluded.updated_ts - " + QUOTE_PX_MS +
-  " OR " + ["prevClose", "mstate", "pre", "post", "ovn", "extTs"].map(function (f) {
+  " OR " + ["prevClose", "mstate"].map(function (f) {   // [V33.917] 23시간 장 — 프리·애프터·야간 값 변화도 110초마다(밤새 매분 쓰기 방지) · 세션 전환·전일 종가만 즉시
     return "json_extract(state.v, '$." + f + "') IS NOT json_extract(excluded.v, '$." + f + "')"; }).join(" OR ");
 /* [V33.829] ★시간외 값 지우기 경쟁 — 쓰는 순간 DB 에서 막는다★ 매매 사이클은 시작할 때 읽은 직전 시세(prevQ)로 행을 통째로 덮어쓴다.
    그 사이(같은 분)에 시간외 수집(가격 샤드 · 나스닥 배치)이 새 프리·애프터 값을 써 넣으면, 사이클은 그 값을 모른 채 빈칸으로 덮어 지운다.
@@ -23802,7 +23804,7 @@ async function liveQuoteTick(env, live, wantUs, st) {
 const LIVEQ_LEASE_MS = 150000;
 /* [V33.915] ★배포해도 실시간 루프가 옛 코드로 계속 돌았다★ — 알람이 5초마다 이어져 객체가 쉬지 않으니 재시작되지 않았다(V33.914 일본 수집이 안 붙음).
    루프 코드를 바꿀 때마다 이름을 올리면 새 객체가 새 코드로 시작하고, 옛 객체는 신호가 끊긴 뒤 150초에 스스로 멈춘다. */
-const LIVEQ_NAME = "live2";
+const LIVEQ_NAME = "live3";
 export class LiveQuotes {
   constructor(state, env) { this.state = state; this.env = env; this.live = {}; this.st = {}; this.n = 0; this.until = 0; }
   async fetch(req) {   // cron 의 '계속 돌아라' 신호 · /stat 은 상태
@@ -23820,7 +23822,7 @@ export class LiveQuotes {
     const krOpen = marketSessionNow("kr", new Date()) !== "CLOSED";
     let r = null; try { r = await liveQuoteTick(this.env, this.live, !krOpen || this.n % 2 === 1, this.st); } catch (e) {}
     if (r && !r.krOn && !r.usOn && !r.jpOn) return;
-    const gap = r && r.krOn ? LIVE_KR_MS : LIVE_US_MS;   // 한국장 열림 = 5초(미국은 두 번에 한 번 = 10초) · 미국만 = 10초
+    const gap = r && r.krOn ? LIVE_KR_MS : (usNightNow() && !r.jpOn ? 30000 : LIVE_US_MS);   // [V33.917] 미국 나이트 세션은 30초(R2 쓰기·야후 요청 1/3)   // 한국장 열림 = 5초(미국은 두 번에 한 번 = 10초) · 미국만 = 10초
     await this.state.storage.setAlarm(Math.max(Date.now() + 1000, t0 + gap));
   }
 }
@@ -24283,8 +24285,7 @@ async function refreshPriceShard(env, market, shard) {
           " WHERE (NOT json_valid(state.v) OR state.updated_ts < ?6 - " + QUOTE_PX_MS +   // [V33.913] 가격·등락·거래량만 바뀐 건 110초마다
           " OR json_extract(state.v, '$.prevClose') IS NOT ?4" +
           " OR (?7 IS NOT NULL AND json_extract(state.v, '$.mstate') IS NOT ?7)" +
-          " OR (?8 IS NOT NULL AND json_extract(state.v, '$.pre') IS NOT ?8) OR (?10 IS NOT NULL AND json_extract(state.v, '$.post') IS NOT ?10)" +
-          " OR (?14 IS NOT NULL AND json_extract(state.v, '$.extTs') IS NOT ?14)" +
+          // [V33.917] 프리·애프터 값 변화는 110초마다(23시간 장 · 밤새 매분 쓰기 방지) — 세션 전환·지울 값은 즉시
           " OR (?12 = 1 AND json_extract(state.v, '$.pre') IS NOT NULL) OR (?13 = 1 AND json_extract(state.v, '$.post') IS NOT NULL)" +
           " OR (?15 = 1 AND json_extract(state.v, '$.extTs') IS NOT NULL))" +
           /* [V33.784] ★하루 되감기 거부★(사용자 11/7 "미국장 가격이 목요일 가격으로 나온다") — 라이브 실측: 금 20:00:19 ET 한 번의 쓰기가 미국 557종을
@@ -24447,6 +24448,9 @@ async function refreshDailyShard(env, market, shard) {
 /* [V33.627] 시간외(장전·장후) 시세 매분 갱신 — 시간외인 시장마다 가격 샤드 전부(미국 4 · 한국 3). 시장별 EXT_SWEEP_MS 스로틀(엄격 읽기).
    거래·평가는 하지 않는다(사이클 몫). 정규장은 사이클이 매분 받으므로 하지 않는다. */
 const EXT_SWEEP_MS = 50000;
+/* [V33.917] 미국 23시간 장 — 나이트 세션(21:00~04:00 ET)은 체결이 얇고 거래도 안 한다(preTrade/postTrade 그대로). 그 7시간은 5분에 한 번만 받는다(CPU·외부 요청). */
+const EXT_SWEEP_NIGHT_MS = 300000;
+function usNightNow(now) { const t = getUSEt(now || new Date()); return (t.totalMin >= 1260 || t.totalMin < 240) && marketSessionNow("us", now || new Date()) !== "CLOSED"; }
 function extSweepMarkets(now) {
   return ["kr", "us"].filter(function (m) { const s0 = marketSessionNow(m, now); return s0 === "PRE" || s0 === "POST"; });
 }
@@ -24477,7 +24481,7 @@ async function extQuoteSweep(env) {
   if (!mk.length && !_fk && !_uk) return 0;
   let last = null;
   try { last = (await getState(DB, "ext_sweep", null, true)) || {}; } catch (e) { return 0; }   // 못 읽으면 이번 분은 건너뛴다(사이클이 받는다)
-  const due = mk.filter(function (m) { return Date.now() - _num(last[m], 0) >= EXT_SWEEP_MS; });
+  const due = mk.filter(function (m) { return Date.now() - _num(last[m], 0) >= (m === "us" && usNightNow(_now) ? EXT_SWEEP_NIGHT_MS : EXT_SWEEP_MS); });
   if (_fk) { globalThis.__krPostFillDone = _fk; if (last.krPostFill !== _fk && due.indexOf("kr") < 0) { due.push("kr"); last.krPostFill = _fk; } }
   let _usFillNow = false;   // [V33.791] 종가 대조는 ★이번 호출이 마감 재수집을 한 때만★(종전: 기록만 맞으면 매분·아이솔레이트마다 돌았다 — 90분 46회)
   if (_uk) { globalThis.__usPostFillDone = _uk; if (last.usPostFill !== _uk && due.indexOf("us") < 0) { due.push("us"); last.usPostFill = _uk; _usFillNow = true; } }
