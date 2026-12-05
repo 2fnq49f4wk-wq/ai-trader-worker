@@ -65,7 +65,7 @@ ok((wr.match(/crons\s*=\s*\[([^\]]*)\]/) || [, ""])[1].split(",").length === 1, 
 const daily = fnBody(src, "async function propicksDaily(");
 ok(/g\[mk\] === today/.test(daily) && /globalThis\.__ppDone/.test(daily), "하루 한 번 기억(시장별)");
 ok((daily.match(/setState\(/g) || []).length === 1, "propicksDaily 의 D1 쓰기는 한 군데");
-ok(/marketSessionNow\(mk, new Date\(\)\) !== "CLOSED"/.test(daily) && /16 \* 60/.test(daily), "장 마감 뒤 현지 16시 이후에만");
+ok(/marketSessionNow\(mk, new Date\(\)\) === "REGULAR"\) continue/.test(daily) && /16 \* 60 \+ 30/.test(daily) && /do \{ d\.setUTCDate\(d\.getUTCDate\(\) - 1\); \} while/.test(daily), "[V33.924] 정규장 끝난 뒤 16:30 이후 그날 몫 · 그 전·주말엔 직전 평일 몫 따라잡기(23시간 장 대비)");
 ok(/String\(rec\.pend\.day \|\| ""\) < today/.test(daily), "진입은 업로드한 현지 날짜 ★다음★ 거래일 종가(선정 뒤 가격만)");
 
 console.log("④ 워크플로 · 학습기(무료)");

@@ -46,7 +46,7 @@
     if (!M || !(M.eq > 0)) { el.innerHTML = h + '<div class="rk-note">' + (D ? '이 시장 보유·자산 자료가 아직 없습니다.' : '불러오는 중…') + '</div></div></div>'; return; }
     h += '<dl class="rk-kpi">' +
       '<div><dt>투자 비중</dt><dd>' + num(M.invested) + '%<small>나머지 현금 · ' + M.n + '종목</small></dd></div>' +
-      '<div><dt>지수 대비 베타</dt><dd>' + num(S && S.beta, 2) + '<small>1 = 지수와 같은 폭</small></dd></div>' +
+      '<div><dt>지수 대비 베타</dt><dd>' + num(S && S.beta, 2) + '<small>추적오차 ' + num(M.te, 2) + '%/년</small></dd></div>' +
       '<div><dt>연 변동성</dt><dd>' + num(S && S.volAnn) + '%<small>최근 ' + (S ? S.n : '—') + '거래일 · 지금 비중</small></dd></div>' +
       '<div><dt>1일 VaR 95%</dt><dd class="dn">−' + num(S && S.var95, 2) + '%<small>나쁜 날 평균(CVaR) −' + num(S && S.cvar95, 2) + '%</small></dd></div></dl>';
     h += '<div class="rk-two"><div><h4>종목 집중 (한도 ' + M.limits.maxName + '%)</h4>' + bars(M.top, M.limits.maxName, function (x) { return nm(x.s); }) + '</div>' +
@@ -58,6 +58,10 @@
     if (M.scen && M.scen.length) h += '<div><h4>충격 시나리오 — 총자산 영향</h4><div class="rk-scen">' + M.scen.map(function (s) { return '<div>' + esc(s.nm) + '<b style="color:var(' + (s.pct >= 0 ? '--r-good' : '--r-bad') + ')">' + (s.pct > 0 ? '+' : '') + num(s.pct, 2) + '%</b></div>'; }).join('') + '</div></div>';
     h += M.flags && M.flags.length ? '<div class="rk-flag">⚠ 한도 넘음: ' + M.flags.map(esc).join(' · ') + ' — 이 방향 신규 매수는 AI 가 주문 전에 거부합니다.</div>'
       : '<div class="rk-flag ok">한도 안 — AI 신규 매수는 매번 이 수치로 주문 전에 확인합니다(한 종목 ' + M.limits.maxName + '% · 한 섹터 ' + M.limits.maxSector + '% 넘으면 거부).</div>';
+    if (M.why) h += '<div class="rk-flag">계산 못 함: ' + esc(M.why) + '</div>';
+    if (M.missing && M.missing.length) h += '<div class="rk-note">일봉 없는 보유 ' + M.missing.length + '개(' + M.missing.slice(0, 5).map(function (x) { return esc(nm(x)); }).join(', ') + ')는 지수로 대신 계산했습니다.</div>';
+    var B = (D && D.breach || []).filter(function (b) { return b.mk === mk; });
+    if (B.length) h += '<div><h4>위반 이력 (최근)</h4>' + B.slice(-5).reverse().map(function (b) { return '<div class="rk-row" style="font-size:12px"><span style="flex:0 0 74px">' + esc(b.kind) + '</span><em style="text-align:left;flex:1;font-family:inherit">' + esc(b.msg) + '</em><em>' + new Date(b.to).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</em></div>'; }).join('') + '</div>';
     h += '<div class="rk-note">과거 일봉을 지금 비중으로 다시 계산한 값입니다(미래 보장 아님). 지수 충격은 베타로 추정 · 헤지(인버스)는 집중 한도에서 뺍니다.</div>';
     el.innerHTML = h + '</div></div>';
   }
