@@ -356,7 +356,7 @@ chk(W.pbRoutePick({ ...st, daily: { ...st.daily, table: { "*": { NOPE: [9000, 0.
   chk(/ALTER TABLE trades ADD COLUMN session TEXT/.test(S) && (S.match(/INSERT INTO trades \(ts, market, symbol, side, qty, price, pnl, pnl_pct, reason, session\)/g) || []).length === 2 && /if \(__tradesSessCol\) return DB\.prepare/.test(S),
       "[V33.662] trades.session(프리·정규·애프터) — 두 기록 경로 모두 · 칸이 생긴 뒤에만 씀");
   chk(/function tradeSessionOf\(market, ts\) \{\n  if \(!MARKET_HOURS\[market\]\) return null;/.test(S), "[V33.663] 장 시간표 없는 시장(cm 등)은 session 을 비운다('장외' 오표기 금지)");
-  chk(/intra: \{ symbol: symbol, price: evPrice, prevClose: bq\.prevClose, regPrice: bq\.price/.test(S) && /session: extSessMkt \|\| null, extPx: price, refPx: _pbRef/.test(S),
+  chk(/intra: \{ symbol: symbol, price: evPrice, prevClose: \(extSessMkt === "pre" && bq\.price > 0\) \? bq\.price : bq\.prevClose, regPrice: bq\.price/.test(S) && /session: extSessMkt \|\| null, extPx: price, refPx: _pbRef/.test(S),
       "[V33.662] 메인 루프가 시간외 세션·정규장 종가를 매매법 AI 에 넘긴다");
 }
 chk(W.pbRoutePick({ ...st, ts: now - 40 * 3600000 }, ctx, now) === null, "36시간 넘은 표 → 안 산다");
@@ -439,7 +439,7 @@ chk(/playbook_sim\.run\(/.test(readFileSync(dir + "omniq_gha.py", "utf8")) && /"
   chk(/if \(pos\.meta && pos\.meta\.sr && pos\.meta\.sr\.sid\) return pbSellRule\(pos, price\);/.test(S) && /!_pairHeld && !\(held\.meta && held\.meta\.sr\)/.test(S),
       "매매법 보유엔 공통 분할익절·트레일·타임스톱·MODEL_EXIT 를 걸지 않는다(시뮬에 없던 매도)");
   chk(/dWin0 = ctx\.minToClose != null && ctx\.minToClose <= PB_ROUTE\.dailyEntryWin/.test(S) && M3.PB_ROUTE.dailyEntryWin === 30, "[V33.621·662] 일봉 매매법 정규장 진입은 마감 전 30분(+ 프리·애프터는 종가 ±2% 안)(시뮬 = 신호 봉 종가 체결 — 60분이면 그사이 신호가 꺼지는 괴리가 컸다)");
-  chk(/AVG\(pnl_pct\) AS m FROM trades WHERE market = \? AND side = 'SELL' AND reason LIKE 'SR-%'/.test(S) && /!_secFull && !_braked/.test(S) && /PB_BRAKE = \{ days: 30, minN: 12, mean: -0\.4/.test(S),
+  chk(/AVG\(pnl_pct\) AS m FROM trades WHERE market = \? AND side = 'SELL' AND reason LIKE '%\] SR-%'/.test(S) && /!_secFull && !_braked/.test(S) && /PB_BRAKE = \{ days: 30, minN: 12, mean: -0\.4/.test(S),
       "[V33.621] 실전 손실 제동(최근 30일 실제 청산 12건+ 평균 ≤ −0.4% → 신규 매수 멈춤) · 같은 섹터 보유 상한 3");
   chk(/const _hf = orderedEval\.filter\(function \(it\) \{ return it && heldSymbols\.has\(it\.symbol\); \}\)/.test(S), "[V33.621] 보유 종목은 사이클마다 맨 먼저 평가(마감 창 청산을 놓치지 않게)");
   const dl = { closes: [1, 2, 3], highs: [1, 2, 3], lows: [1, 2, 3], opens: [1, 2, 3], volumes: [5, 5, 100] };

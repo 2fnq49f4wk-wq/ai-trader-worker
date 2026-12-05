@@ -392,6 +392,9 @@ jobs:
       # [V33.921] 리스크 엔진(알라딘식) — 계산·주문 전 확인·화면
       - name: Risk engine check
         run: node tools/check-risk-engine.mjs
+      # [V33.925] 전수 점검 고침(23시간 표 NaN · 관문 재차단 · SR 사유 LIKE · 헤지 섞인 통계 · 손절 하한 이중 · 장전 기준값 · 휴장일 · 밤 비용)
+      - name: Audit fix check
+        run: node tools/check-audit-fix.mjs
       # [V33.365] ★성능이 안 나오던 실체★ — R2 스냅샷 분기는 offset 으로, D1 분기는 cursorTs 로
       #   페이지를 골랐다. 트레이너는 커서를 받으면 offset 을 안 보냈다(if/else). 수집 도중
       #   스냅샷이 done 으로 뒤집히면 이후 전 페이지가 파트0 만 돌려줬다 —

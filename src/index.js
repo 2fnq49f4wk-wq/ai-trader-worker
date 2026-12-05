@@ -3069,7 +3069,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.924";
+const _BUILD_VER = "V33.925";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -5744,6 +5744,16 @@ function marketSessionNow(market, now) {
      ★금요일 저녁★ 엔 안 연다 — "평일이면 열림" 이라는 가정이 더는 성립하지 않는다.
      요일은 이제 ★구간마다★ 붙어 있고, _inWin 이 그걸 본다.
      (요일 지정이 없는 구간은 종전대로 월~금이므로 기존 시장은 동작이 안 바뀐다) */
+  /* [V33.925] ★미국 휴장일에도 23시간 PRE·REGULAR·POST 로 돌았다★(실측 12/25 13:00Z → PRE) — 시세 수집·데이터 감시·DO 가 휴일 내내 돈다(매매는 isMarketTradingDay 가 막음).
+     휴장 표(동기·캐시)로 그날을 닫는다. 21:00 이후 밤 구간은 '다음 거래일' 세션이라 다음 날짜로 본다. */
+  if (market === "us" && t.year != null) {
+    try {
+      let _hd = new Date(Date.UTC(t.year, t.month - 1, t.date));
+      if (t.totalMin >= 1260) _hd = new Date(_hd.getTime() + 86400000);
+      const _ys = _hd.getUTCFullYear() + "-" + String(_hd.getUTCMonth() + 1).padStart(2, "0") + "-" + String(_hd.getUTCDate()).padStart(2, "0");
+      if (getHolidaySet("us", _hd.getUTCFullYear()).has(_ys)) return "CLOSED";
+    } catch (e) {}
+  }
   if (_inWin(t.totalMin, w.regular, t.day)) return "REGULAR";
   if (_inWin(t.totalMin, w.pre, t.day)) return "PRE";
   if (_inWin(t.totalMin, w.post, t.day)) return "POST";
@@ -9543,7 +9553,7 @@ async function fetchBatchQuotes(symbols, opts) {
         if (typeof row.preMarketPrice === "number" && row.preMarketPrice > 0) {
           o.pre = row.preMarketPrice;
           o.prePct = (typeof row.preMarketChangePercent === "number") ? row.preMarketChangePercent
-                   : (prevClose ? ((row.preMarketPrice - prevClose) / prevClose) * 100 : 0);
+                   : ((row.marketState === "PRE" ? price : prevClose) ? ((row.preMarketPrice - (row.marketState === "PRE" ? price : prevClose)) / (row.marketState === "PRE" ? price : prevClose)) * 100 : 0);   // [V33.925] 장전엔 마지막 종가(price) 대비
           // [V33.340] 야후는 초 단위 epoch 로 준다 — ms 로 맞춘다.
           if (typeof row.preMarketTime === "number" && row.preMarketTime > 0 && o.mstate === "PRE") o.extTs = row.preMarketTime * 1000;
         }
@@ -14394,7 +14404,7 @@ async function pbLiveBrake(DB, market, nowMs) {
   try { b = await getState(DB, key, null, true); } catch (e) { readOk = false; }   // 엄격히 읽고, 못 읽으면 쓰지 않는다(check-rmw)
   if (b && nowMs - _num(b.ts, 0) < PB_BRAKE.everyMs) return b;
   try {
-    const r = await DB.prepare("SELECT COUNT(*) AS n, AVG(pnl_pct) AS m FROM trades WHERE market = ? AND side = 'SELL' AND reason LIKE 'SR-%' AND ts > ?")
+    const r = await DB.prepare("SELECT COUNT(*) AS n, AVG(pnl_pct) AS m FROM trades WHERE market = ? AND side = 'SELL' AND reason LIKE '%] SR-%' AND ts > ?")
       .bind(market, nowMs - PB_BRAKE.days * 86400000).first();
     const n = _num(r && r.n, 0), m = _num(r && r.m, 0);
     b = { ts: nowMs, n: n, mean: +m.toFixed(3), on: n >= PB_BRAKE.minN && m <= PB_BRAKE.mean };
@@ -16934,8 +16944,8 @@ async function portfolioStatistics(DB, opts) {
     const o = opts || {};
     const lim = Math.max(30, Math.floor(_num(o.limit, 400)));
     const q = o.market
-      ? DB.prepare("SELECT pnl, pnl_pct, ts FROM trades WHERE side='SELL' AND market=? AND pnl_pct IS NOT NULL ORDER BY ts DESC LIMIT ?").bind(o.market, lim)
-      : DB.prepare("SELECT pnl, pnl_pct, ts FROM trades WHERE side='SELL' AND pnl_pct IS NOT NULL ORDER BY ts DESC LIMIT ?").bind(lim);
+      ? DB.prepare("SELECT pnl, pnl_pct, ts FROM trades WHERE side='SELL' AND market=? AND pnl_pct IS NOT NULL AND reason NOT LIKE '[HEDGE]%' AND reason NOT LIKE '[INV]%' ORDER BY ts DESC LIMIT ?").bind(o.market, lim)
+      : DB.prepare("SELECT pnl, pnl_pct, ts FROM trades WHERE side='SELL' AND pnl_pct IS NOT NULL AND reason NOT LIKE '[HEDGE]%' AND reason NOT LIKE '[INV]%' ORDER BY ts DESC LIMIT ?").bind(lim);
     const rs = await q.all();
     // [V33.116] ★시간 오름차순으로 뒤집는다★ — 아래 자산곡선(Ulcer·MDD)은 순서에 의존한다.
     //   질의는 '최근 N건' 을 뽑느라 DESC 인데, 그 순서 그대로 누적하면 거래를 거꾸로 재생하는 셈이다.
@@ -17918,12 +17928,25 @@ async function analyzeMarketRegime(DB, market) {
   for (const sym of indices) {
     try { _idxCache[sym] = await getState(DB, "index:" + sym, null); } catch (e) { _idxCache[sym] = null; }
   }
+  /* [V33.925] ★장전에 지난 거래일 지수 등락을 '오늘'로 읽었다★ — 한국 장전 08:00 에 ^KQ11 금요일 −5.9% 로 MARKET_CRASH(일반 신규 전면 차단)·CRASH 위상,
+     미국 장전에 금요일 하락으로 인버스 _crashToday. 지수 마지막 거래 시각(marketTime)이 이 시장의 오늘이 아니면 '오늘' 신호(today·worst)에서 뺀다(20일 추세·MA 는 그대로). */
+  let _dayN = 0;
+  let _todayLoc = null;
+  try { _todayLoc = marketLocalDate(marketLocalTime(market, new Date())); } catch (e) {}
   for (const sym of indices) {
     const idx = _idxCache[sym];
     if (!idx || typeof idx.dayPct !== "number") continue;
-    totalDayPct += idx.dayPct;
     validIdx++;
-    if (idx.dayPct < worstDayPct) worstDayPct = idx.dayPct;
+    let _fresh = true;
+    try {
+      if (_todayLoc && typeof idx.marketTime === "number" && idx.marketTime > 0)
+        _fresh = marketLocalDate(marketLocalTime(market, new Date(idx.marketTime * 1000))) === _todayLoc;
+      else if (_todayLoc && marketSessionNow(market) === "PRE") _fresh = false;
+    } catch (e) { _fresh = true; }
+    if (_fresh) {
+      totalDayPct += idx.dayPct; _dayN++;
+      if (idx.dayPct < worstDayPct) worstDayPct = idx.dayPct;
+    }
     if (idx.history && idx.history.length >= 20) {
       const ma20 = getMA(idx.history, 20);
       if (ma20 != null) {
@@ -17938,7 +17961,8 @@ async function analyzeMarketRegime(DB, market) {
     avgIdxReturn = idxReturns.reduce(function(a,b){ return a+b; }, 0) / idxReturns.length;
   }
   if (validIdx === 0) return { regime: "UNKNOWN", avgDayPct: 0, worstDayPct: 0, idxReturn20: null, phase: "RANGE", er: null };
-  const avgDayPct = totalDayPct / validIdx;
+  const avgDayPct = _dayN > 0 ? totalDayPct / _dayN : 0;
+  if (_dayN === 0) worstDayPct = 0;   // [V33.925] 오늘 값이 하나도 없으면 중립(장전)
   let regime = "NEUTRAL";
   if (aboveMa > belowMa) regime = "BULL";
   else if (belowMa > aboveMa) regime = "BEAR";
@@ -18049,13 +18073,14 @@ async function checkLossStreak(DB, market, lsCfg) {
   let rows;
   try {
     rows = await DB.prepare(
-      "SELECT pnl_pct FROM trades WHERE market = ? AND side = 'SELL' AND ts > ? ORDER BY ts DESC LIMIT ?"
+      "SELECT pnl_pct FROM trades WHERE market = ? AND side = 'SELL' AND pnl_pct IS NOT NULL AND reason NOT LIKE '[HEDGE]%' AND reason NOT LIKE '[INV]%' AND ts > ? ORDER BY ts DESC LIMIT ?"
     ).bind(market, Date.now() - _num(lsCfg.windowDays, 30) * 86400000, lsCfg.lookbackTrades).all();   // [V33.589] 최근 windowDays 안의 매도만
   } catch (e) { return { paused: false }; }
   const sells = (rows && rows.results) ? rows.results : [];
   if (sells.length < lsCfg.lookbackTrades) return { paused: false };
   let losses = 0;
-  for (const t of sells) { if ((t.pnl_pct || 0) <= 0) losses++; }
+  /* [V33.925] 인버스·헤지 청산(반등일 손절이 롱 손실로 잡혀 한국 10/15 → 45분 전면 차단) · 값 없는 행 · 본전(0%)은 손실로 세지 않는다 */
+  for (const t of sells) { if (_num(t.pnl_pct, 0) < 0) losses++; }
   if (losses >= lsCfg.maxLosses) {
     const newUntil = Date.now() + lsCfg.pauseMinutes * 60000;
     await setState(DB, untilKey, newUntil);
@@ -21597,11 +21622,16 @@ async function extBuyGuard(DB, market, qty, price, signal, cfg, opts, now) {
   const t = marketLocalTime(market, new Date(now));
   const _w = marketWindows(market, new Date(now));
   if (!t || !_w) return { ok: false, why: "session_window_unknown" };
-  const startMin = session === "pre" ? _w.pre[0] : _w.post[0];
+  /* [V33.925] ★23시간 표에서 pre/post 는 {a,b,days} 조각 배열★ — 종전 _w.pre[0] 가 객체라 startTs=NaN(상한 무력/전면 차단).
+     지금 시각이 든 조각의 시작을 쓴다(숫자 배열이면 _winParts 가 한 조각으로 바꾼다). */
+  const _sp = _winParts(session === "pre" ? _w.pre : _w.post).filter(p => t.totalMin >= p.a && t.totalMin < p.b)[0];
+  const startMin = _sp ? _sp.a : t.totalMin;
   const startTs = Math.floor(now / 60000) * 60000 - (t.totalMin - startMin) * 60000;
+  if (!Number.isFinite(startTs)) return { ok: false, why: "session_window_unknown" };
   // Count committed buys, not attempts or an unrelated fast-watch counter. The cycle lock serializes entries.
+  // [V33.925] 인버스·헤지 매수는 롱 시간외 자리를 먹지 않는다.
   try {
-    const r = await DB.prepare("SELECT COUNT(DISTINCT symbol) n FROM trades WHERE market=? AND side='BUY' AND ts>=? AND ts<=?")
+    const r = await DB.prepare("SELECT COUNT(DISTINCT symbol) n FROM trades WHERE market=? AND side='BUY' AND ts>=? AND ts<=? AND reason NOT LIKE '[INV]%' AND reason NOT LIKE '%HEDGE%'")
       .bind(market, startTs, now).first();
     if (!r || typeof r.n !== "number" || r.n >= Math.max(0, _num(et.maxNewPerSession, 2)))
       return { ok: false, why: "session_cap" };
@@ -21806,7 +21836,8 @@ async function perfGateLoad(DB, force) {
     const bad = s2.mean != null && s2.mean < 0 && s2.pf != null && s2.pf < PERF_GATE.blockPf;
     if (mode === "open" && s2.n >= PERF_GATE.minN && bad) { mode = "blocked"; k0.since = now; changed = true; }
     else if (mode === "probation" && s2.n >= PERF_GATE.probationMinN) {
-      if (bad || (s2.mean != null && s2.mean < 0)) { mode = "blocked"; k0.since = now; } else { mode = "open"; k0.since = 0; k0.resetAt = 0; }
+      /* [V33.925] 관문 열림이면 시험 중 평균 음수만으로 다시 막지 않는다(종전 blockPf 0 만 열고 이 줄은 깃발을 안 봐 bdus:BDUS-SWING 이 12/4 다시 막힘) */
+      if (((globalThis.__LUX_GATES_OPEN === true) ? bad : (bad || (s2.mean != null && s2.mean < 0)))) { mode = "blocked"; k0.since = now; } else { mode = "open"; k0.since = 0; k0.resetAt = 0; }
       changed = true;
     }
     if (k0.mode !== mode) { k0.mode = mode; changed = true; }
@@ -21830,10 +21861,12 @@ async function perfGateCheck(DB, market, signal, strategy) {
       const pl = _pgPooled(pg.keys, market, tag);   // [V33.514] 표본 미달 · 자기도 음수 → 전 시장 합산으로 판정(막는 쪽만)
       if (pl && pl.probation) return { ok: true, mult: PERF_GATE.probationMult, key: market + ":" + tag, pooled: true,
         why: "이 시장 " + (e ? e.n : 0) + "건 평균 " + (e ? e.mean : "—") + "% · 같은 전략(" + pl.sib + ") 시험 중 → 반 크기" };
+      if (pl && (globalThis.__LUX_GATES_OPEN === true)) return { ok: true, mult: 1, key: market + ":" + tag, pooled: true, open: true, why: "관문 열림(기록만) · 같은 전략 전 시장 " + pl.n + "건 평균 " + pl.mean + "%" };
       if (pl) return { ok: false, mult: 0, key: market + ":" + tag, pooled: true,
         why: "이 시장 " + (e ? e.n : 0) + "건 평균 " + (e ? e.mean : "—") + "% · 같은 전략 전 시장 " + pl.n + "건 평균 " + pl.mean + "% · PF " + pl.pf + (pl.sib ? " · " + pl.sib + " 막힘" : "") };
       return { ok: true, mult: 1, key: market + ":" + tag };
     }
+    if (e.mode === "blocked" && (globalThis.__LUX_GATES_OPEN === true)) return { ok: true, mult: 1, key: market + ":" + tag, open: true, why: "관문 열림(기록만) · 최근 " + e.n + "건 평균 " + e.mean + "%" };   // [V33.925] 열기 전에 막힌 키도 통과
     if (e.mode === "blocked") return { ok: false, mult: 0, key: market + ":" + tag, why: "최근 " + e.n + "건 평균 " + e.mean + "% · PF " + e.pf };
     return { ok: true, mult: PERF_GATE.probationMult, key: market + ":" + tag, why: "시험 중(반 크기)" };
   } catch (e) { return { ok: true, mult: 1 }; }   // 원장을 못 읽으면 막지 않는다(판정 불가 ≠ 손실)
@@ -21846,11 +21879,13 @@ async function probeLaneCheck(DB, market, symbol, price, signal, pgRes, cfg) {
     if (!PROBE_LANE.enabled || (market !== "us" && market !== "kr")) return { ok: false, why: "시험 차선 꺼짐" };
     const tag = _entryTag(signal);
     if (PROBE_LANE.routes.indexOf(tag) < 0) return { ok: false, why: "시험 차선 대상 아님(" + tag + ")" };
-    const day = new Date().toISOString().slice(0, 10), G = globalThis.__probeDay || (globalThis.__probeDay = {});
+    /* [V33.925] 하루 = 그 시장 현지 날짜(종전 UTC — 한국 장전 08:00 KST 가 '어제 몫'으로 들어가 한 거래일에 상한을 넘을 수 있었다) */
+    const day = localDateStr(market) || new Date().toISOString().slice(0, 10), G = globalThis.__probeDay || (globalThis.__probeDay = {});
+    const _dayStart = Date.parse(day + "T00:00:00Z") - (market === "kr" ? 9 : getUSEtOffset(new Date())) * 3600000;
     let dc = G[market];
     if (!dc || dc.day !== day) {
       let n0 = PROBE_LANE.maxPerDay;
-      try { const r = await DB.prepare("SELECT COUNT(*) AS n FROM trades WHERE market = ? AND side = 'BUY' AND ts > ? AND reason LIKE '%시험차선%'").bind(market, Date.parse(day + "T00:00:00Z")).first(); n0 = _num(r && r.n, 0); } catch (e) {}
+      try { const r = await DB.prepare("SELECT COUNT(*) AS n FROM trades WHERE market = ? AND side = 'BUY' AND ts > ? AND reason LIKE '%시험차선%'").bind(market, _dayStart).first(); n0 = _num(r && r.n, 0); } catch (e) {}
       dc = G[market] = { day: day, n: n0 };
     }
     if (dc.n >= PROBE_LANE.maxPerDay) return { ok: false, why: "시험 차선 오늘 " + dc.n + "건(상한 " + PROBE_LANE.maxPerDay + ")" };
@@ -22084,7 +22119,8 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
     qty = Math.min(Math.floor(qty * _pb.mult), _pb.maxQty);
     if (qty <= 0) qty = Math.min(1, _pb.maxQty);
     { // [V33.885] 학습 크기가 최소 주문액보다 작으면(위험 엔진이 거절해 '조용히 0건') 최소 주문액까지 올린다 — 시험 차선 여유(maxQty) 안에서만
-      const _mn = _num(RISKENG.minNotional[market], 0);
+      let _mn = _num(RISKENG.minNotional[market], 0);
+      try { _mn = Math.max(_mn, stubMinNotional(market, await mktRiskCapital(DB, cfg, market))); } catch (e) {}   // [V33.925] 자투리 문턱(자본×0.3%)과 같은 기준 — ₩2만까지만 올려 뒤에서 ₩30만 문턱에 거부되던 것
       if (_mn > 0 && price > 0 && qty * price < _mn) qty = Math.min(Math.ceil(_mn / price), _pb.maxQty);
     }
     if (qty <= 0) return cash;
@@ -22202,7 +22238,9 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
       const _old = _entryStopPrice(price, _sp0, dailyAtr, _am0);
       const _new = Math.max(price - OMQ_STOP.atr * dailyAtr, price * (1 - OMQ_STOP.floorPct / 100));
       if (_new < _old && price - _old > 0 && price - _new > 0) {
-        const _q2 = Math.max(1, Math.floor(qty * (price - _old) / (price - _new)));
+        /* [V33.925] 수량은 이미 손절폭 하한(SIZE_STOP_FLOOR_PCT)으로 정해졌다 — 종전 식은 하한 없는 좁은 손절과 비교해 두 번 줄였다(美 PFE ×0.66 → 맞는 값 ×1.0 · 韓 ×0.37 → ×0.46) */
+        const _fl = price * SIZE_STOP_FLOOR_PCT / 100;
+        const _q2 = Math.max(1, Math.floor(qty * Math.max(price - _old, _fl) / Math.max(price - _new, _fl)));
         if (_q2 < qty) { _szNote(signal, "넓은손절", _q2 / qty); qty = _q2; }
         _omqStop = _new;
       }
@@ -22213,6 +22251,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
   if ((market === "us" || market === "kr") && strategy !== "hedge" && !(signal && signal.isInvLane)) {
     try {
       const _cap = await mktRiskCapital(DB, cfg, market);
+      let _atrCapQ = Infinity;
       if (_cap > 0 && dailyAtr > 0 && strategy !== "scalp") {
         const _r1 = getStrategyRules(cfg, strategy, market);
         const _sp1 = (opts && typeof opts.stopPctOverride === "number") ? opts.stopPctOverride : (_r1.stopLossPct || cfg.stopLoss || 5);
@@ -22220,6 +22259,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
           : ((opts && typeof opts.stopPctOverride === "number") ? price * (1 - _sp1 / 100) : _entryStopPrice(price, _sp1, dailyAtr, _r1.atrStopMult || cfg.atrStopMult));
         const _lps = Math.max(price - _st1, KR_RISK.gapAtrMult * dailyAtr);
         const _qAtr = _lps > 0 ? Math.floor(_cap * KR_RISK.riskBudgetPct / 100 / _lps) : qty;
+        _atrCapQ = _qAtr;
         if (_qAtr < qty) {
           _szNote(signal, "ATR갭", _qAtr / qty);
           if (signal) signal.atrGapNote = "ATR갭 상한 " + qty + "→" + _qAtr + "주 (손실/주 " + _lps.toFixed(2) + " · 예산 " + Math.round(_cap * KR_RISK.riskBudgetPct / 100) + ")";
@@ -22227,6 +22267,11 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
         }
       }
       const _sm = stubMinNotional(market, _cap);
+      /* [V33.925] 관문 열림이면 배수가 겹쳐 문턱 밑으로 떨어진 수량을 ★문턱까지 올린다★(조용한 0건 방지) — ATR 갭 상한·현금(maxQty)·원래 수량 ×4 안에서만 */
+      if ((globalThis.__LUX_GATES_OPEN === true) && qty > 0 && price > 0 && qty * price < _sm) {
+        const _need = Math.ceil(_sm / price);
+        if (_need <= _atrCapQ && _need <= maxQty && _need <= qty * 4) { _szNote(signal, "문턱올림", _need / qty); qty = _need; }
+      }
       if (!(qty > 0) || qty * price < _sm) {
         await logEvery(DB, "INFO", "stubbuy:" + market, symbol, "BUY 자투리 크기 거부 [V33.907] " + qty + "주 × " + price + " < 문턱 " + Math.round(_sm), 3600000);
         return cash;
@@ -22525,8 +22570,12 @@ async function executeSell(DB, market, symbol, pos, sellQty, price, reason, cfg,
   //   → 진입 판단의 성패는 최초 평단으로 재고, 원장의 pnl_pct 는 실제 자본수익률 그대로 둔다.
   //     둘은 다른 질문에 답하는 다른 수치다(전자: 이 진입이 옳았나 / 후자: 얼마 벌었나).
   const _pyrBase = _num(pos.meta && pos.meta.pyrBaseAvg, null);
+  /* [V33.925] ★분할 매도한 포지션의 학습 라벨이 마지막 조각 수익률이었다★(원장 실측 분할 69개 중 13개 승패 부호 뒤집힘) —
+     부분 매도 때 실현 손익·원가를 meta 에 쌓아 두고, 전량 청산 때 포지션 전체 수익률을 라벨로 쓴다. 원장 pnl_pct 는 그대로(이번 조각). */
+  const _rpS = _num(pos.meta && pos.meta.realPnl, 0), _rcS = _num(pos.meta && pos.meta.realCost, 0);
+  const posPnlPct = (fullClose && _rcS > 0 && costBasis + _rcS > 0) ? ((pnl + _rpS) / (costBasis + _rcS) * 100) : pnlPct;
   const entryPnlPct = (_pyrBase != null && _pyrBase > 0)
-    ? ((price - _pyrBase) / _pyrBase * 100) : pnlPct;
+    ? ((price - _pyrBase) / _pyrBase * 100) : posPnlPct;
   const heldMin = pos.opened_ts ? Math.floor((Date.now() - pos.opened_ts) / 60000) : 0;
 
   const signalMembers = pos.meta.signalMembers || [];
@@ -22560,27 +22609,27 @@ async function executeSell(DB, market, symbol, pos, sellQty, price, reason, cfg,
         } catch (e) {}
       }
       if (Array.isArray(pos.meta.mlEvKeys) && pos.meta.mlEvKeys.length && typeof mlUpdateEventExpectancy === "function") {
-        await mlUpdateEventExpectancy(DB, pos.meta.mlEvKeys, pnlPct);
+        await mlUpdateEventExpectancy(DB, pos.meta.mlEvKeys, posPnlPct);
       }
       if (pos.meta.banditArmIdx != null && Array.isArray(pos.meta.banditCtxX) && typeof mlBanditUpdate === "function") {
-        await mlBanditUpdate(DB, pos.meta.banditArmIdx, pos.meta.banditCtxX, pnlPct);
+        await mlBanditUpdate(DB, pos.meta.banditArmIdx, pos.meta.banditCtxX, posPnlPct);
       }
       if (typeof pos.meta.mlMindP === "number" && typeof mlGuardObserve === "function") {
-        await mlGuardObserve(DB, pos.meta.mlMindP, pnlPct > 0);
+        await mlGuardObserve(DB, pos.meta.mlMindP, posPnlPct > 0);
         // [V33.94] 최종보정(T2) 학습 버퍼 — ★T2 적용 전★ 확률을 넣는다(되먹임 방지).
         try {
           const _pPre = (typeof pos.meta.mlPPreCal2 === "number") ? pos.meta.mlPPreCal2 : pos.meta.mlMindP;
-          await finalCalObserve(DB, _pPre, pnlPct > 0);
+          await finalCalObserve(DB, _pPre, posPnlPct > 0);
           // [V33.96] 결정블렌드 계수 학습 — (기술점수, 뉴스점수, 위원회확률, 승패)
           if (typeof pos.meta.mlTechRaw === "number" || typeof pos.meta.mlNewsRaw === "number")
-            await blendObserve(DB, pos.meta.mlTechRaw, pos.meta.mlNewsRaw, _pPre, pnlPct > 0);
+            await blendObserve(DB, pos.meta.mlTechRaw, pos.meta.mlNewsRaw, _pPre, posPnlPct > 0);
           // [V33.97] 충격 프라이어 관측 적립 — 계수 실측은 사건 표본이 쌓인 뒤(지금은 수집만).
           if (typeof pos.meta.mlShockDz === "number" && pos.meta.mlShockDz !== 0) {
             try {
               let sb2 = await getState(DB, "shock_cal_buf", null, true);   // [V33.427c] 실패하면 e3 로 — 되쓰지 않는다
               if (!sb2 || !Array.isArray(sb2.v)) sb2 = { v: [] };
               sb2.v = sb2.v.concat([[pos.meta.mlShockMode || "?", +pos.meta.mlShockDz.toFixed(3),
-                                     +_num(_pPre, 0.5).toFixed(4), pnlPct > 0 ? 1 : 0]]).slice(-500);
+                                     +_num(_pPre, 0.5).toFixed(4), posPnlPct > 0 ? 1 : 0]]).slice(-500);
               sb2.ts = Date.now();
               await setState(DB, "shock_cal_buf", sb2);
             } catch (e3) {}
@@ -22601,6 +22650,7 @@ async function executeSell(DB, market, symbol, pos, sellQty, price, reason, cfg,
     if (sellQty < pos.qty) {
       pos.qty = pos.qty - sellQty;
       pos.meta.feeRemaining = Math.max(0, feeRemaining - entryFeeForThisSell);
+      pos.meta.realPnl = _rpS + pnl; pos.meta.realCost = _rcS + costBasis;   // [V33.925] 전량 청산 때 포지션 전체 수익률 라벨용
       // [V33.74] EOD 갭축소는 '익절'이 아니다 — tp1Done·본전락을 걸면 안 된다.
       //   손실 구간에서 손절을 본전으로 올려버려 다음 개장에 남은 절반까지 즉시 털린다.
       const _isEodTrim = !!(reason && reason.indexOf("EOD-GAP") === 0);
@@ -23758,7 +23808,11 @@ async function liveQuoteTick(env, live, wantUs, st) {
       for (const d of ds) { const sym = st.krMap[d.cd], nv = Number(d.nv), sv = Number(d.sv); if (!sym || !(nv > 0)) continue; live[sym] = [nv, sv > 0 ? +((nv / sv - 1) * 100).toFixed(3) : 0, null, null, t, Number(d.aq) || 0]; changed = true; }
     } catch (e) {}
   }
-  if (usOn && wantUs && !((st.usDeadUntil || 0) > t)) {
+  /* [V33.925] 미국 밤(21:00~04:00 ET) = 한국 정규장 시간이라 5초 박자(미국 10초)로 빠져 30초 절약이 안 걸렸다 — 박자와 무관하게 밤엔 30초마다만 */
+  let _usNightSkip = false;
+  try { _usNightSkip = usOn && usNightNow(n0) && t - (st.usAt || 0) < 29000; } catch (e) {}
+  if (usOn && wantUs && !_usNightSkip && !((st.usDeadUntil || 0) > t)) {
+    st.usAt = t;
     try {
       if (!st.auth) st.auth = await getYahooAuth(env.DB);
       const auth = st.auth, hdr = auth && auth.cookie ? { "Cookie": auth.cookie } : null, sl = [];
@@ -23812,7 +23866,7 @@ async function liveQuoteTick(env, live, wantUs, st) {
 const LIVEQ_LEASE_MS = 150000;
 /* [V33.915] ★배포해도 실시간 루프가 옛 코드로 계속 돌았다★ — 알람이 5초마다 이어져 객체가 쉬지 않으니 재시작되지 않았다(V33.914 일본 수집이 안 붙음).
    루프 코드를 바꿀 때마다 이름을 올리면 새 객체가 새 코드로 시작하고, 옛 객체는 신호가 끊긴 뒤 150초에 스스로 멈춘다. */
-const LIVEQ_NAME = "live3";
+const LIVEQ_NAME = "live4";
 export class LiveQuotes {
   constructor(state, env) { this.state = state; this.env = env; this.live = {}; this.st = {}; this.n = 0; this.until = 0; }
   async fetch(req) {   // cron 의 '계속 돌아라' 신호 · /stat 은 상태
@@ -23896,8 +23950,9 @@ async function eqhDaily(env) {
   for (const mk of ["us", "kr"]) {
     try {
       const today = localDateStr(mk); if (!today || g[mk] === today) continue;
-      if (marketSessionNow(mk, new Date()) !== "CLOSED") continue;   // 장이 닫혀 있을 때만
-      const p = mk === "us" ? getUSEt(new Date()) : getKST(new Date()), after = p.totalMin >= 16 * 60;   // 오늘 줄은 현지 16시 뒤(종가)에만
+      /* [V33.925] 정규장만 아니면(시간외여도) — 23시간 장이면 평일 CLOSED 는 20~21시 1시간(6틱)뿐이라 그날 줄이 빠질 수 있었다(propicksDaily 와 같은 종류) */
+      if (marketSessionNow(mk, new Date()) === "REGULAR") continue;
+      const p = mk === "us" ? getUSEt(new Date()) : getKST(new Date()), after = p.totalMin >= 16 * 60 + 30;   // 오늘 줄은 현지 16:30 뒤(종가 확정)에만
       if (has[mk] && !after) continue;   // 기록이 이미 있으면 16시 전엔 읽지도 않는다
       const cfg = migrateCfgToMarkets(Object.assign({}, DEFAULT_CFG, await getState(env.DB, "cfg", {})));
       let h = await getState(env.DB, "eqh:" + mk, null, true);   // 엄격히 — 못 읽으면 예외(덮어써서 기록을 지우지 않는다)
@@ -24121,7 +24176,9 @@ function aladdinPreTradeCheck(rv, market, symbol, addValue, cfg, isHedge) {
   if (isHedge || !rv || !rv.mk || !rv.mk[market] || !(rv.mk[market].eq > 0)) return null;
   const M = rv.mk[market], eq = M.eq, sec = getSectorGroup(symbol, cfg) || "OTHER";
   /* [V33.924] ① 모든 보유 비중(w) ② 이 행 뒤에 이미 낸 매수 누적(같은 사이클에 같은 섹터 다섯 건이 각각 통과하던 것) ③ 행이 90분 넘게 묵었으면 한도 ×0.8(보수) */
-  const A = (globalThis.__rvAdd = globalThis.__rvAdd || {}), am = A[market] || (A[market] = { s: {}, k: {} });
+  /* [V33.925] 누적은 '이 행 뒤' 매수만 — 다른 아이솔레이트가 새 행을 읽으면(rv.ts 변경) 비운다(새 행에 이미 든 체결을 두 번 세던 것) */
+  if (!globalThis.__rvAdd || globalThis.__rvAdd.__ts !== rv.ts) globalThis.__rvAdd = { __ts: rv.ts };
+  const A = globalThis.__rvAdd, am = A[market] || (A[market] = { s: {}, k: {} });
   const lim = rv.ts && Date.now() - rv.ts > 90 * 60000 ? 0.8 : 1;
   const curW = M.w && M.w[symbol] != null ? M.w[symbol] / 100 : ((M.top || []).filter(function (t) { return t.s === symbol; })[0] || { w: 0 }).w / 100;
   const cs = (M.sectors || []).filter(function (t) { return t.k === sec; })[0];
@@ -24142,7 +24199,7 @@ async function propicksDaily(env) {
       const p = mk === "us" ? getUSEt(new Date()) : getKST(new Date());
       const _wd = new Date(_lt + "T12:00:00Z").getUTCDay(), _isWk = _wd === 0 || _wd === 6;
       let today = _lt;
-      if (_isWk || !(p.totalMin >= 16 * 60 + 30)) { const d = new Date(_lt + "T12:00:00Z"); do { d.setUTCDate(d.getUTCDate() - 1); } while (d.getUTCDay() === 0 || d.getUTCDay() === 6); today = d.toISOString().slice(0, 10); }
+      if (_isWk || !(p.totalMin >= 16 * 60 + 30)) { const d = new Date(_lt + "T12:00:00Z"); let _gd = 0; do { d.setUTCDate(d.getUTCDate() - 1); _gd++; } while ((d.getUTCDay() === 0 || d.getUTCDay() === 6 || getHolidaySet(mk, d.getUTCFullYear()).has(d.toISOString().slice(0, 10))) && _gd < 10); today = d.toISOString().slice(0, 10); }   // [V33.925] 휴장일도 건너뛴다(MLK 다음 화요일 장전에 월요일 몫을 금요일 가격으로 찍던 것)
       if (g[mk] === today) continue;
       const S0 = await getStates(env.DB, [_ppKey(mk), "eqh:" + mk, "index:" + PROPICKS.bench[mk]]);
       const rec = S0[_ppKey(mk)];
@@ -24615,7 +24672,7 @@ function krPostFillKey(now) {
    마지막 쓰기가 하루 전 봉을 받아 굳었고, 주말·밤엔 미국 시세를 다시 안 받아 이틀 넘게 그대로였다. 20:10 ET 이후(~04:00) 그 거래일 몫을 한 번 더 받는다
    (원천 일봉이 확정된 뒤). 비용: 거래일마다 미국 샤드 한 바퀴 1회. */
 function usPostFillKey(now) {
-  if (marketSessionNow("us", now) !== "CLOSED") return null;
+  if (marketSessionNow("us", now) === "REGULAR") return null;   // [V33.925] 23시간 장이면 평일 CLOSED 는 20~21시뿐 — 시각 조건(20:10~04:00 ET)만으로 창을 정한다
   const t = getUSEt(now), _we = t.day === 0 || t.day === 6; if (!_we && !(t.totalMin >= 1210 || t.totalMin < 240)) return null;
   const off = getUSEtOffset(now), d = new Date(now.getTime() + off * 3600000 - (t.totalMin < 240 ? 86400000 : 0)), wd = d.getUTCDay();
   if (wd === 0 || wd === 6) d.setUTCDate(d.getUTCDate() - (wd === 0 ? 2 : 1));   // [V33.785] 주말 = 금요일 몫(놓쳤으면 받는다)
@@ -24766,6 +24823,9 @@ function nvUsCandidates(sym) {
 /* 미국 야간(데이마켓) 창 — ET 기준(서머타임은 getUSEt 가 표준시 DB 로 반영): 일~목 20:00~24:00 · 월~금 00:00~04:00 */
 function usOvernightNow(now) {
   const t = getUSEt(now || new Date());
+  /* [V33.925] 23시간 장(12/6~)은 밤 = 21:00~04:00 ET(세션 표와 같은 판정) — 옛 overnight(20:00~)이면 20~21시 쉼에도 네이버 야간 수집이 돌고 딱지가 갈렸다 */
+  const _d = marketLocalDate(t);
+  if (_d && _d >= MARKET_HOURS_23H_FROM) return usNightNow(now || new Date());
   return _inWin(t.totalMin, MARKET_HOURS.us.overnight, t.day);   // 창은 MARKET_HOURS 한 곳(A-2)
 }
 /* 네이버 해외주식 한 건 → {close, sess(pre|post|ovn|null), px, ts} (순수 함수) */
@@ -24952,7 +25012,8 @@ function omniqStructClean(x) {
    매분 거래 사이클(락) ★앞★에서 값싸게(D1 몇 줄) 잰다: 세션별 시세 나이(시장마다 대표 40종목 중앙값) · 환율 나이 · 경제지표 빈 칸·나이.
    기준을 넘으면 ① 그 자리에서 직접 다시 받고(시세 = 가격 샤드 전부 · 환율 = runFxUpdate · 지표 = FRED·BOK 강제) ② 상태가 바뀔 때만 경고 로그
    ③ data_health 에 남겨 /api/data-health · 화면이 본다. 같은 복구는 DATA_HEAL_GAP_MS 안에 반복하지 않는다(외부 한도 보호). ══ */
-const DATA_LIMITS = { quoteRegMs: 4 * 60000, quoteExtMs: 3 * 60000, fxMs: 6 * 60000, macroMs: 3 * 3600000 };
+const DATA_LIMITS = { quoteRegMs: 4 * 60000, quoteExtMs: 4 * 60000, quoteNightMs: 9 * 60000,   // [V33.925] 시세 행은 110초 묶음 쓰기 · 밤은 5분 박자 → 3분이면 오르내리며 헛복구
+  fxMs: 6 * 60000, macroMs: 3 * 3600000 };
 const DATA_HEAL_GAP_MS = 2 * 60000;
 const DATA_MACRO_HEAL_GAP_MS = 30 * 60000;
 const MACRO_MUST = { us: ["fed_rate", "cpi", "core_cpi", "unemployment", "ust10y"], kr: ["base_rate", "cpi", "ktb3y", "ktb10y"] };
@@ -24963,7 +25024,7 @@ function dataHealthJudge(now, sess, quoteAges, fxAt, fxOpen, macro) {
   for (const m of ["us", "kr"]) {
     const s0 = sess[m];
     if (s0 !== "REGULAR" && s0 !== "PRE" && s0 !== "POST") { out["quote_" + m] = { ok: true, idle: true, sess: s0 }; continue; }
-    const lim = s0 === "REGULAR" ? DATA_LIMITS.quoteRegMs : DATA_LIMITS.quoteExtMs, med = _medianNum(quoteAges[m] || []);
+    const lim = s0 === "REGULAR" ? DATA_LIMITS.quoteRegMs : (m === "us" && typeof usNightNow === "function" && usNightNow(new Date(now)) ? DATA_LIMITS.quoteNightMs : DATA_LIMITS.quoteExtMs), med = _medianNum(quoteAges[m] || []);
     out["quote_" + m] = { ok: med === med && med <= lim, age: med === med ? Math.round(med) : null, limit: lim, sess: s0, why: med === med ? null : "no_quotes" };
   }
   const fxAge = fxAt > 0 ? now - fxAt : Infinity;
@@ -25849,6 +25910,10 @@ async function executeBuyCM(DB, symbol, qty, price, signal, dailyAtr, cfg, cash)
   }
   qty = Math.floor(qty);
   if (qty <= 0) return cash;
+  /* [V33.925] ★이미 보유한 종목을 또 사면 포지션 행이 덮어써졌다★(stmtSavePosition ON CONFLICT qty=excluded.qty) — GC=F 07-22·07-23 2계약씩 → 행 2 · 원장 4 → 유령 2계약(cm 현금 ~8% 묶임).
+     원자재 슬리브는 추가 매수(피라미딩)를 하지 않는다 — 보유 중이면 사지 않는다. */
+  try { const _ex = await DB.prepare("SELECT qty FROM positions WHERE market = ? AND symbol = ?").bind("cm", symbol).first(); if (_ex && _num(_ex.qty, 0) > 0) return cash; }
+  catch (e) { return cash; }
   // [V33.459] 실적 관문 — 원장 태그 [RULE][CM-SWING] 과 같은 열쇠(cm:RULE:CM-SWING)
   const _pgC = (typeof perfGateCheck === "function") ? await perfGateCheck(DB, "cm", null, "cm-swing") : { ok: true, mult: 1 };
   if (!_pgC.ok) { await logEvery(DB, "INFO", "pgc:" + _pgC.key, symbol, "[CM] BUY 실적 관문 차단 [" + _pgC.key + "] " + (_pgC.why || "")); return cash; }
@@ -26338,6 +26403,9 @@ async function executeBuyAlt(DB, sleeve, symbol, qty, price, signal, dailyAtr, c
   if (!(typeof price === "number" && isFinite(price) && price > 0)) { await log(DB, "WARN", symbol, "[" + sleeve.label + "] BUY bad price"); return cash; }
   if (!(typeof qty === "number" && isFinite(qty) && qty > 0)) return cash;
   qty = Math.floor(qty); if (qty <= 0) return cash;
+  // [V33.925] 보유 중 추가 매수 금지(포지션 행 덮어쓰기 → 유령 수량 · executeBuyCM 과 같은 구조)
+  try { const _ex = await DB.prepare("SELECT qty FROM positions WHERE market = ? AND symbol = ?").bind(mk, symbol).first(); if (_ex && _num(_ex.qty, 0) > 0) return cash; }
+  catch (e) { return cash; }
   // [V33.459] 실적 관문 — 원장 태그 [RULE][<라벨>-SWING] 과 같은 열쇠
   const _pgA = (typeof perfGateCheck === "function") ? await perfGateCheck(DB, mk, null, sleeve.label + "-swing") : { ok: true, mult: 1 };
   if (!_pgA.ok) { await logEvery(DB, "INFO", "pga:" + _pgA.key, symbol, "[" + sleeve.label + "] BUY 실적 관문 차단 [" + _pgA.key + "] " + (_pgA.why || "")); return cash; }
@@ -27007,6 +27075,8 @@ async function runTradingCycle(env) {
            미국 프리마켓 차례가 23분간 안 왔다(시세 · 후보 스캔 정지). 짝수 분 = 한국 · 홀수 분 = 미국. 한 시장만 시간외면 종전대로 2분마다. */
         if (__extTurn) {   // [V33.627] 마지막 회차로부터 EXT_TURN_GAP_MS — 차례가 되면 바로 기록(같은 시각 다른 사이클이 겹쳐 돌지 않게)
           if (!extTurnDue(__extTurn, market, Date.now())) continue;
+          /* [V33.925] 23시간 장 미국 밤(21:00~04:00 ET · 관측 전용)은 5분마다만 — 종전 100초 박자로 밤새 전 종목 시세·후보 스캔(EXT_SWEEP_NIGHT_MS 가 sweep 에만 걸려 있었다) */
+          if (market === "us" && usNightNow() && Date.now() - _num(__extTurn[market], 0) < EXT_SWEEP_NIGHT_MS) continue;
           __extTurn[market] = Date.now();
           try { await setState(DB, "ext_turn", __extTurn); } catch (e) {}
         } else {
@@ -27503,7 +27573,9 @@ async function runTradingCycle(env) {
         } catch (e) {}
       }
       // [시장 폭] 다음 사이클 게이트용으로 저장 (상승종목 비율)
-      if (brTotal >= 30) {
+      /* [V33.925] 장전엔 쓰지 않는다 — 한국 장전은 price=prevClose(넘김)라 상승 0% 가 저장돼 BREADTH_WEAK ×0.7·국면 −1.5 표가 09:00 첫 사이클까지 끌려갔다. 직전 정규장 값을 유지. */
+      let _brPre = false; try { _brPre = marketSessionNow(market) === "PRE"; } catch (e) {}
+      if (brTotal >= 30 && !_brPre) {
         __brLast[market] = { upRatio: brUp / brTotal, up: brUp, total: brTotal, ts: nowTs };   // [V33.797 국면] 정식 국면 시장폭(아이솔레이트 · D1 0)
         try { await setState(DB, "breadth:" + market, { upRatio: brUp / brTotal, up: brUp, total: brTotal, ts: nowTs }); } catch (e) {}
       }
@@ -27534,7 +27606,7 @@ async function runTradingCycle(env) {
       if (extOnly && !extSessMkt) {   // 시간외 거래를 껐거나 창 밖 — 가격만 갱신
         /* [V33.616] ★관측 창(미국 04:00~07:00 ET 등)에서도 매매법 AI 후보를 스캔한다(매수 없음)★ — 사용자 10/15 "프리·애프터에도 스캔".
            OMNI-Q 상위 20% 후보의 캐시 일봉 + 지금 시간외 시세로 지금 뜬 매매법·고를 매매법을 판정해 관측창(pb_live)에만 남긴다. */
-        try { if (__sr) await pbObserveScan(DB, market, batchQuotes, __sr, __omniq); } catch (e) {}
+        try { if (__sr && !(market === "us" && usNightNow())) await pbObserveScan(DB, market, batchQuotes, __sr, __omniq); } catch (e) {}
         continue;
       }
 
@@ -27741,7 +27813,9 @@ async function runTradingCycle(env) {
         }
         fetched.push({
           symbol: symbol,
-          intra: { symbol: symbol, price: evPrice, prevClose: bq.prevClose, regPrice: bq.price, closes: [] },   // [V33.662] regPrice = 정규장 마지막 값(시간외 매매법 신호용)
+          /* [V33.925] 장전(pre)의 bq.prevClose 는 '그저께' 종가(야후 v7 PRE · :9370 주석) — 전 거래일 종가 = 정규장 마지막 값(bq.price).
+             종전엔 금요일 −7.8% 종목이 월요일 장전 +1% 면 dayPct −6.9% 로 판정(급락 승격·FALLING_KNIFE·1d 추격 차단). 한국은 장전 넘김으로 이미 같다. */
+          intra: { symbol: symbol, price: evPrice, prevClose: (extSessMkt === "pre" && bq.price > 0) ? bq.price : bq.prevClose, regPrice: bq.price, closes: [] },   // [V33.662] regPrice = 정규장 마지막 값(시간외 매매법 신호용)
           daily: daily, intraOk: true, intraErr: null, dailyErr: null
         });
       }
@@ -28625,7 +28699,8 @@ async function runTradingCycle(env) {
               try {
                 const _pm = held.meta.pair;
                 let _pb = null;
-                try { const _qb = (__cycQuote && __cycQuote(_pm.b)) || await getState(DB, "quote:" + _pm.b, null); if (_qb && _qb.price > 0) _pb = _qb.price; } catch (e0) {}   // [V33.645] 메모리 먼저
+                if (extSessMkt) { try { _pb = extTradePriceEx(batchQuotes[_pm.b], extSessMkt, cfg).px; } catch (e0) { _pb = null; } }   // [V33.925] 시간외엔 짝도 같은 세션 가격(없으면 z 판정 안 함 · 시간 청산만)
+                else try { const _qb = (__cycQuote && __cycQuote(_pm.b)) || await getState(DB, "quote:" + _pm.b, null); if (_qb && _qb.price > 0) _pb = _qb.price; } catch (e0) {}   // [V33.645] 메모리 먼저
                 const _zNow = pairZ(_pm, price, _pb);
                 const _hd = (Date.now() - _num(held.opened_ts, Date.now())) / 86400000;
                 const _why = (_zNow != null && _zNow >= PAIR_ROUTE.exitZ) ? "PAIR-REVERT z " + _zNow.toFixed(2) + " (짝 " + _pm.b + ")"
@@ -29235,7 +29310,8 @@ async function runTradingCycle(env) {
             if (__pairs && __pairs.pairs && __pairs.pairs[symbol] && !heldSymbols.has(symbol) && !crashGate.blockNew && canTrade && closes.length >= 55
                 && __prBought < PAIR_ROUTE.maxPerCycle && __prOpen < PAIR_ROUTE.maxOpen && !strategiesHeldNow.has("snap")) {
               let _pbNow = null;
-              try { const _qb = (__cycQuote && __cycQuote(__pairs.pairs[symbol].b)) || await getState(DB, "quote:" + __pairs.pairs[symbol].b, null); if (_qb && _qb.price > 0 && Date.now() - _num(_qb.ts, 0) < 3 * 86400000) _pbNow = _qb.price; } catch (e) {}
+              if (extSessMkt) { try { _pbNow = extTradePriceEx(batchQuotes[__pairs.pairs[symbol].b], extSessMkt, cfg).px; } catch (e) { _pbNow = null; } }   // [V33.925] 시간외 두 다리 같은 세션
+              else try { const _qb = (__cycQuote && __cycQuote(__pairs.pairs[symbol].b)) || await getState(DB, "quote:" + __pairs.pairs[symbol].b, null); if (_qb && _qb.price > 0 && Date.now() - _num(_qb.ts, 0) < 3 * 86400000) _pbNow = _qb.price; } catch (e) {}
               const _pp = pairRoutePick(__pairs, symbol, price, getMA(closes, 50), _pbNow, Date.now());
               if (_pp) {
                 if (__prToday == null) {
@@ -30100,7 +30176,7 @@ async function runTradingCycle(env) {
                 if (_gaps.length >= 20) {
                   _gaps.sort(function (a, b) { return a - b; });
                   const _p90 = _gaps[Math.floor(_gaps.length * 0.9)];
-                  const _stopPct = stopDist / price * 100;
+                  const _stopPct = Math.max(stopDist, price * SIZE_STOP_FLOOR_PCT / 100) / price * 100;   // [V33.925] 수량을 정한 손절폭(하한 포함)과 비교 — 좁은 규칙 손절과 비교해 숨은 과축소
                   if (_p90 > _stopPct && _stopPct > 0) {
                     _gapAdj = _clamp(_stopPct / _p90, (_gr && _gr.minScale != null) ? _gr.minScale : 0.45, 1);
                   }
@@ -34060,7 +34136,7 @@ async function handleRequest(request, env, ctx, _inner) {
         const rs = await env.DB.batch([
           _pbSt.bind.apply(_pbSt, PBK),
           env.DB.prepare("SELECT ts, market, symbol, qty, price, reason FROM trades WHERE side = 'BUY' AND reason LIKE '[SROUTE]%' ORDER BY ts DESC LIMIT 15"),
-          env.DB.prepare("SELECT ts, market, symbol, qty, price, pnl, pnl_pct, reason FROM trades WHERE side = 'SELL' AND reason LIKE 'SR-%' ORDER BY ts DESC LIMIT 15"),
+          env.DB.prepare("SELECT ts, market, symbol, qty, price, pnl, pnl_pct, reason FROM trades WHERE side = 'SELL' AND reason LIKE '%] SR-%' ORDER BY ts DESC LIMIT 15"),
           env.DB.prepare("SELECT symbol, market, strategy, qty, avg_price, opened_ts, meta FROM positions WHERE meta LIKE '%\"sr\":{%' LIMIT 30")
         ]);
         for (const r of ((rs[0] && rs[0].results) || [])) { try { st0[r.k] = JSON.parse(r.v); } catch (e) {} cellN[r.k] = { d: _num(r.dc, 0), i: _num(r.ic, 0) }; }

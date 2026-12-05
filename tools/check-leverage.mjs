@@ -433,7 +433,7 @@ const L = (over) => leverageDecide(Object.assign({}, base, over));
     ok("원장 pnl_pct 는 실제 자본수익률 그대로(회계 정합 유지)");
   else bad("원장 pnl_pct 정의가 바뀌었다 — 회계와 학습을 섞으면 안 된다");
   // 피라미딩이 없었으면 두 수치가 같아야 한다(무회귀).
-  if (/\? \(\(price - _pyrBase\) \/ _pyrBase \* 100\) : pnlPct;/.test(src))
+  if (/\? \(\(price - _pyrBase\) \/ _pyrBase \* 100\) : posPnlPct;/.test(src) && /const posPnlPct = \(fullClose && _rcS > 0 && costBasis \+ _rcS > 0\) \? \(\(pnl \+ _rpS\) \/ \(costBasis \+ _rcS\) \* 100\) : pnlPct;/.test(src))
     ok("피라미딩 없으면 entryPnlPct == pnlPct (기존 거래 무회귀)");
   else bad("피라미딩이 없을 때의 폴백이 pnlPct 가 아니다");
 }

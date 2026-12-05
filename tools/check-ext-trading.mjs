@@ -220,7 +220,7 @@ const _num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d;
   if (/const _xr = extTradePriceEx\(bq, extSessMkt, cfg\);\n\s*if \(_xr\.px == null\) \{ extNoPrice\+\+; extBlock\[_xr\.why\]/.test(cyc))
     ok("전 종목 평가도 시간외 체결가를 쓰고, 빠진 종목은 ★이유별로★ 센다(체결없음과 시각미상은 다른 상태다)");
   else bad("★전 종목 평가가 정규장 가격으로 돈다 — 16시 값으로 20시에 거래하게 된다★");
-  if (/price: evPrice, prevClose: bq\.prevClose/.test(cyc))
+  if (/price: evPrice, prevClose: \(extSessMkt === "pre" && bq\.price > 0\) \? bq\.price : bq\.prevClose/.test(cyc))
     ok("평가에 넘기는 가격이 시간외 값이고, 기준가는 전일 정규장 종가다(dayPct 의미 유지)");
   else bad("평가에 넘기는 가격이 시간외 값이 아니다");
   if (/const rrSymbols = extSessMkt \? \[\] : tickers\.slice/.test(cyc) && /if \(!extSessMkt\) await setState\(DB, rrKey/.test(cyc))

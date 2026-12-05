@@ -12,6 +12,19 @@
 
 ## Current handoff
 
+### V33.925 (2026-12-05) 전수 점검(에이전트 4 · 보고만) → 같은 종류 버그 18건 직접 고침
+- 크기: OMNI-Q 넓은손절 보정이 손절폭 하한(5%)을 두 번 반영(美 ×0.66→×1.0 · 韓 ×0.37→×0.46) · 갭 축소도 하한 기준 · 관문 열림이면 자투리 문턱 밑 수량을 문턱까지 올림(ATR 상한·현금·×4 안) · 시험 차선 최소액 = 자투리 문턱
+- 통계: checkLossStreak·portfolioStatistics 에 [HEDGE]/[INV]·빈 값 섞임(한국 10/15 → 45분 전면 차단 · 시장 증거 ×0.4) → 제외 · 본전≠손실
+- 관문: GATES_OPEN 인데 시험 키가 평균<0 으로 다시 막힘(bdus:BDUS-SWING 12/4) → 열림이면 재차단 없음 · 막힌 키도 기록만 통과
+- PB_BRAKE·화면 SR 청산 LIKE 'SR-%' 가 0건(사유 '[TREND] SR-…') → '%] SR-%'
+- 장전: 미국 v7 prevClose=그저께 → intra.prevClose=bq.price · prePct 대체식 · 국면이 지난 거래일 지수(marketTime)를 '오늘'로 → 제외(MARKET_CRASH 오발) · 한국 장전 시장폭 0% 저장 → 장전 저장 안 함 · 페어 시간외 짝 가격 같은 세션
+- 23시간: extBuyGuard `_w.pre[0]` 가 객체 → startTs NaN(12/7부터 상한 무력/차단) → 지금 조각 시작 · 롱 자리에 헤지 제외 · 사이클 밤 5분 · DO 밤 30초(한국장 박자 무관 · LIVEQ_NAME live4) · 데이터 감시 한도 시간외 4분/밤 9분 · usOvernightNow 21:00 · 휴장일 세션 CLOSED · eqhDaily 정규장만 아니면 16:30 · propicks 따라잡기 휴장 건너뜀 · usPostFillKey 창
+- 회계: executeBuyCM/Alt 가 보유 종목 재매수 시 포지션 행 덮어씀(GC=F 원장 2계약 유령 · cm 현금 ~8,273$ 묶임) → 보유 중 재매수 금지. ★유령 2계약 원장 정리는 사용자 결정 필요★
+- 학습 라벨: 분할 매도 포지션은 마지막 조각 수익률이었다(69개 중 13개 부호 뒤집힘) → meta.realPnl/realCost 누적 · 전량 청산 때 포지션 전체 수익률
+- 게이트: tools/check-audit-fix.mjs(deploy.yml) · 정규식 갱신 5종
+- 남은 것(보고만): szWhy 에 안 적히는 배수(시장 증거·combW·옵션) · 바닥 0.25 가 사슬 중간 · 켈리 블록 죽은 코드 · 급락 5중 축소(설계) · 한국 매도세 0.18→0.20 소급 차이 23만 원 · sigStats/selfReview 매도 행 단위 · MEGA_SPILL dayPct ts 무시 · ML 일봉 캐시 오늘 봉 유무 · 굿프라이데이 2029 · KR 2028 음력 휴일
+- 월요일 확인: 한국 08:00 장전 Regime worst · MARKET_CRASH 0 · 미국 07:00 ET prefetch 장전 dayPct · szWhy 실제 비중(韓 1%→2~3% 기대)
+
 ### V33.924 (2026-12-05) 비용·가격 정책 점검 · 화면 갱신 점검 · 알라딘 심층 분석 반영(버그 6 · 기능 3) · 섀도 금요일 누락
 - Cloudflare 공식 가격(12/5 확인): DO SQLite 저장 과금 2026-01-07 시작(쓰기 5천만 행/월 포함 · setAlarm·put = 1행) — 우리 LiveQuotes ~40만/월 · DO 요청(알람 포함) 100만 포함 — ~33만 · DO 시간 40만 GB-s 포함 — 23시간 장이면 ~23~32만(가장 가까움 · 초과 $12.5/백만 GB-s) · Workers Logs 2026-12-01 부터 Observability(50GB 포함) — wrangler 에 observability 없음·console.log 1개 · D1·R2·CPU 포함량 안.
 - 화면 갱신 점검(토 08:55Z): 공개 피드 낡음 0 · 데이터 감시 전부 ok · 상태 사본 0분 · 뉴스 9분(사진 31) · 리스크 8분 · 실시간 사본은 주말 휴장이라 금요일 값(정상 · 화면은 90초 넘으면 1분 사본 사용).

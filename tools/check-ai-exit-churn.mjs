@@ -45,7 +45,7 @@ import vm from "node:vm";
   const dd = S.slice(S.indexOf("const ddrCfg = v13.drawdownRisk;"), S.indexOf("const ddrCfg = v13.drawdownRisk;") + 1800);
   chk(/const _ddl = __ddLast\[market\];/.test(dd) && !/mtSells\.slice\(0, 10\)/.test(dd) && /Math\.abs\(nr - rb\) >= 0\.01/.test(dd),
       "DDRISK 가 실제 낙폭을 쓰고 위아래 양방향으로 맞춘다(거래 손익% 합 근사 삭제)");
-  chk(/AND side = 'SELL' AND ts > \? ORDER BY ts DESC LIMIT \?"\s*\)\.bind\(market, Date\.now\(\) - _num\(lsCfg\.windowDays, 30\) \* 86400000, lsCfg\.lookbackTrades\)/.test(S)
+  chk(/AND side = 'SELL' AND pnl_pct IS NOT NULL AND reason NOT LIKE '\[HEDGE\]%' AND reason NOT LIKE '\[INV\]%' AND ts > \? ORDER BY ts DESC LIMIT \?"\s*\)\.bind\(market, Date\.now\(\) - _num\(lsCfg\.windowDays, 30\) \* 86400000, lsCfg\.lookbackTrades\)/.test(S)
       && /windowDays: 30/.test(S), "LOSS_STREAK 는 최근 30일 매도만 센다");
 }
 
