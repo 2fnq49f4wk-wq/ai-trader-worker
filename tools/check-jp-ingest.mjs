@@ -27,5 +27,8 @@ ok(/data-market="etc"/.test(ih) && /if \(fvHeatMarket === 'etc'\) quotes = windo
 ok(/var isEtc = \/\\\.T\$\/\.test\(symbol\)/.test(ih) && /if \(!isEtc\) try \{ if \(window\.luxMine/.test(ih) && /if \(!isEtc\) loadDetailCrowd\(\)/.test(ih), "종목 상세: 기타 주식은 모의 매매 막대·투자심리(AI 의견) 없음");
 ok(/#page-detail\.lux-etc #mineDetailBar,#page-detail\.lux-etc #detailOB,#page-detail\.lux-etc #detailReportBtn/.test(dc), "종목 상세: 매매 막대·호가·AI 리포트 숨김(CSS)");
 ok(/want: function \(on, key\)/.test(el) && /var SECN = /.test(el), "etc-live: 화면마다 따로 원함(key) · 업종 14묶음");
+// [V33.919] 지도 값 같으면 다시 안 짓기(폰 렉) · 폰 전문가 시장 버튼 크기
+ok(/if \(host\.__fvSig === _sig && host\.__fvSvg\) return;/.test(ih) && /getAttribute\('data-theme'\)/.test(ih.slice(ih.indexOf("var _sig ="), ih.indexOf("var _sig =") + 300)), "지도: 값·테마·크기가 같으면 다시 짓지 않는다(테마 바뀌면 다시)");
+ok(/html\.lux-dz \.fv-mvseg button\{min-height:66px/.test(readFileSync("public/lux-liquid.css", "utf8")), "폰 전문가(1/3 축소 보기) 시장 버튼 3배");
 if (bad) { console.log("\n일본 수집 계약 위반 " + bad + "건 — 배포 차단"); process.exit(1); }
 console.log("✓ 일본 수집(화면·매매 없음) 계약 통과");

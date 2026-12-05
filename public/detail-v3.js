@@ -43,6 +43,7 @@
     else if (st === "PRE") { ko = "프리마켓"; en = "Pre-market"; cls = "ext"; }
     else if (st === "POST" || st === "POSTPOST") { ko = "시간외"; en = "After hours"; cls = "ext"; }
     else if (st === "CLOSED") { ko = "장 마감"; en = "Closed"; }
+    else if (/\.T$/.test(s)) { ko = "기타 주식"; en = "Other"; }   // [V33.919] 기타 주식(일본)
     else { ko = isKr(s) ? "한국장" : "미국장"; en = isKr(s) ? "KR market" : "US market"; }
     el.className = "dv3-live " + cls; el.title = ko; var b = el.querySelector("b"); if (b) { b.textContent = ko; b.setAttribute("data-en", en); }
   }
