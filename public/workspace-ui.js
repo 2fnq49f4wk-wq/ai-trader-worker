@@ -55,6 +55,22 @@
     });
     io.observe(el);
   })();
+  (function () {   // [V33.921] 리스크 엔진(알라딘식) 카드 — #rkObs 가 가까워지면 /risk-card.js
+    var el = document.getElementById('rkObs');
+    if (!el || !brain || typeof IntersectionObserver === 'undefined') return;
+    var st = 0;
+    function go() {
+      if (window.RiskCard) { window.RiskCard.mount(el); return; }
+      if (st) return; st = 1;
+      var meta = document.querySelector('meta[name="lux-build"]'), sc = document.createElement('script');
+      sc.src = '/risk-card.js?v=' + encodeURIComponent(meta ? meta.content : '');
+      sc.onload = function () { if (window.RiskCard) window.RiskCard.mount(el); };
+      sc.onerror = function () { st = 0; sc.remove(); };
+      document.head.appendChild(sc);
+    }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && brain.getAttribute('data-brain-view') === 'operations') { go(); io.disconnect(); } }); }, { rootMargin: '400px 0px' });
+    io.observe(el);
+  })();
   (function () {   // [월간 포트폴리오 · 섀도] 01 화면 카드 — 가까워지면(400px 전) /propicks-card.js 를 불러와 #ppObs 에 붙인다(읽기 전용)
     var el = document.getElementById('ppObs');
     if (!el || !brain || typeof IntersectionObserver === 'undefined') return;

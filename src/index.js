@@ -3069,7 +3069,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.920";
+const _BUILD_VER = "V33.921";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -22233,6 +22233,14 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
       }
     } catch (e) {}
   }
+  /* [V33.921] 주문 전 리스크 확인(알라딘식) — 이번 매수 뒤 한 종목 > 15% · 한 섹터 > 35% 면 막는다(위험 통제 · 성적 관문 아님). risk_view 는 아이솔레이트 10분 캐시. */
+  if ((market === "us" || market === "kr") && strategy !== "hedge" && !(signal && signal.isInvLane)) {
+    try {
+      if (!globalThis.__rvC || Date.now() - globalThis.__rvC.at > 600000) globalThis.__rvC = { at: Date.now(), v: await getState(DB, "risk_view", null) };
+      const _rw = aladdinPreTradeCheck(globalThis.__rvC.v, market, symbol, qty * price, cfg, false);
+      if (_rw) { await logEvery(DB, "INFO", "riskpre:" + market, symbol, "BUY 거부 " + _rw + " [V33.921]", 3600000); return cash; }
+    } catch (e) {}
+  }
   const gross = price * qty;
   const fee = gross * costRate;              // [V33.92] 수수료 + 슬리피지
   const total = gross + fee;
@@ -23989,6 +23997,75 @@ function ppValue(sh, px) {
 }
 /* 하루 한 번(시장 마감 뒤 현지 16시 이후 · 거래일만) — 대기 중인 새 바구니면 오늘 종가로 맞추고, 섀도 평가액을 곡선에 한 점 남긴다.
    시장마다 D1 쓰기 ≤ 1번/일 · 읽기 2번(바구니·지수·실전 총자산 묶음 1 + 시세 묶음 1). 새 크론 없음 — eqhDaily 와 같은 10분 틱. */
+/* ══ [V33.921] ★리스크 엔진(알라딘식)★ — 사용자 12/5 "블랙록 알라딘이 어떻게 돌아가는지 파악하고 우리 AI 에 비슷한 기능으로 통합".
+   알라딘 리스크(공개 자료: blackrock.com/aladdin · 시나리오 방법론): ① 전 포트폴리오를 한 틀(같은 데이터)로 본다 ② 요인 노출·집중 ③ 과거 요인 수익으로 '만약' 충격 시나리오
+   ④ 포트폴리오 구성·주문 전에 같은 위험 수치로 확인. 우리 판(값싼 판): AI 원장 보유를 시장별로 묶어 —
+   비중·종목/섹터 집중(HHI) · 지수 대비 베타 · 연 변동성 · 1일 VaR/CVaR 95%(최근 250거래일 '지금 비중' 재현) · 과거 최악 1일/5일 재현 · 지수 −5/−10% 충격(베타).
+   계산: 30분에 한 번(크론) · 보유 종목 일봉 사본(dtail) + 지수 일봉 캐시 · 결과 state "risk_view" 1행. 주문 전 확인(riskPreTradeCheck)은 이 행 + 메모리 보유로만(추가 D1 0). */
+const RISK = { look: 250, maxName: 0.15, maxSector: 0.35, idx: { us: "^GSPC", kr: "^KS11" } };
+function _riskStats(port, idx) {
+  const n = port.length; if (n < 30) return null;
+  const mean = port.reduce(function (a, b) { return a + b; }, 0) / n, sd = Math.sqrt(port.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / (n - 1));
+  const srt = port.slice().sort(function (a, b) { return a - b; }), k = Math.max(1, Math.floor(n * 0.05)), var95 = -srt[k - 1], cvar95 = -srt.slice(0, k).reduce(function (a, b) { return a + b; }, 0) / k;
+  let beta = null;
+  if (idx && idx.length === n) { const mi = idx.reduce(function (a, b) { return a + b; }, 0) / n; let cv = 0, vi = 0; for (let i = 0; i < n; i++) { cv += (port[i] - mean) * (idx[i] - mi); vi += (idx[i] - mi) * (idx[i] - mi); } beta = vi > 0 ? cv / vi : null; }
+  let w5 = 0; for (let i = 4; i < n; i++) { let c = 1; for (let j = i - 4; j <= i; j++) c *= 1 + port[j]; w5 = Math.min(w5, c - 1); }
+  return { n: n, volAnn: +(sd * Math.sqrt(252) * 100).toFixed(2), var95: +(var95 * 100).toFixed(2), cvar95: +(cvar95 * 100).toFixed(2), beta: beta == null ? null : +beta.toFixed(2), worst1d: +(srt[0] * 100).toFixed(2), worst5d: +(w5 * 100).toFixed(2) };
+}
+async function riskEngineRun(env) {
+  const DB = env.DB, now = Date.now();
+  const cfg = migrateCfgToMarkets(Object.assign({}, DEFAULT_CFG, await getState(DB, "cfg", {})));
+  const cash = (await getState(DB, "cash", {})) || {}, out = { ts: now, ver: 1, mk: {} };
+  for (const mk of ["us", "kr"]) {
+    const rows = ((await DB.prepare("SELECT symbol, strategy, qty, avg_price FROM positions WHERE market = ?").bind(mk).all()) || {}).results || [];
+    const agg = {}; for (const r of rows) { if (!(r.qty > 0)) continue; const a = agg[r.symbol] || (agg[r.symbol] = { qty: 0, avg: r.avg_price, hedge: false }); a.qty += r.qty; if (r.strategy === "hedge") a.hedge = true; }
+    const syms = Object.keys(agg);
+    const st = syms.length ? await getStates(DB, syms.map(function (x) { return "quote:" + x; }).concat(syms.map(function (x) { return "dtail:" + x; }))) : {};
+    let inv = 0; const pos = [];
+    for (const sym of syms) { const q = st["quote:" + sym], px = (q && (q.regPrice > 0 ? q.regPrice : q.price)) || agg[sym].avg, mv = px * agg[sym].qty; inv += mv; pos.push({ s: sym, mv: mv, hedge: agg[sym].hedge, sec: agg[sym].hedge ? "HEDGE" : (getSectorGroup(sym, cfg) || "OTHER"), d: st["dtail:" + sym] }); }
+    const c0 = _num(cash[mk], 0), eq = c0 + inv;
+    if (!(eq > 0)) { out.mk[mk] = { eq: 0 }; continue; }
+    pos.sort(function (a, b) { return b.mv - a.mv; });
+    const secW = {}; let hhi = 0;
+    for (const p of pos) { p.w = p.mv / eq; secW[p.sec] = (secW[p.sec] || 0) + p.w; hhi += p.w * p.w; }
+    // 지금 비중으로 최근 250거래일 재현(일봉 '일수' 로 맞춤 · 없는 날은 0)
+    let ix = null; try { ix = await getDailyCached(DB, RISK.idx[mk], 360); } catch (e) {}
+    const days = ix && Array.isArray(ix.days) ? ix.days.slice(-RISK.look - 1) : null;
+    let port = null, idxR = null;
+    if (days && days.length > 40) {
+      const ixMap = {}; ix.days.forEach(function (d, i) { ixMap[d] = ix.closes[i]; });
+      idxR = []; port = [];
+      for (let i = 1; i < days.length; i++) { const a = ixMap[days[i - 1]], b = ixMap[days[i]]; idxR.push(a > 0 && b > 0 ? b / a - 1 : 0); port.push(0); }
+      for (const p of pos) {
+        const d = p.d; if (!d || !Array.isArray(d.days) || !Array.isArray(d.closes)) continue;
+        const m = {}; d.days.forEach(function (x, i) { m[x] = d.closes[i]; });
+        for (let i = 1; i < days.length; i++) { const a = m[days[i - 1]], b = m[days[i]]; if (a > 0 && b > 0) port[i - 1] += p.w * (b / a - 1); }
+      }
+    }
+    const S = port ? _riskStats(port, idxR) : null;
+    const scen = S && S.beta != null ? [{ nm: "지수 −5%", pct: +(S.beta * -5 * (inv / eq)).toFixed(2) }, { nm: "지수 −10%", pct: +(S.beta * -10 * (inv / eq)).toFixed(2) }] : [];
+    if (S) { scen.push({ nm: "과거 최악 1일 재현", pct: S.worst1d }); scen.push({ nm: "과거 최악 5일 재현", pct: S.worst5d }); }
+    const flags = [];
+    if (pos[0] && pos[0].w > RISK.maxName && !pos[0].hedge) flags.push("종목 집중 " + pos[0].s + " " + (pos[0].w * 100).toFixed(1) + "% > " + RISK.maxName * 100 + "%");
+    for (const k in secW) if (k !== "HEDGE" && secW[k] > RISK.maxSector) flags.push("섹터 집중 " + k + " " + (secW[k] * 100).toFixed(1) + "% > " + RISK.maxSector * 100 + "%");
+    out.mk[mk] = { eq: Math.round(eq), invested: +(inv / eq * 100).toFixed(1), n: pos.length, hhi: +hhi.toFixed(3),
+      top: pos.slice(0, 40).map(function (p) { return { s: p.s, w: +(p.w * 100).toFixed(2), sec: p.sec }; }),
+      sectors: Object.keys(secW).map(function (k) { return { k: k, w: +(secW[k] * 100).toFixed(1) }; }).sort(function (a, b) { return b.w - a.w; }),
+      stats: S, scen: scen, flags: flags, limits: { maxName: RISK.maxName * 100, maxSector: RISK.maxSector * 100 } };
+  }
+  try { await setState(DB, "risk_view", out); } catch (e) {}
+  return out;
+}
+/* 주문 전 확인 — 이번 매수 뒤 한 종목 > 15% · 한 섹터 > 35%(그 시장 총자산 대비)면 막는다. 헤지·인버스는 제외. 위험 통제(성적 관문 아님). */
+function aladdinPreTradeCheck(rv, market, symbol, addValue, cfg, isHedge) {
+  if (isHedge || !rv || !rv.mk || !rv.mk[market] || !(rv.mk[market].eq > 0)) return null;
+  const M = rv.mk[market], eq = M.eq, sec = getSectorGroup(symbol, cfg) || "OTHER";
+  const cur = (M.top || []).filter(function (t) { return t.s === symbol; })[0], wName = ((cur ? cur.w / 100 * eq : 0) + addValue) / eq;
+  const cs = (M.sectors || []).filter(function (t) { return t.k === sec; })[0], wSec = ((cs ? cs.w / 100 * eq : 0) + addValue) / eq;
+  if (wName > RISK.maxName) return "ALADDIN 종목 집중 " + (wName * 100).toFixed(1) + "% > " + RISK.maxName * 100 + "%";
+  if (wSec > RISK.maxSector) return "ALADDIN 섹터 집중 " + sec + " " + (wSec * 100).toFixed(1) + "% > " + RISK.maxSector * 100 + "%";
+  return null;
+}
 async function propicksDaily(env) {
   const g = globalThis.__ppDone || (globalThis.__ppDone = {});
   for (const mk of ["us", "kr"]) {
@@ -31621,7 +31698,7 @@ async function stockProfileExt(DB, sym) {
    시세 수백 행을 쓰는 사이에 읽기가 줄을 섰다. 메모리에서 바로 주는 /api/state 만 39ms 였다.
    → 모든 사용자에게 똑같은 GET 읽기 응답을 짧게(10초~10분) 메모리에 둔다. 한도·읽기문 ★뒤★ 에서만 꺼낸다(보안 경로 그대로).
      force/run/refresh 가 붙은 요청 · 200 이 아닌 응답 · JSON 이 아닌 응답은 담지 않는다. 항목 300개 상한. */
-const MICRO_CACHE_TTL = {
+const MICRO_CACHE_TTL = { "/api/risk": 120000,
   "/api/news": 60000, "/api/fx": 30000, "/api/econ": 60000, "/api/econ-impact": 60000, "/api/earnings": 120000,
   "/api/insider": 120000, "/api/crisis": 30000, "/api/kr-halt": 15000, "/api/data-health": 15000, "/api/omniq-struct": 300000, "/api/shard_meta": 300000,
   "/api/commodities": 20000, "/api/bonds": 30000, "/api/ta-screener": 60000,
@@ -37509,6 +37586,12 @@ async function handleRequest(request, env, ctx, _inner) {
     }
 
     /* [V33.910] 공개 피드(CDN 사본) 상태 — 피드마다 마지막으로 쓴 지 몇 분 · 주기 · 마지막 실패 이유. 주간 점검이 이걸로 '멈춘 피드' 를 바로 본다(D1 1행 읽기). */
+    /* [V33.921] 리스크 엔진(알라딘식) 결과 — 30분마다 크론이 만든 1행(D1 읽기 1) */
+    if (path === "/api/risk") {
+      let rv = null; try { rv = await getState(env.DB, "risk_view", null); } catch (e) {}
+      if (!rv && url.searchParams.get("run") === "1" && Date.now() - (globalThis.__rvRun || 0) > 600000) { globalThis.__rvRun = Date.now(); try { rv = await riskEngineRun(env); } catch (e) {} }
+      return Response.json(rv || { empty: true }, { headers: cors });
+    }
     if (path === "/api/pub-feeds") {
       let ts = {}; try { ts = (await getState(env.DB, "pub_feed_ts", {})) || {}; } catch (e) {}
       const now = Date.now(), out = {};
@@ -59190,7 +59273,8 @@ export default {
     const __cronStart = Date.now();
     try { ctx.waitUntil(liveQuoteKick(env, ctx, __cronStart).catch(function () {})); } catch (e) {}
     try { if (new Date().getUTCMinutes() % 10 === 4) ctx.waitUntil(eqhDaily(env).catch(function () {})); } catch (e) {}   // [V33.854] AI 계좌 총자산 하루 기록(마감 뒤 한 번)   // [V33.848] 한국 5초 · 미국 10초 화면용 시세(DB 쓰기 없음)
-    try { if (new Date().getUTCMinutes() % 10 === 6) ctx.waitUntil(propicksDaily(env).catch(function () {})); } catch (e) {}   // [월간 포트폴리오 · 섀도] 마감 뒤 하루 한 번 평가(실전 장부 무관 · D1 쓰기 시장당 ≤1/일)
+    try { if (new Date().getUTCMinutes() % 10 === 6) ctx.waitUntil(propicksDaily(env).catch(function () {})); } catch (e) {}
+    try { if (new Date().getUTCMinutes() % 30 === 17) ctx.waitUntil(riskEngineRun(env).catch(function () {})); } catch (e) {}   // [V33.921] 리스크 엔진(알라딘식) 30분마다 1행   // [월간 포트폴리오 · 섀도] 마감 뒤 하루 한 번 평가(실전 장부 무관 · D1 쓰기 시장당 ≤1/일)
     __sleepAccumMs = 0;  // [실시간] invocation 시작마다 sleep 누적 초기화
     cycMemoReset();      // [V33.170] 사이클 상수 캐시 초기화 — warm isolate 의 옛 값을 물려받지 않는다
     let __usageCalib = USAGE_LIMITS_DEFAULT.cpuCalibration;
