@@ -40,6 +40,9 @@
     var h = '<div class="rk-panel"><div class="rk-h"><b>리스크 엔진</b><span class="rk-note">알라딘식 · 전 포트폴리오 위험</span>' +
       '<span class="rk-tabs">' + ['us', 'kr'].map(function (m) { return '<button type="button" data-rkm="' + m + '" aria-pressed="' + (m === mk) + '">' + (m === 'us' ? '🇺🇸 미국' : '🇰🇷 한국') + '</button>'; }).join('') + '</span>' +
       '<small>' + (age == null ? '' : age + '분 전 계산') + '</small></div><div class="rk-body">';
+    /* [V33.923] 전체(미국+한국 · 원화) 한 줄 */
+    var T = D && D.total;
+    if (T) h += '<div class="rk-flag ok" style="border-left-color:var(--r-acc)">전체 자산 ₩' + Math.round(T.eqKrw / 1e6).toLocaleString() + '백만(미국 ' + num(T.usShare) + '% · 환율 ' + Math.round(T.usdkrw).toLocaleString() + ') · 투자 ' + num(T.invested) + '% · 전체 1일 VaR 95% −' + num(T.var95, 2) + '%(₩' + Math.round(T.var95Krw / 1e4).toLocaleString() + '만 · 두 시장 상관 0 근사)</div>';
     if (!M || !(M.eq > 0)) { el.innerHTML = h + '<div class="rk-note">' + (D ? '이 시장 보유·자산 자료가 아직 없습니다.' : '불러오는 중…') + '</div></div></div>'; return; }
     h += '<dl class="rk-kpi">' +
       '<div><dt>투자 비중</dt><dd>' + num(M.invested) + '%<small>나머지 현금 · ' + M.n + '종목</small></dd></div>' +
@@ -48,6 +51,10 @@
       '<div><dt>1일 VaR 95%</dt><dd class="dn">−' + num(S && S.var95, 2) + '%<small>나쁜 날 평균(CVaR) −' + num(S && S.cvar95, 2) + '%</small></dd></div></dl>';
     h += '<div class="rk-two"><div><h4>종목 집중 (한도 ' + M.limits.maxName + '%)</h4>' + bars(M.top, M.limits.maxName, function (x) { return nm(x.s); }) + '</div>' +
       '<div><h4>섹터 집중 (한도 ' + M.limits.maxSector + '%)</h4>' + bars(M.sectors, M.limits.maxSector, function (x) { return SEC[x.k] || x.k; }) + '</div></div>';
+    /* [V33.923] 위험 기여 · 분산 · 사건 */
+    if (M.contrib && M.contrib.length) h += '<div class="rk-two"><div><h4>위험 기여 — 어느 종목이 변동을 만드나(합 100%)</h4>' + M.contrib.slice(0, 6).map(function (c) { var w = Math.abs(c.c); return '<div class="rk-row"><span>' + esc(nm(c.s)) + '</span><i><b class="' + (c.c < 0 ? '' : (w > 40 ? 'over' : '')) + '" style="width:' + Math.min(100, w).toFixed(1) + '%;' + (c.c < 0 ? 'background:var(--r-good)' : '') + '"></b></i><em>' + (c.c > 0 ? '' : '') + num(c.c) + '%</em></div>'; }).join('') + '<div class="rk-note">음수 = 위험을 줄이는 쪽(헤지)</div></div>' +
+      '<div><h4>분산</h4><div class="rk-note" style="font-size:12.5px;line-height:1.9">보유 종목 평균 상관 <b>' + num(M.avgCorr, 2) + '</b><br>실질 분산 개수 <b>' + num(M.effN) + '</b>개(비중 기준) → 상관 반영 <b>' + num(M.effNCorr) + '</b>개<br><span>1에 가까울수록 한 방향 베팅 · 클수록 고르게 나뉨</span></div></div></div>';
+    if (M.events && M.events.length) h += '<div class="rk-flag">📅 7일 안 사건(보유 연결): ' + M.events.map(function (e) { return esc(nm(e.s)) + ' ' + esc(e.kind) + ' ' + new Date(e.ts).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) + '(비중 ' + num(e.w, 2) + '%)'; }).join(' · ') + '</div>';
     if (M.scen && M.scen.length) h += '<div><h4>충격 시나리오 — 총자산 영향</h4><div class="rk-scen">' + M.scen.map(function (s) { return '<div>' + esc(s.nm) + '<b style="color:var(' + (s.pct >= 0 ? '--r-good' : '--r-bad') + ')">' + (s.pct > 0 ? '+' : '') + num(s.pct, 2) + '%</b></div>'; }).join('') + '</div></div>';
     h += M.flags && M.flags.length ? '<div class="rk-flag">⚠ 한도 넘음: ' + M.flags.map(esc).join(' · ') + ' — 이 방향 신규 매수는 AI 가 주문 전에 거부합니다.</div>'
       : '<div class="rk-flag ok">한도 안 — AI 신규 매수는 매번 이 수치로 주문 전에 확인합니다(한 종목 ' + M.limits.maxName + '% · 한 섹터 ' + M.limits.maxSector + '% 넘으면 거부).</div>';

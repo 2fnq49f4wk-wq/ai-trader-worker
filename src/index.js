@@ -3069,7 +3069,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.922";
+const _BUILD_VER = "V33.923";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24037,12 +24037,32 @@ async function riskEngineRun(env) {
       idxR = []; port = [];
       for (let i = 1; i < days.length; i++) { const a = ixMap[days[i - 1]], b = ixMap[days[i]]; idxR.push(a > 0 && b > 0 ? b / a - 1 : 0); port.push(0); }
       for (const p of pos) {
-        const d = p.d; if (!d || !Array.isArray(d.days) || !Array.isArray(d.closes)) continue;
+        const d = p.d; p.r = null; if (!d || !Array.isArray(d.days) || !Array.isArray(d.closes)) continue;
         const m = {}; d.days.forEach(function (x, i) { m[x] = d.closes[i]; });
-        for (let i = 1; i < days.length; i++) { const a = m[days[i - 1]], b = m[days[i]]; if (a > 0 && b > 0) port[i - 1] += p.w * (b / a - 1); }
+        p.r = []; p.obs = 0;
+        for (let i = 1; i < days.length; i++) { const a = m[days[i - 1]], b = m[days[i]], r = a > 0 && b > 0 ? b / a - 1 : 0; if (a > 0 && b > 0) p.obs++; p.r.push(r); port[i - 1] += p.w * r; }
       }
     }
     const S = port ? _riskStats(port, idxR) : null;
+    /* [V33.923] ★위험 기여(어느 종목이 위험을 만드나)★ — 기여_i = w_i·cov(r_i, r_p)/var(r_p)(합 = 100%) · ★평균 상관·실질 분산 개수★(무게 기준 1/Σw² · 상관 반영 N/(1+(N−1)ρ̄)) */
+    let contrib = [], avgCorr = null, effN = null, effNCorr = null;
+    if (port && port.length > 30) {
+      const n = port.length, mp = port.reduce(function (a, b) { return a + b; }, 0) / n, vp = port.reduce(function (a, b) { return a + (b - mp) * (b - mp); }, 0) / (n - 1);
+      const mean = function (x) { return x.reduce(function (a, b) { return a + b; }, 0) / x.length; };
+      const cov = function (x, y) { const mx = mean(x), my = mean(y); let c = 0; for (let i = 0; i < x.length; i++) c += (x[i] - mx) * (y[i] - my); return c / (x.length - 1); };
+      const ok = pos.filter(function (p) { return p.r && p.obs > 60; });
+      if (vp > 0) contrib = ok.map(function (p) { return { s: p.s, c: +(p.w * cov(p.r, port) / vp * 100).toFixed(1) }; }).sort(function (a, b) { return Math.abs(b.c) - Math.abs(a.c); }).slice(0, 8);
+      const L = ok.filter(function (p) { return !p.hedge; }); let cs = 0, cn = 0;
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const v = Math.sqrt(cov(L[i].r, L[i].r) * cov(L[j].r, L[j].r)); if (v > 0) { cs += cov(L[i].r, L[j].r) / v; cn++; } }
+      avgCorr = cn ? +(cs / cn).toFixed(2) : null;
+      const sw = L.reduce(function (a, p) { return a + p.w; }, 0), sw2 = L.reduce(function (a, p) { return a + p.w * p.w; }, 0);
+      effN = sw2 > 0 ? +(sw * sw / sw2).toFixed(1) : null;
+      effNCorr = effN != null && avgCorr != null ? +(effN / (1 + (effN - 1) * Math.max(0, avgCorr))).toFixed(1) : null;
+    }
+    /* [V33.923] ★사건 ↔ 보유 연결★(알라딘 '이벤트-보유 노출') — 7일 안 실적 발표가 있는 보유 종목과 그 비중 */
+    let events = [];
+    try { const ec = await getState(DB, "earnings_calendar_v2", null), lim = now + 7 * 86400000, held = {}; pos.forEach(function (p) { held[p.s] = p; });
+      ((ec && ec.items) || []).forEach(function (it) { const p = held[it.symbol]; if (p && it.ts >= now - 86400000 && it.ts <= lim) events.push({ s: it.symbol, ts: it.ts, w: +(p.w * 100).toFixed(2), kind: "실적 발표" }); }); } catch (e) {}
     const scen = S && S.beta != null ? [{ nm: "지수 −5%", pct: +(S.beta * -5 * (inv / eq)).toFixed(2) }, { nm: "지수 −10%", pct: +(S.beta * -10 * (inv / eq)).toFixed(2) }] : [];
     if (S) { scen.push({ nm: "과거 최악 1일 재현", pct: S.worst1d }); scen.push({ nm: "과거 최악 5일 재현", pct: S.worst5d }); }
     const flags = [];
@@ -24051,8 +24071,19 @@ async function riskEngineRun(env) {
     out.mk[mk] = { eq: Math.round(eq), invested: +(inv / eq * 100).toFixed(1), n: pos.length, hhi: +hhi.toFixed(3),
       top: pos.slice(0, 40).map(function (p) { return { s: p.s, w: +(p.w * 100).toFixed(2), sec: p.sec }; }),
       sectors: Object.keys(secW).map(function (k) { return { k: k, w: +(secW[k] * 100).toFixed(1) }; }).sort(function (a, b) { return b.w - a.w; }),
-      stats: S, scen: scen, flags: flags, limits: { maxName: RISK.maxName * 100, maxSector: RISK.maxSector * 100 } };
+      stats: S, scen: scen, flags: flags, limits: { maxName: RISK.maxName * 100, maxSector: RISK.maxSector * 100 },
+      contrib: contrib, avgCorr: avgCorr, effN: effN, effNCorr: effNCorr, events: events };
   }
+  /* [V33.923] ★전체(미국+한국) 한 틀★ — 원화 환산(state fx USDKRW) · 전체 VaR 는 두 시장 상관 0 가정 근사(√(Σ(VaR·자산)²)) */
+  try {
+    const fx = await getState(DB, "fx", null), usdkrw = _num(fx && fx.rates && fx.rates.USDKRW && fx.rates.USDKRW.price, 0) || 1350;
+    const U = out.mk.us || {}, K = out.mk.kr || {}, eqU = _num(U.eq, 0) * usdkrw, eqK = _num(K.eq, 0), tot = eqU + eqK;
+    if (tot > 0) {
+      const vU = U.stats ? U.stats.var95 / 100 * eqU : 0, vK = K.stats ? K.stats.var95 / 100 * eqK : 0;
+      out.total = { eqKrw: Math.round(tot), usdkrw: usdkrw, usShare: +(eqU / tot * 100).toFixed(1), invested: +(((_num(U.invested, 0) / 100) * eqU + (_num(K.invested, 0) / 100) * eqK) / tot * 100).toFixed(1),
+        var95Krw: Math.round(Math.sqrt(vU * vU + vK * vK)), var95: +(Math.sqrt(vU * vU + vK * vK) / tot * 100).toFixed(2) };
+    }
+  } catch (e) {}
   try { await setState(DB, "risk_view", out); } catch (e) {}
   return out;
 }
@@ -24969,6 +25000,12 @@ async function dataHealthRun(env) {
     const nw = await getState(DB, "sector_news_sentiment", null), ag = nw && nw.ts ? now - nw.ts : Infinity;
     J.news = { ok: ag <= 75 * 60000, age: isFinite(ag) ? Math.round(ag) : null, limit: 75 * 60000 };
     if (!J.news.ok && due("news", 15 * 60000)) { heal.news = now; try { resetFetchBudget(80); const r = await updateSectorNewsSentiment(DB, cfg, true); J.news.healed = r && r.ts ? 1 : 0; acts.push("뉴스 다시 모음"); } catch (e) {} }
+  } catch (e) {}
+  /* [V33.923] 리스크 엔진(알라딘식) 행 — 30분마다 만드는데 70분 넘게 묵었으면 그 자리에서 다시(30분 간격) */
+  try {
+    const rv = await getState(DB, "risk_view", null), ag = rv && rv.ts ? now - rv.ts : Infinity;
+    J.risk = { ok: ag <= 70 * 60000, age: isFinite(ag) ? Math.round(ag) : null, limit: 70 * 60000 };
+    if (!J.risk.ok && due("risk", 30 * 60000)) { heal.risk = now; try { await riskEngineRun(env); J.risk.healed = 1; acts.push("리스크 엔진 다시 계산"); } catch (e) {} }
   } catch (e) {}
   const bad = Object.keys(J).filter(function (k) { return !J[k].ok; });
   const sig = bad.join(",");

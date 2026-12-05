@@ -27,5 +27,14 @@ ok(/aladdinPreTradeCheck\(globalThis\.__rvC\.v, market, symbol, qty \* price, cf
 ok(/% 30 === 17\) ctx\.waitUntil\(riskEngineRun\(env\)/.test(S), "크론 30분마다 계산(1행)");
 ok(/path === "\/api\/risk"/.test(S), "/api/risk");
 ok(/RiskCard/.test(readFileSync("public/risk-card.js", "utf8")), "화면 카드(risk-card.js)");
+// [V33.923] 위험 기여 · 분산 · 사건-보유 · 전체 원화 · 감시
+const R = S.slice(S.indexOf("async function riskEngineRun(env)"), S.indexOf("function aladdinPreTradeCheck("));
+ok(/p\.w \* cov\(p\.r, port\) \/ vp \* 100/.test(R), "위험 기여 = w·cov(r_i,r_p)/var(r_p)");
+ok(/effN \/ \(1 \+ \(effN - 1\) \* Math\.max\(0, avgCorr\)\)/.test(R), "상관 반영 실질 분산 개수");
+ok(/earnings_calendar_v2/.test(R) && /kind: "실적 발표"/.test(R), "사건↔보유: 7일 안 실적 발표");
+ok(/out\.total = \{ eqKrw/.test(R) && /USDKRW/.test(R), "전체(미국+한국) 원화 한 틀");
+ok(/J\.risk = \{ ok: ag <= 70 \* 60000/.test(S) && /await riskEngineRun\(env\); J\.risk\.healed = 1/.test(S), "데이터 감시: 리스크 행 70분 넘게 묵으면 다시 계산");
+const C = readFileSync("public/risk-card.js", "utf8");
+ok(/위험 기여/.test(C) && /실질 분산 개수/.test(C) && /7일 안 사건/.test(C) && /전체 자산/.test(C), "화면: 위험 기여·분산·사건·전체");
 if (bad) { console.log("\n리스크 엔진 계약 위반 " + bad + "건 — 배포 차단"); process.exit(1); }
 console.log("✓ 리스크 엔진(알라딘식) 계약 통과");
