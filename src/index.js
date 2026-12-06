@@ -3069,7 +3069,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.925";
+const _BUILD_VER = "V33.926";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -30141,7 +30141,7 @@ async function runTradingCycle(env) {
                   const _fl = _clamp(_num(_mg.floorMult, 0.4), 0.05, 1);
                   const _gm = _clamp(_fl + (1 - _fl) * _sh, _fl, 1);
                   if (_gm < 0.999) {
-                    riskPct = _clamp(riskPct * _gm, _num(_mg.riskMin, 0.15), 100);
+                    { const _rp0 = riskPct; riskPct = _clamp(riskPct * _gm, _num(_mg.riskMin, 0.15), 100); _szNote(signal, "시장증거", riskPct / Math.max(1e-9, _rp0)); }   // [V33.926] 사유에 적는다
                     signal.govNote = "시장증거 " + market.toUpperCase() + " SQN " + _et.toFixed(2) +
                                      "(n " + _num(_pmS.n, 0) + ")" + _dsrNote + " → 크기 ×" + _gm.toFixed(2);
                   }
@@ -30150,6 +30150,8 @@ async function runTradingCycle(env) {
             } catch (e) {}
 
             if (!(stopDist > 0)) stopDist = price * 0.05;
+            /* [V33.926] 매매법 AI 는 실제 손절이 그 매매법의 sr.stop(예 8%)인데 수량은 규칙 손절·5% 하한으로 정해 1회 위험이 의도의 ~1.6배였다 — 수량도 실제 손절폭으로 */
+            if (signal && signal.isStratRoute && signal.sr && _num(signal.sr.stop, 0) > 0) stopDist = Math.max(stopDist, price * _num(signal.sr.stop, 0) / 100);
 
             // [V33.44] ★오버나이트 갭 리스크 사이징 — 실거래에서 확인된 최대 손실원★
             //   STOP 청산 75건 합계 -278.2%인데 중앙값은 -2.13%다. 즉 평소엔 설계대로 -2% 근처에서
@@ -30207,6 +30209,7 @@ async function runTradingCycle(env) {
             let combW = sigConf * grpW * sigTypeW * _gapAdj;
             const wFloor = mcfg.weightFloor != null ? mcfg.weightFloor : 0.3;
             if (combW < wFloor) combW = wFloor;
+            _szNote(signal, "확신·섹터·갭", combW);   // [V33.926] 사유에 적는다(종전 szWhy 에 안 보이던 배수)
             // [V33.121] ★거래당 리스크의 무조건 상한 — 마지막 방어선.★
             //   3% 클램프(kellyRiskMax)는 지금 ★거래별 켈리 블록 안에서만★ 걸린다.
             //   perTradeKelly 를 끄거나 켈리 산출이 실패하면(_kk == null) 그 클램프를 통과하지
@@ -30239,6 +30242,15 @@ async function runTradingCycle(env) {
               const _sgm = _clamp(signal.sizeMult, 0.2, 2.0);
               qty = Math.max(0, Math.floor(qty * _sgm));
               signal.sizeMultApplied = +_sgm.toFixed(3);
+              _szNote(signal, "신호배수", _sgm);
+            }
+            /* [V33.926] ★크기 바닥을 사슬 끝에 건다★ — 종전 '바닥0.25' 는 sizeScale 에만 걸려, 그 뒤 시장증거(×0.4)·확신·섹터·갭(바닥 0.3)·신호배수가
+               또 곱해져 최악 ×0.03 까지 내려갔다(EBAY 사유 ×0.25 · 실제 ~×0.1). 관문 열림이면 '기본 위험 수량'의 25% 아래로 내려가지 않는다.
+               뒤의 상한(종목 비중·예산·현금·ATR 갭·알라딘)은 그대로 — 줄이는 위험 통제는 이 바닥보다 우선한다. */
+            if ((globalThis.__LUX_GATES_OPEN === true) && qty >= 0) {
+              const _qBase = Math.floor(equity * (_baseRisk / 100) / Math.max(stopDist, price * SIZE_STOP_FLOOR_PCT / 100));
+              const _qFl = Math.ceil(_qBase * 0.25);
+              if (_qFl > 0 && qty < _qFl) { _szNote(signal, "총바닥0.25", _qFl / Math.max(1, qty)); qty = _qFl; }
             }
             // === [LUX-AI] 이벤트/감성 → 피처 → 반사실후보 로깅 → 게이트/사이징 ===
             //   결정 사다리: deep(mind⊕dnn) → mind스태킹 → 톰슨밴딧 → (없으면)규칙엔진 원수량.
