@@ -3069,7 +3069,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.929";
+const _BUILD_VER = "V33.930";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -44606,7 +44606,7 @@ async function buildRoster(DB) {
       const tg = "AI-Q:TREND", e = _pg.keys[mk + ":" + tg]; let st = (e && e.mode) || "open";
       const pl = (!e || e.mode === "open") ? _pgPooled(_pg.keys, mk, tg) : null;
       if (pl) st = pl.probation ? "probation" : "blocked";
-      return (mk === "us" ? "美" : "韓") + " " + ({ open: "열림", blocked: "막힘(신규 매수 중단)", probation: "시험(반 크기)" })[st] + (e && e.n ? "(" + e.n + "건 평균 " + e.mean + "%" + (e.pf != null ? " · PF " + e.pf : "") + ")" : "");
+      return (mk === "us" ? "美" : "韓") + " " + (((globalThis.__LUX_GATES_OPEN === true) ? { open: "열림", blocked: "막힘 판정(관문 열림 · 기록만)", probation: "시험 판정(관문 열림 · 전체 크기)" } : { open: "열림", blocked: "막힘(신규 매수 중단)", probation: "시험(반 크기)" })[st]) + (e && e.n ? "(" + e.n + "건 평균 " + e.mean + "%" + (e.pf != null ? " · PF " + e.pf : "") + ")" : "");
     }).join(" / ");
     let _sh = null; try { _sh = shadowSummary(await getState(DB, "shadow_stats", null)); } catch (e) {}
     const _shTxt = ["us", "kr"].map(function (mk) { const o = _sh && _sh[mk + ":AI-Q:TREND"]; const a = o && o["7"], b = o && o["28"];
@@ -53806,6 +53806,14 @@ function invRegimeDefer(why, offSince, now) {
   if (why !== "regime" && why !== "delever") return false;
   return !(offSince > 0 && now - offSince >= INV_LANE.regimeDwellMs);
 }
+/* [V33.930] 진입 국면 머무름 — 자격 국면(BEAR·CRASH)을 처음 본 시각부터 INV_LANE.regimeDwellMs 지나야 true. 자격이 끊기면 지운다. */
+async function invEntryDwellOk(DB, market, canon, now) {
+  // 격리 메모리만(D1 0) — 격리가 바뀌면 처음부터 다시 30분(보수 쪽)
+  const M = globalThis.__invOnSince || (globalThis.__invOnSince = {}), q = (canon === "CRASH" || canon === "BEAR");
+  if (!q) { M[market] = 0; return false; }
+  if (!M[market]) M[market] = now;
+  return now - M[market] >= INV_LANE.regimeDwellMs;
+}
 // [V33.860] 진입해도 되는 시세인지(순수 함수). openTs = 오늘 정규장 시작(ms · 정규장 밖이면 null) · qTs = 시세 ts
 function invEntryQuoteOk(openTs, qTs, now) {
   if (!(openTs > 0) || now - openTs < INV_LANE.openDelayMin * 60000) return false;
@@ -53834,6 +53842,7 @@ async function runInverseLane(DB, market, mcfg, equity, cash, o) {
       await setState(DB, "lane_view", { ts: now, lanes: (pg && pg.lanes) || {} });
     }
   } catch (e) {}
+  if (!inRoute && globalThis.__invOnSince) globalThis.__invOnSince[market] = 0;   // [V33.930] 진입 머무름 초기화
   if (!inRoute && H[market] === false) return cash;   // 정상 국면 · 보유 없음(이 격리에서 확인됨) → D1 0
   if (!(o && o.canTrade)) return cash;
   const _px = async function (sym) {
@@ -53864,10 +53873,12 @@ async function runInverseLane(DB, market, mcfg, equity, cash, o) {
       const r = await executeSell(DB, market, p.symbol, p, p.qty, q.p, "[INV] " + why + " " + (pnl >= 0 ? "+" : "") + pnl.toFixed(1) + "%", mcfg, cash);
       if (r && r.cash) cash = r.cash;
       sold++;
+      if (why === "regime" || why === "delever") { const _G = globalThis.__invDay || (globalThis.__invDay = {}); if (_G[market]) _G[market].regExit = true; }   // [V33.930]
     } else invExp += q.p * p.qty;
   }
   // ── 진입 ──
-  if (!inRoute || (o && o.dailyLoss)) return cash;
+  if (!inRoute) return cash;
+  if (o && o.dailyLoss) return cash;
   // [V33.860] 오늘 정규장 시작 시각(특례일 창 포함 · marketWindows 한 곳) — 정규장 밖이거나 시작 5분 안이면 신규 진입 없음(청산은 위에서 이미 끝났다)
   let openTs = null;
   try {
@@ -53882,11 +53893,18 @@ async function runInverseLane(DB, market, mcfg, equity, cash, o) {
   if (dc && now - _num(dc.lastTry, 0) < 5 * 60000) return cash;   // 진입 판정은 5분에 한 번
   if (!dc || dc.day !== day) {
     let n0 = INV_LANE.maxPerDay;
-    try { const r = await DB.prepare("SELECT COUNT(*) AS n, MAX(ts) AS t FROM trades WHERE market = ? AND side = 'BUY' AND ts > ? AND reason LIKE '[INV]%'").bind(market, Date.parse(day + "T00:00:00Z")).first(); n0 = _num(r && r.n, 0); dc = { day: day, n: n0, last: _num(r && r.t, 0) }; }
+    try { const r = await DB.prepare("SELECT COUNT(*) AS n, MAX(ts) AS t FROM trades WHERE market = ? AND side = 'BUY' AND ts > ? AND reason LIKE '[INV]%'").bind(market, Date.parse(day + "T00:00:00Z")).first(); n0 = _num(r && r.n, 0); dc = { day: day, n: n0, last: _num(r && r.t, 0) };
+      /* [V33.930] 오늘 국면 청산(regime·delever)이 났으면 그날은 다시 사지 않는다 — 12/2·12/4 SH 같은 날 재매수 */
+      try { const r2 = await DB.prepare("SELECT COUNT(*) AS n FROM trades WHERE market = ? AND side = 'SELL' AND ts > ? AND (reason LIKE '[INV] regime%' OR reason LIKE '[INV] delever%')").bind(market, Date.parse(day + "T00:00:00Z")).first(); if (_num(r2 && r2.n, 0) > 0) dc.regExit = true; } catch (e2) {} }
     catch (e) { dc = { day: day, n: n0, last: now }; }
     G[market] = dc;
   }
   dc.lastTry = now;
+  if (dc.regExit) return cash;
+  /* [V33.930] ★진입에도 국면 머무름★ — 청산엔 30분 머무름(V33.860)이 있는데 진입엔 없어, 장 시작 5분 뒤 '하락'이 잠깐 잡히면 사고 37분~2시간 뒤 국면 청산
+     (원장: 미국 [INV] regime n10 평균 −0.52% 승률 0% t −5.05 · 한국 n5 −1.32%). 자격 국면(BEAR·CRASH)이 끊김 없이 30분 이어질 때만 산다.
+     처음 본 시각은 격리 메모리 + 상태 1행(바뀔 때만 쓴다). */
+  if (!(await invEntryDwellOk(DB, market, canon, now))) return cash;
   const openNow = held.length - sold;
   if (dc.n >= INV_LANE.maxPerDay || now - _num(dc.last, 0) < INV_LANE.gapMs || openNow >= INV_LANE.maxOpen) return cash;
   let aL = 1;
@@ -55142,7 +55160,7 @@ async function mlSelfReview(DB) {
                        expectancy: +st.mean.toFixed(3) });
     }
     if (autoDisable.length)
-      diagnosis.push("자동조치: " + autoDisable.join(",") + " 진입 차단 — 기대값이 0 이라는 가정을 " +
+      diagnosis.push("자동조치: " + autoDisable.join(",") + ((globalThis.__LUX_GATES_OPEN === true) ? " 진입 차단 대상(관문 열림 · 기록만 — 손실 머리는 반 크기) — 기대값이 0 이라는 가정을 " : " 진입 차단 — 기대값이 0 이라는 가정을 ") +
                      "단측 t검정으로 기각(α=" + _alpha.toFixed(4) + ", " + _cand.length + "종 동시검정 본페로니 보정). 회복 시 자동 해제");
     else if (_cand.length)
       diagnosis.push("자동차단 없음 — 손실전략이 있어도 표본이 운과 구별될 만큼 쌓이지 않았다(" +
@@ -58132,7 +58150,7 @@ function _luxWriteReport(ym, D) {
   const sr = D.selfreview;
   if (sr && Array.isArray(sr.diagnosis) && sr.diagnosis.length) {
     p5 += "자가진단: " + sr.diagnosis.slice(0, 3).join(" / ");
-    if (sr.autoDisable && sr.autoDisable.length) p5 += " → 저성과 전략(" + sr.autoDisable.join(", ") + ") 자동 차단 집행 중(성과 회복 시 자동 해제).";
+    if (sr.autoDisable && sr.autoDisable.length) p5 += " → 저성과 전략(" + sr.autoDisable.join(", ") + ") " + ((globalThis.__LUX_GATES_OPEN === true) ? "자동 차단 대상 — 지금은 관문 열림이라 기록만(매수는 계속 · 크기 조정은 성적 기준)." : "자동 차단 집행 중(성과 회복 시 자동 해제).");   // [V33.930] 실제와 같게
     else p5 += ".";
   } else p5 += "자가진단상 구조적 문제 없음.";
   S.push(p5);

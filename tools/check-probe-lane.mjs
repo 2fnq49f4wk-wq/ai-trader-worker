@@ -50,7 +50,7 @@ console.log("④ 배선");
 chk(/await shadowRecord\(DB, market, symbol, price, _pg\.key\)/.test(S) && /probeLaneCheck\(DB, market, symbol, price, signal, _pg, cfg\)/.test(S), "막힌 매수 → 그림자 원장 + 시험 차선", "★시험 차선/그림자 배선이 빠졌다★");
 chk(/signal && signal\.probe \? " · 시험차선"/.test(S) && /probe: \(signal && signal\.probe\) \? 1 : null/.test(S), "원장 꼬리 · 포지션 표지", "★시험 차선 표지가 빠졌다★");
 chk(/crashGate\.dailyLoss = true/.test(S) && /runInverseLane\(DB, market, mcfg, portfolioValue, cash, \{ canon: regime && regime\.canon, canTrade: canTrade, dailyLoss: !!crashGate\.dailyLoss \}\)/.test(S)
-  && /if \(!inRoute \|\| \(o && o\.dailyLoss\)\) return cash;/.test(S)
+  && /if \(!inRoute\) return cash;\n  if \(o && o\.dailyLoss\) return cash;/.test(S) && /if \(dc\.regExit\) return cash;/.test(S) && /if \(!\(await invEntryDwellOk\(DB, market, canon, now\)\)\) return cash;/.test(S)
   && /!invEntryQuoteOk\(openTs, q\.ts, now\)/.test(S) && /if \(invRegimeDefer\(why, /.test(S), "인버스 차선은 같은 사이클 · 일일 손실 한도면 신규 없음", "★인버스 차선 배선·한도가 빠졌다★");
 chk(/if \(p\.meta && p\.meta\.invLane\) continue;/.test(S), "꼬리 헤지가 인버스 차선 보유를 안 판다", "★꼬리 헤지가 인버스 차선을 건드린다★");
 if (fails) { console.error("\n✗ 시험·인버스 차선 검사 실패 " + fails); process.exit(1); }
