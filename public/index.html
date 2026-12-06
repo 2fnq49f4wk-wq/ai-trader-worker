@@ -22,7 +22,7 @@
 </script>
 <script>/* [UI1] 첫 방문 배너 판정 */
 (function(){try{var q=location.search,f=/[?&]intro=hero(&|$)/.test(q);if(!f&&(/[?&]intro=0(&|$)/.test(q)||localStorage.getItem("lux-hero-seen")||localStorage.getItem("lux-auth")||/bot|crawl|spider|slurp|lighthouse|pagespeed|preview|headless|facebookexternalhit|kakaotalk-scrap/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone))return;
-localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.930";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.930";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
+localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.931";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.931";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>/* [V33.740] ★첫 그림부터 축소 보기★(사용자 11/2 "로딩할 때 처음에 옛날 화면이 보인다") — 휴대폰은 늘 대시보드로 시작하므로, 첫 그림 전에 PC 폭 뷰포트로 바꿔 둔다
    (종전엔 스크립트가 다 돈 뒤 showPage 에서 바꿔 휴대폰 배치가 한 번 보였다). 폭은 지난번 잰 높이(localStorage lux-dz-vh)로 같은 식. */
@@ -345,20 +345,20 @@ window.luxGuard=function(id){if(id==='dashboard'||id==='detail')return true;try{
 window.__luxAct=Date.now();['pointerdown','keydown','touchstart','wheel'].forEach(function(e){addEventListener(e,function(){window.__luxAct=Date.now();},{passive:true,capture:true});});
 window.luxIdle=function(){return document.hidden||Date.now()-window.__luxAct>600000;};
 </script>
-<meta name="lux-build" content="V33.930">
-<script src="/i18n.js?v=33.930" defer></script><script src="/etc-live.js?v=33.930" defer></script>
-<script src="/outlook.js?v=33.930" defer></script>
-<script src="/advisor.js?v=33.930" defer></script>
-<script src="/luxmini.js?v=33.930" defer></script>
-<script src="/luxmini-view.js?v=33.930" defer></script>
-<script src="/ovn-live.js?v=33.930" defer></script>
-<script src="/mine.js?v=33.930" defer></script>
-<script src="/easy-dash.js?v=33.930" defer></script>
-<script src="/lux-motion.js?v=33.930" defer></script>
-<script src="/stock-analysis.js?v=33.930" defer></script>
-<script src="/stock-info.js?v=33.930" defer></script>
-<script src="/detail-v3.js?v=33.930" defer></script><script src="/orderbook.js?v=33.930" defer></script>
-<script src="/neural-observatory.js?v=33.930" defer></script>
+<meta name="lux-build" content="V33.931">
+<script src="/i18n.js?v=33.931" defer></script><script src="/etc-live.js?v=33.931" defer></script>
+<script src="/outlook.js?v=33.931" defer></script>
+<script src="/advisor.js?v=33.931" defer></script>
+<script src="/luxmini.js?v=33.931" defer></script>
+<script src="/luxmini-view.js?v=33.931" defer></script>
+<script src="/ovn-live.js?v=33.931" defer></script>
+<script src="/mine.js?v=33.931" defer></script>
+<script src="/easy-dash.js?v=33.931" defer></script>
+<script src="/lux-motion.js?v=33.931" defer></script>
+<script src="/stock-analysis.js?v=33.931" defer></script>
+<script src="/stock-info.js?v=33.931" defer></script>
+<script src="/detail-v3.js?v=33.931" defer></script><script src="/orderbook.js?v=33.931" defer></script>
+<script src="/neural-observatory.js?v=33.931" defer></script>
 
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="application-name" content="LUX">
@@ -9324,19 +9324,19 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
   #page-detail .detail-main .detail-chart{height:46vh !important;min-height:300px !important}
 }
 </style>
-<link rel="stylesheet" href="/brain-console.css?v=33.930">
-<link rel="stylesheet" href="/workspace-layout.css?v=33.930">
-<link rel="stylesheet" href="/detail-v3.css?v=33.930">
-<link rel="stylesheet" href="/detail-v3b.css?v=33.930">
-<link rel="stylesheet" href="/detail-v3c.css?v=33.930"><link rel="stylesheet" href="/detail-v3d.css?v=33.930">
-<link rel="stylesheet" href="/neural-observatory.css?v=33.930">
-<link rel="stylesheet" href="/model-evidence.css?v=33.930">
+<link rel="stylesheet" href="/brain-console.css?v=33.931">
+<link rel="stylesheet" href="/workspace-layout.css?v=33.931">
+<link rel="stylesheet" href="/detail-v3.css?v=33.931">
+<link rel="stylesheet" href="/detail-v3b.css?v=33.931">
+<link rel="stylesheet" href="/detail-v3c.css?v=33.931"><link rel="stylesheet" href="/detail-v3d.css?v=33.931">
+<link rel="stylesheet" href="/neural-observatory.css?v=33.931">
+<link rel="stylesheet" href="/model-evidence.css?v=33.931">
 <!-- [V33.526] 리퀴드 메탈 테마(다크 기본 테마 전용 · 라이트는 그대로) — 맨 뒤에 둔다 -->
-<link rel="stylesheet" href="/liquid-metal.css?v=33.930">
-<link rel="stylesheet" href="/lux-polish.css?v=33.930">
-<link rel="stylesheet" href="/lux-glass.css?v=33.930">
-<link rel="stylesheet" href="/lux-navy.css?v=33.930">
-<link rel="stylesheet" href="/lux-glass2.css?v=33.930"><link rel="stylesheet" href="/lux-detail.css?v=33.930"><link rel="stylesheet" href="/lux-admin.css?v=33.930"><link rel="stylesheet" href="/lux-liquid.css?v=33.930"><script src="/lux-liquid.js?v=33.930" defer></script><script src="/lux-admin.js?v=33.930" defer></script><script src="/lux-topbar.js?v=33.930"></script>
+<link rel="stylesheet" href="/liquid-metal.css?v=33.931">
+<link rel="stylesheet" href="/lux-polish.css?v=33.931">
+<link rel="stylesheet" href="/lux-glass.css?v=33.931">
+<link rel="stylesheet" href="/lux-navy.css?v=33.931">
+<link rel="stylesheet" href="/lux-glass2.css?v=33.931"><link rel="stylesheet" href="/lux-detail.css?v=33.931"><link rel="stylesheet" href="/lux-admin.css?v=33.931"><link rel="stylesheet" href="/lux-liquid.css?v=33.931"><script src="/lux-liquid.js?v=33.931" defer></script><script src="/lux-admin.js?v=33.931" defer></script><script src="/lux-topbar.js?v=33.931"></script>
 <script>
 /* [V33.621] 디자인 지킴이 — 브라우저는 앞의 시트를 다 받기(또는 실패하기) 전엔 이 스크립트를 돌리지 않는다. 여기서 시트마다 실제로 읽혔는지 보고,
    못 읽힌 것은 캐시를 우회해 한 번 더 받는다(최대 2번 · 각 4초). 다 오거나 시간이 다 되면 본문을 드러낸다. */
@@ -9599,6 +9599,9 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
      언젠가 갈라진다 — 이 저장소가 반복해 겪은 그 일이다. 이 파일의 기존 방식(window.LUXR,
      window.llmRefresh …)대로 한 곳에서 내보낸다. */
   window.extAgeTxt = extAgeTxt;
+  /* [V33.930] 한국 장후 값이 체결 시각 없이 정규장 종가 그대로면(NXT 체결 없음 · 서버가 종가를 복사) 시간외 줄을 안 그린다 — '장후 190,900 −5.02% 시각미상' 중복 */
+  function krDupPost(q, mk) { if (mk !== 'kr' || !q || !(q.post > 0) || (q.extTs > 0)) return false; var rp = (q.regPrice > 0) ? q.regPrice : q.price; return rp > 0 && Math.abs(q.post - rp) < 1e-9; }
+  window.krDupPost = krDupPost;
   /* [V33.502] 시간외 이름표 — 미국은 ★프리마켓 · 애프터마켓★, 한국은 장전·장후 시간외(넥스트레이드 포함).
      사용자: "에프터랑 프리마켓 둘 다 구분해서 적게". 한 곳에서 정해 카드·상세가 같은 말을 쓴다. */
   function extSessLabel(market, kind) {
@@ -11622,7 +11625,14 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     var parts = [];
     if (aggUS) parts.push('<span style="color:var(--dim);">US:</span> <span class="'+aggUS.cls+'">'+aggUS.pnlText+' ('+aggUS.pctText+')</span>');
     if (aggKR) parts.push('<span style="color:var(--dim);">KR:</span> <span class="'+aggKR.cls+'">'+aggKR.pnlText+' ('+aggKR.pctText+')</span>');
-    if (totalEl) totalEl.innerHTML = parts.length ? parts.join(' &nbsp;·&nbsp; ') : '';
+    /* [V33.930] 상단바는 좁아 'US: +$190.18 (+1.' 처럼 잘렸다 — 상단바엔 수익률만, 금액은 마우스를 올리면(title) */
+    if (totalEl) {
+      var _cp = [];
+      if (aggUS) _cp.push('<span style="color:var(--dim);">US</span> <span class="'+aggUS.cls+'">'+aggUS.pctText+'</span>');
+      if (aggKR) _cp.push('<span style="color:var(--dim);">KR</span> <span class="'+aggKR.cls+'">'+aggKR.pctText+'</span>');
+      totalEl.innerHTML = _cp.length ? _cp.join(' · ') : '';
+      totalEl.title = (aggUS ? 'US ' + aggUS.pnlText + ' (' + aggUS.pctText + ')' : '') + (aggUS && aggKR ? ' · ' : '') + (aggKR ? 'KR ' + aggKR.pnlText + ' (' + aggKR.pctText + ')' : '');
+    }
 
     // [V10] 포지션 페이지 전체 수익률 요약 바
     var ppsEl = $('posPnlSummary');
@@ -14134,7 +14144,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
       var _xk = null, _xp = null, _xc = null;
       if (q.mstate === 'PRE' && q.pre > 0) { _xk = 'pre'; _xp = q.pre; _xc = (typeof q.prePct === 'number') ? q.prePct : null; }
       else if (st.market === 'us' && q.mstate !== 'REGULAR' && q.ovn > 0 && typeof q.ovnTs === 'number' && Date.now() - q.ovnTs < 20 * 60000) { _xk = 'day'; _xp = q.ovn; _xc = (typeof q.ovnPct === 'number') ? q.ovnPct : null; }   // [V33.649] 데이마켓
-      else if ((q.mstate === 'POST' || q.mstate === 'POSTPOST' || q.mstate === 'CLOSED') && q.post > 0) { _xk = 'post'; _xp = q.post; _xc = (typeof q.postPct === 'number') ? q.postPct : null; }
+      else if ((q.mstate === 'POST' || q.mstate === 'POSTPOST' || q.mstate === 'CLOSED') && q.post > 0 && !krDupPost(q, st.market)) { _xk = 'post'; _xp = q.post; _xc = (typeof q.postPct === 'number') ? q.postPct : null; }
       if (_xk) {
         var _xa = _xk === 'day' ? extAgeTxt(q.ovnTs) : extAgeTxt(q.extTs);
         exEl.innerHTML = '<span class="wl-ext-tag ' + _xk + '">' + extSessLabel(st.market, _xk) + '</span> ' + fmtNum(_xp) +
@@ -14157,7 +14167,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
       var _apr = (q.mstate === 'PRE') ? extAgeTxt(q.extTs) : '';
       add(extSessLabel(st.market, 'pre'), num(q.pre) + '  ' + (_ppr >= 0 ? '+' : '') + _ppr.toFixed(2) + '%' + (_apr ? ' · ' + _apr : ''), pc(_ppr));
     }
-    if (q.post > 0) {
+    if (q.post > 0 && !krDupPost(q, st.market)) {
       var _ppo = (typeof q.postPct === 'number') ? q.postPct : (regPx > 0 ? (q.post - regPx) / regPx * 100 : 0);
       var _apo = (q.mstate === 'POST' || q.mstate === 'POSTPOST' || q.mstate === 'CLOSED') ? extAgeTxt(q.extTs) : '';
       add(extSessLabel(st.market, 'post'), num(q.post) + '  ' + (_ppo >= 0 ? '+' : '') + _ppo.toFixed(2) + '%' + (_apo ? ' · ' + _apo : ''), pc(_ppo));
@@ -14503,7 +14513,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     if (q.mstate === 'PRE' && q.pre > 0) { var _p=q.prePct||(q.prevClose>0?(q.pre-q.prevClose)/q.prevClose*100:0); extLine='<div class="wl-ext"><span class="wl-ext-tag pre">'+extSessLabel(market,'pre')+'</span> '+fmtPx(q.pre, market)+' <span class="'+((_p>=0)?'pos':'neg')+'">'+((_p>=0)?'+':'')+fmtNum(_p,2)+'%</span>'+_ageTag+'</div>'; }
     /* [V33.649] 미국 데이마켓 — 체결 20분 이내일 때만(정규장·프리마켓 중엔 안 보인다) */
     else if (market === 'us' && q.mstate !== 'REGULAR' && q.mstate !== 'PRE' && q.ovn > 0 && typeof q.ovnTs === 'number' && Date.now() - q.ovnTs < 20 * 60000) { var _p=(typeof q.ovnPct==='number')?q.ovnPct:0; extLine='<div class="wl-ext"><span class="wl-ext-tag day">'+extSessLabel(market,'day')+'</span> '+fmtPx(q.ovn, market)+' <span class="'+((_p>=0)?'pos':'neg')+'">'+((_p>=0)?'+':'')+fmtNum(_p,2)+'%</span></div>'; }
-    else if ((q.mstate==='POST'||q.mstate==='POSTPOST'||q.mstate==='CLOSED') && q.post > 0) { var _p=(typeof q.postPct==='number')?q.postPct:(mainPx>0?(q.post-mainPx)/mainPx*100:0); extLine='<div class="wl-ext"><span class="wl-ext-tag post">'+extSessLabel(market,'post')+'</span> '+fmtPx(q.post, market)+' <span class="'+((_p>=0)?'pos':'neg')+'">'+((_p>=0)?'+':'')+fmtNum(_p,2)+'%</span>'+_ageTag+'</div>'; }
+    else if ((q.mstate==='POST'||q.mstate==='POSTPOST'||q.mstate==='CLOSED') && q.post > 0 && !krDupPost(q, market)) { var _p=(typeof q.postPct==='number')?q.postPct:(mainPx>0?(q.post-mainPx)/mainPx*100:0); extLine='<div class="wl-ext"><span class="wl-ext-tag post">'+extSessLabel(market,'post')+'</span> '+fmtPx(q.post, market)+' <span class="'+((_p>=0)?'pos':'neg')+'">'+((_p>=0)?'+':'')+fmtNum(_p,2)+'%</span>'+_ageTag+'</div>'; }
     return '<div class="wl-card'+(held?' held':'')+'" data-symbol="'+escapeHtml(q.symbol)+'" data-market="'+market+'">'+
       // [V10.5] 종목명을 위, 티커를 아래로 — 이름 없으면 티커가 이름 자리 차지
       (name
@@ -22441,8 +22451,8 @@ setTimeout(function(){
   window.addEventListener('load', function(){ setTimeout(function(){ try{ boot(); }catch(e){} }, 0); });
 })();
 </script>
-<script src="/model-evidence.js?v=33.930"></script>
-<script src="/workspace-ui.js?v=33.930"></script>
+<script src="/model-evidence.js?v=33.931"></script>
+<script src="/workspace-ui.js?v=33.931"></script>
 <script>
 /* [V33.722] 설정창 경고·오류 로그 — 누를 때만 /api/logs?warn=1 */
 window.__luxWarnLogs = function () {

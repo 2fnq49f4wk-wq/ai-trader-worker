@@ -3069,7 +3069,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.930";
+const _BUILD_VER = "V33.931";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -8546,7 +8546,7 @@ async function fetchOrderBook(symbol, toMs) {   // [V33.862] toMs — 매수 직
     const ask = lv(j.sellInfo || j.sellInfos).sort(function (a, b) { return a[0] - b[0]; }).slice(0, 10);
     const bid = lv(j.buyInfos || j.buyInfo).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 10);
     const sum = function (a) { return a.reduce(function (t, x) { return t + x[1]; }, 0); };
-    return { s: symbol, mkt: "kr", ts: now, src: "naver", ask: ask, bid: bid, totAsk: _obNum(j.totalSell) || sum(ask), totBid: _obNum(j.totalBuy) || sum(bid), prevClose: _obNum(j.lastClosePrice), last: _obNum(pd0.closePrice), lastPct: pd0.fluctuationsRatio != null ? _obNum(pd0.fluctuationsRatio) * (/FALL|하락/.test(JSON.stringify(pd0.compareToPreviousPrice || "")) ? -1 : 1) : null, lastAt: pd0.localTradedAt || null, vol: _obNum(pd0.accumulatedTradingVolume), trades: [] };
+    return { s: symbol, mkt: "kr", ts: now, src: "naver", ask: ask, bid: bid, totAsk: _obNum(j.totalSell) || sum(ask), totBid: _obNum(j.totalBuy) || sum(bid), prevClose: _obNum(j.lastClosePrice), last: _obNum(pd0.closePrice), lastPct: (_obNum(pd0.closePrice) > 0 && _obNum(j.lastClosePrice) > 0) ? +((_obNum(pd0.closePrice) / _obNum(j.lastClosePrice) - 1) * 100).toFixed(2) : (pd0.fluctuationsRatio != null ? Math.abs(_obNum(pd0.fluctuationsRatio)) * (/FALL|하락/.test(JSON.stringify(pd0.compareToPreviousPrice || "")) ? -1 : 1) : null),   /* [V33.930] 네이버 등락률은 이미 부호가 있어 하락에 −1 을 또 곱해 +5.02% 로 보였다 → 체결가÷전일 종가 */ lastAt: pd0.localTradedAt || null, vol: _obNum(pd0.accumulatedTradingVolume), trades: [] };
   }
   const H = { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/" };
   const ns = encodeURIComponent(nasdaqSym(symbol));

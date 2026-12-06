@@ -127,3 +127,5 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
 }
 /* [V33.917] 기타 주식(.T) 종목 상세 — 실시간 시세·차트·회사 정보만(사용자 12/4 "AI 가 보지 않고 실시간 시세만"). 모의 매매 막대·호가·AI 리포트·투자심리(AI 의견) 숨김 */
 #page-detail.lux-etc #mineDetailBar,#page-detail.lux-etc #detailOB,#page-detail.lux-etc #detailReportBtn,#page-detail.lux-etc #detailCrowd{display:none!important}
+/* [V33.930] 기타(일본) 종목 — 증권사 목표가는 미국 자료(달러)라 섞이고, 관련 뉴스는 미국 섹터 뉴스라 안 맞는다 → 숨김 */
+#page-detail.lux-etc #detailAnalyst,#page-detail.lux-etc .detail-sec:has(+ #detailAnalyst),#page-detail.lux-etc #detailNews{display:none!important}
