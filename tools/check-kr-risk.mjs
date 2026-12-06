@@ -71,7 +71,7 @@ ok(eb0 > 0, "executeBuy 를 찾았다");
 
 // ── ④ 한국 장 시작 손절 대기 ───────────────────────────────────────────────
 {
-  const f = src.slice(src.indexOf("function krOpenStopDefer"), src.indexOf("function krOpenStopDefer") + 1200);
+  const f = src.slice(src.indexOf("function krOpenStopDefer"), src.indexOf("function krOpenStopDefer") + 3200);
   ok(/market !== "kr"/.test(f), "④ 한국만");
   ok(/TIME-STOP\|SCALP-TIME/.test(f), "④ 시간 손절은 미루지 않는다");
   ok(/pnlPct <= -KR_RISK\.openHardPct\) return null/.test(f), "④ 재난 손실은 바로 판다");

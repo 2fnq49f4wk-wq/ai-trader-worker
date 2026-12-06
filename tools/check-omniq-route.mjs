@@ -45,7 +45,7 @@ const om5 = { h: 5, s: 0.95, mode: "prov" };
 const H5 = (sc, heldDays, o) => M.omniqHoldOf(st(Object.assign({ scores: { X: sc } }, o || {})), "X", om5, now - heldDays * D, now);
 chk(H5(0.6, 8).mode === "drop" && /상위 25% 밖/.test(H5(0.6, 8).why), "최소 보유 뒤 띠(0.75) 밖이면 판다", JSON.stringify(H5(0.6, 8)));
 chk(H5(0.6, 6).mode === "hold" && H5(0.8, 30).mode === "hold" && H5(0.75, 9).mode === "hold", "최소 보유 전엔 안 판다 · 띠 안이면 계속 든다(0.75 포함)");
-chk(H5(0.6, 8, { trainedAt: now - 6 * D }).mode === "release" && H5(0.6, 8, { gate: gWeak }).mode === "release", "점수 낡음 · 머리 회수 → 관리 해제(강제 매도 없음)");
+chk(H5(0.6, 8, { trainedAt: now - 6 * D }).mode === "hold" && H5(0.6, 8, { trainedAt: now - 16 * D }).mode === "release" && H5(0.6, 8, { gate: gWeak }).mode === "release", "[V33.927] 점수 낡음은 15일까지 유지 · 그 뒤·머리 회수 → 관리 해제(강제 매도 없음)");
 chk(M.omniqHoldOf(st({ scores: {} }), "X", om5, now - 9 * D, now).mode === "release" && M.omniqHoldOf(st(), "X", null, now, now).mode === "none",
     "점수표에 없으면 해제 · OMNI-Q 보유가 아니면 무동작");
 const om20 = { h: 20, s: 0.93, mode: "prov" };
@@ -76,7 +76,7 @@ const ex = S.slice(S.indexOf("/* [V33.578] ★OMNI-Q 가 관리하는 보유★(
 chk(/omniqHoldOf\(__omniq, symbol, held\.meta\.omq, held\.opened_ts, Date\.now\(\)\)/.test(ex) && /"OMNIQ-DROP " \+ _hv\.why/.test(ex) &&
     /delete held\.meta\.omq/.test(ex) && /savePosition\(DB, market, symbol, stratName, held\)/.test(ex) && /_omqHeld = true/.test(ex),
     "청산: OMNIQ-DROP · 해제 시 meta.omq 삭제·저장 · 띠 안이면 관리 중 표시");
-chk(/_xc\.committeeExit && __aiReady && !_omqHeld/.test(S) && /if \(heldDays >= timeStopD && !meta\.omq\)/.test(S), "관리 중 보유엔 위원회 청산(AI_EXIT/ROTATE)·시간손절이 안 걸린다");
+chk(/_xc\.committeeExit && __aiReady && !_omqHeld/.test(S) && /if \(_tsHeld >= timeStopD && !meta\.omq\)/.test(S), "관리 중 보유엔 위원회 청산(AI_EXIT/ROTATE)·시간손절이 안 걸린다");
 // 실제 evaluateSell: meta.omq 면 시간손절 없음 · 없으면 시간손절 · 손절은 둘 다
 {
   const closes = Array.from({ length: 60 }, (_, i) => 100 + Math.sin(i / 3));

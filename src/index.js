@@ -3069,7 +3069,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.927";
+const _BUILD_VER = "V33.928";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -15105,7 +15105,12 @@ function omniqRoutePick(st, symbol, nowMs) {
 function omniqHoldOf(st, symbol, om, openedTs, nowMs) {
   if (!om || typeof om !== "object") return { mode: "none" };
   const h = _num(om.h, 5) === 20 ? 20 : 5;
-  if (!omniqFresh(st, nowMs)) return { mode: "release", why: "OMNI-Q 점수 낡음" };
+  /* [V33.927] 점수 낡음(학습기 지연)은 해제하지 않는다 — 관리가 풀리면 시간손절·위원회 청산이 다시 걸려 설계와 다른 보유가 된다. 15일 넘게 낡으면 해제 */
+  if (!omniqFresh(st, nowMs)) {
+    const _sAge = _num(nowMs, Date.now()) - (_num(st && st.scoredAt, 0) || _num(st && st.trainedAt, 0));
+    if (st && _sAge <= 15 * 86400000) return { mode: "hold", stale: true };
+    return { mode: "release", why: "OMNI-Q 점수 낡음(15일↑)" };
+  }
   if (!_omqHeadOn(st, h)) return { mode: "release", why: h + "일 머리 회수(섀도우)" };
   const v = _omqScore(st, h, symbol);
   if (v == null) return { mode: "release", why: "오늘 점수표에 없음" };
@@ -22057,9 +22062,21 @@ async function krTurnoverGet(DB, cfg, force) {
   return Object.assign(__krTurn, { x: x, blocked: x > 0 && __krTurn.capital > 0 && __krTurn.used >= __krTurn.capital * x });
 }
 /* ④ 한국 장 시작 손절 미룸 — 미루면 사유 문자열, 아니면 null */
-function krOpenStopDefer(market, reason, pnlPct, extSess, nowMs) {
-  if (market !== "kr" || !reason || !/STOP/.test(reason) || /TIME-STOP|SCALP-TIME/.test(reason)) return null;
-  if (typeof pnlPct === "number" && pnlPct <= -KR_RISK.openHardPct) return null;
+function krOpenStopDefer(market, reason, pnlPct, extSess, nowMs, symbol) {
+  if (!reason) return null;
+  if (typeof pnlPct === "number" && pnlPct <= -KR_RISK.openHardPct) return null;   // 재난은 바로
+  /* [V33.927] ★미국 시간외 이상 체결가 손절★(DIS 11/23 장후 113.81 STOP −6.04% · 그날 저가 117.46 · 다음 시가 119.76 / XEL −6.03% · 다음 시가 +3.3%) —
+     미국 pre/post 의 STOP 은 같은 종목이 ★연속 두 차례(90초~20분 간격)★ 손절 판정일 때만 판다(한 번 튄 체결가로 팔지 않는다). */
+  if (market === "us" && (extSess === "pre" || extSess === "post") && /STOP/.test(reason) && !/TIME-STOP|SCALP-TIME/.test(reason)) {
+    const M = globalThis.__usExtStop || (globalThis.__usExtStop = {}), k = String(symbol || ""), t = _num(nowMs, Date.now()), p0 = _num(M[k], 0);
+    if (p0 > 0 && t - p0 >= 90000 && t - p0 <= 20 * 60000) { delete M[k]; return null; }
+    if (!(p0 > 0 && t - p0 < 90000)) M[k] = t;
+    return "미국 시간외 손절 — 다음 차례에 한 번 더 확인";
+  }
+  if (market !== "kr") return null;
+  /* [V33.927] 한국 NXT 장전엔 일봉 기반 청산(TIME-STOP·TREND-EXIT)도 09:05 뒤로 — 장전 체결가가 전일 종가 그대로인 경우가 많다(024110 장전 18,830 매도 · 그날 시가 18,940) */
+  if (extSess === "pre" && /TIME-STOP|TREND-EXIT/.test(reason) && !/SCALP-TIME/.test(reason)) return "NXT 프리 일봉 청산 → 09:0" + KR_RISK.openGraceMin + " 이후 값으로";
+  if (!/STOP/.test(reason) || /TIME-STOP|SCALP-TIME/.test(reason)) return null;
   if (extSess === "pre") return "NXT 프리 손절 → 09:0" + KR_RISK.openGraceMin + " 이후 값으로";
   const lt = marketLocalTime("kr", new Date(nowMs || Date.now()));
   const w = marketWindows("kr", null);
@@ -23075,8 +23092,12 @@ function evaluateSell(pos, price, daily, dailyRsi, dailyMa, dailyMaShort, cfg, m
   }
 
   // 3) 트레일링 — 피크 − trailAtrMult×ATR 하락 시 (이익 중일 때만)
-  if (atr != null && atr > 0 && pnlRate > 0) {
-    const trailStop = peakPrice - atr * (r.trailAtrMult || 2.5) * trailScale;
+  /* [V33.927] ★OMNI-Q 넓은 손절(3×ATR) 보유에 좁은 트레일★ — 배수가 겹쳐 ~0.67×ATR(084690 고점 +4.1% → −0.25% TRAIL). 모의(3×ATR 손절 + H일 보유)와 어긋난다.
+     넓은 손절 보유는 고점이 +1R 넘은 뒤에만 트레일을 걸고, 폭은 3×ATR 아래로 줄이지 않는다. */
+  const _omqWide = meta.stopOv != null && !!(meta.omq || meta.omqEnd);
+  const _peakR = (pos.avg > 0 && rPct > 0) ? ((peakPrice - pos.avg) / pos.avg * 100) / rPct : 0;
+  if (atr != null && atr > 0 && pnlRate > 0 && !(_omqWide && _peakR < 1)) {
+    const trailStop = peakPrice - atr * (_omqWide ? Math.max(3, (r.trailAtrMult || 2.5) * trailScale) : (r.trailAtrMult || 2.5) * trailScale);
     if (price <= trailStop) {
       const peakPct = pos.avg > 0 ? ((peakPrice - pos.avg) / pos.avg) * 100 : 0;
       return { sell: true, sellQty: pos.qty, reason: "TRAIL " + pnlRate.toFixed(2) + "% (peak +" + peakPct.toFixed(1) + "%)" + (dr ? " (DERISK)" : "") };
@@ -23106,8 +23127,10 @@ function evaluateSell(pos, price, daily, dailyRsi, dailyMa, dailyMaShort, cfg, m
   if (_tsMult !== 1) timeStopD = Math.max(2, Math.round(timeStopD * _tsMult));   // [V33.44] 보합=조기회수 / 폭등=연장
   // [V33.578] OMNI-Q 가 관리하는 보유(meta.omq)는 시간손절을 안 쓴다 — 보유 기간은 상위 25% 띠가 정한다(OMNIQ_ROUTE).
   //   관리가 풀리면(점수 낡음·머리 회수) 메인 루프가 meta.omq 를 지우고, 그때부터 이 규칙이 다시 적용된다.
-  if (heldDays >= timeStopD && !meta.omq) {
-    const minR = rPct * (r.timeStopMinR != null ? r.timeStopMinR : 0.5);
+  /* [V33.927] OMNI-Q 관리가 풀린 보유는 해제 시점부터 날을 세고 통과선 0%(넓은 R 의 0.5배 = +3~5% 미만이면 해제 직후 바로 팔던 것) */
+  const _tsHeld = (meta.omqEnd && _num(meta.omqEnd.ts, 0) > 0) ? (Date.now() - meta.omqEnd.ts) / 86400000 : heldDays;
+  if (_tsHeld >= timeStopD && !meta.omq) {
+    const minR = (meta.omqEnd && meta.stopOv != null) ? 0 : rPct * (r.timeStopMinR != null ? r.timeStopMinR : 0.5);
     if (pnlRate < minR) {
       return { sell: true, sellQty: pos.qty, reason: "TIME-STOP " + heldDays.toFixed(0) + "d " + pnlRate.toFixed(2) + "%" + (isLevETF ? " (LEV)" : "") + (_phase === "RANGE" ? " (보합조기)" : "") };
     }
@@ -28929,7 +28952,7 @@ async function runTradingCycle(env) {
             }
             if (sellDecision.sell) {
               /* [V33.907] ④ 한국 장 시작 손절 미룸(KR_RISK 주석) — NXT 프리·09:00~09:05 의 손절은 이번 사이클 건너뛰고 동시호가 뒤 값으로 다시 본다(재난 −15% 는 바로) */
-              const _kd = krOpenStopDefer(market, sellDecision.reason, held.avg > 0 ? (price / held.avg - 1) * 100 : null, extSessMkt, Date.now());
+              const _kd = krOpenStopDefer(market, sellDecision.reason, held.avg > 0 ? (price / held.avg - 1) * 100 : null, extSessMkt, Date.now(), symbol);
               if (_kd) { await logEvery(DB, "INFO", "krOpenStop:" + symbol, symbol, "SELL 보류 [V33.907] " + sellDecision.reason + " — " + _kd, 600000); continue; }
               await executeSell(DB, market, symbol, held, sellDecision.sellQty, price, sellDecision.reason, mcfg, cash);
               sold++;

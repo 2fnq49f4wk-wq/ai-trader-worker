@@ -34,5 +34,11 @@ chk(/if \(marketSessionNow\(mk, new Date\(\)\) === "REGULAR"\) continue;\n      
 chk((S.match(/\[V33\.925\] (★이미 보유한 종목을 또 사면|보유 중 추가 매수 금지)/g) || []).length === 2, "⑦ 원자재·대체 슬리브 보유 중 재매수 금지(포지션 덮어쓰기 유령 수량)");
 chk(/pos\.meta\.realPnl = _rpS \+ pnl; pos\.meta\.realCost = _rcS \+ costBasis;/.test(S) && /mlLogSample\(DB, market, symbol, strategy, pos\.meta\.entryFeatures, entryPnlPct/.test(S) && /mlUpdateEventExpectancy\(DB, pos\.meta\.mlEvKeys, posPnlPct\)/.test(S), "⑦ 분할 매도: 학습 라벨 = 포지션 전체 수익률");
 chk(/intra: \{ symbol: symbol, price: evPrice, prevClose: \(extSessMkt === "pre" && bq\.price > 0\) \? bq\.price : bq\.prevClose/.test(S), "⑥ 장전 dayPct 기준 = 전 거래일 종가");
+// [V33.926~928] 크기 사슬 · 학습↔실전 · 청산
+chk(/총바닥0\.25/.test(S) && /_szNote\(signal, "시장증거"/.test(S) && /_szNote\(signal, "확신·섹터·갭", combW\)/.test(S), "⑧ 크기 바닥은 사슬 끝 · 숨은 배수 사유 기록");
+chk(/signal\.isStratRoute && signal\.sr && _num\(signal\.sr\.stop, 0\) > 0\) stopDist = Math\.max\(stopDist/.test(S), "⑧ 매매법 AI 수량 = 실제 손절폭");
+chk(/omniqLiveBad\(_gH\)\) \{ mult \*= 0\.5/.test(S) && /OMNIQ_ROUTE_ENTRY_MAX_AGE_MS\) return null/.test(S) && /pbValWeak\(__sr\)/.test(S), "⑨ 실시간 손실 머리·약한 매매법 시장 반 크기 · 신규 진입 점수 신선도");
+chk(/_omqWide && _peakR < 1/.test(S) && /Math\.max\(3, \(r\.trailAtrMult/.test(S) && /meta\.omqEnd && meta\.stopOv != null\) \? 0/.test(S) && /mode: "hold", stale: true/.test(S), "⑩ OMNI-Q 넓은 손절 보유: 트레일 +1R 뒤·3×ATR · 해제 뒤 시간손절 · 점수 낡음은 유지");
+chk(/__usExtStop/.test(S) && /NXT 프리 일봉 청산/.test(S), "⑩ 미국 시간외 손절 두 차례 확인 · 한국 장전 일봉 청산 미룸");
 if (fails) { console.log("\n✗ " + fails + "건 실패"); process.exit(1); }
 console.log("\n✓ 전수 점검 고침 계약 통과");
