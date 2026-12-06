@@ -108,6 +108,17 @@ def _last_row(mk, C, D):
                 last -= 1
         except (TypeError, ValueError):
             pass
+    elif mk == "us":
+        # [V33.926] 미국도 — 정규장 중·마감 직후(ET 16:15 전, 표준시 기준으로 넉넉히)에 돌면 오늘 봉이 덜 찼다 → 어제까지.
+        import datetime as _dt
+        now = _dt.datetime.utcnow()
+        et = now - _dt.timedelta(hours=5)
+        et_today = int(et.strftime("%Y%m%d"))
+        try:
+            if (et.hour * 60 + et.minute) < 16 * 60 + 15 and int(C.index[last]) >= et_today and last > 0:
+                last -= 1
+        except (TypeError, ValueError):
+            pass
     return last
 
 

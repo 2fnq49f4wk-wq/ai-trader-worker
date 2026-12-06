@@ -3069,7 +3069,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.926";
+const _BUILD_VER = "V33.927";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -14169,6 +14169,9 @@ function omniqFresh(st, nowMs) {
    뽑히지 않은 종목과 비교 · 달 묶음 t) — 사용자 10/27 "기준 표본이 전체 시장일 수 없다 · 모의 시뮬레이션으로 테스트". 실시간 장부는
    ★회수 장치★(g3live: 같은 맞춤 기준 · 10일 이상인데 평균 초과 < 0 → 회수)로 남는다. 워커가 숫자에서 다시 판정한다(학습기 말을 그대로 믿지 않는다). */
 const OMNIQ_LIVE = { revokeDays: 10 };
+const OMNIQ_ROUTE_ENTRY_MAX_AGE_MS = 76 * 3600000;   // [V33.926] 신규 진입용 점수 나이 상한(금 21:20Z 점수 → 월 한국장 00:00Z ≈ 51h 통과 · 4일 묵은 점수 거부)
+/* [V33.926] 관문 열림에서도 실시간 장부 손실은 잰다 — 깃발과 무관한 원판정(크기 반감에 쓴다) */
+function omniqLiveBad(g) { const L = g && g.g3live; return !!(L && _num(L.days, 0) >= OMNIQ_LIVE.revokeDays && typeof L.mx === "number" && L.mx < 0); }
 function omniqLiveRevoked(g) {
   const L = g && g.g3live;
   if ((globalThis.__LUX_GATES_OPEN === true)) return false;   // [V33.916 관문 열기 · 사용자 12/4 "관문 막아 논 거 전부 풀어서 실전매매 계속 · 그 데이터로 문제 확인"] 실시간 회수(mx<0)는 기록만 · 발언은 막지 않는다
@@ -14799,6 +14802,8 @@ function _pbTradeOk(v0) { const v = (v0 && v0.legacy) || v0; return !!(v && v.pa
    실전 손실 제동(pbLiveBrake) · 하루·동시 상한 · 공황 차단은 그대로. 끄려면 PB_ABS_TRIAL.us = false. */
 const PB_ABS_TRIAL = { us: true, kr: false };
 function _pbAbsOk(v0) { const v = (v0 && v0.legacy) || v0; return !!(v && _num(v.n, 0) >= 30 && _num(v.mean, 0) > 0 && _num(v.t, 0) >= 2 && !(v.recent && v.recent.ok === false)); }   // [V33.675] 시험 기준은 종전 표본(legacy)
+/* [V33.926] 관문 열림에서도 판정 구간 성적이 무작위 기준선 이하(평균 ≤ 0 또는 ≤ base)면 '약한 시장' — 매매는 하되 반 크기(라이브 12/6 한국 −0.69% < 기준 −0.19%) */
+function pbValWeak(st) { const v = st && st.daily && st.daily.val; return !v || !(_num(v.mean, -99) > 0 && _num(v.mean, -99) > _num(v.base, 99)); }
 function pbDailyTrialOk(st, mk) { const v = st && st.daily && st.daily.val; if ((globalThis.__LUX_GATES_OPEN === true)) return !!v; return _pbPass(v) || _pbTradeOk(v) || !!(PB_ABS_TRIAL[mk] && _pbAbsOk(v)); }
 function pbTrialWhy(v, mk) { return _pbPass(v) ? "pass" : _pbTradeOk(v) ? "trade" : (PB_ABS_TRIAL[mk] && _pbAbsOk(v)) ? "abs" : null; }   // 화면: 시험 매수가 열린 근거
 function _pbMkOf(st, symbol) { return (st && (st.mkt === "us" || st.mkt === "kr")) ? st.mkt : (/\.(KS|KQ)$/.test(String(symbol || "")) ? "kr" : "us"); }
@@ -15087,7 +15092,14 @@ function omniqRoutePick(st, symbol, nowMs) {
   if (h == null) return null;
   /* [V33.690] 20일 머리 변형 crashH5 — 폭락 국면(학습기가 실은 오늘 국면) 날의 20일 머리 매수는 5일 보유로 검증됐다 → 5일 보유로 연다 */
   if (h === 20 && st.gate20 && st.gate20.variant === "crashH5" && st.gate20.g3 && st.gate20.g3.regNow === "CRASH") h = 5;
-  return { h: h, s: s, mode: mode, mult: mode === "speak" ? 1 : OMNIQ_ROUTE.provMult, day: st.day || null };
+  /* [V33.926] ★신규 진입은 점수 신선도를 따로★ — 보유 판정은 5일까지 믿지만, 학습기가 1~2회 빠지면 4일 묵은 상위 점수로 새로 샀다(검증은 '그날 점수 → 다음 날 진입'뿐). 주말 포함 ~3일까지만. */
+  if (_num(nowMs, Date.now()) - (_num(st.scoredAt, 0) || _num(st.trainedAt, 0)) > OMNIQ_ROUTE_ENTRY_MAX_AGE_MS) return null;
+  let mult = mode === "speak" ? 1 : OMNIQ_ROUTE.provMult;
+  /* [V33.926] 관문 열림 + 이 머리 실시간 장부 10일 이상 맞춤 초과 < 0(라이브 12/6: 미5 −0.98 · 미20 −3.08 · 한5 −0.37 · 한20 −1.16) → 매매는 계속하되 반 크기 */
+  const _gH = h === 20 ? st.gate20 : st.gate;
+  let liveBad = false;
+  if ((globalThis.__LUX_GATES_OPEN === true) && omniqLiveBad(_gH)) { mult *= 0.5; liveBad = true; }
+  return { h: h, s: s, mode: mode, mult: mult, liveBad: liveBad, day: st.day || null };
 }
 // 보유 판정(순수 함수) — om = 포지션 meta.omq · { mode: "drop" | "hold" | "release" | "none", why }
 function omniqHoldOf(st, symbol, om, openedTs, nowMs) {
@@ -22139,8 +22151,9 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
   if (_pg.mult < 1) { _szNote(signal, "실적관문", _pg.mult); qty = Math.floor(qty * _pg.mult); if (qty <= 0) return cash; }
   /* [V33.578] OMNI-Q 잠정 크기 — 수량 상한·예산·실적 관문을 다 지난 ★뒤★ 곱한다(앞에서 곱하면 종목비중 상한에 눌려 반 크기가 사라진다). */
   if (signal && signal.isOmniQ && typeof signal.omqMult === "number" && signal.omqMult > 0 && signal.omqMult < 1) {
-    _szNote(signal, "OMNI잠정", signal.omqMult); qty = Math.floor(qty * signal.omqMult); if (qty <= 0) return cash;
+    _szNote(signal, "OMNI배수", signal.omqMult); qty = Math.floor(qty * signal.omqMult); if (qty <= 0) return cash;
   }
+  if (signal && signal.isStratRoute && signal.sr && signal.sr.weak === true) { _szNote(signal, "매매법약세×0.5", 0.5); qty = Math.floor(qty * 0.5); if (qty <= 0) return cash; }   // [V33.926]
   if (signal && signal.isStratRoute && !(signal.sr && signal.sr.primary) && STRAT_ROUTE.mult > 0 && STRAT_ROUTE.mult < 1) {   // [V33.609] 주력 전환 시장은 ×1.0   // [V33.603] 매매법 선택 AI 잠정 크기
     _szNote(signal, "매매법잠정", STRAT_ROUTE.mult); qty = Math.floor(qty * STRAT_ROUTE.mult); if (qty <= 0) return cash;
   }
@@ -29378,7 +29391,7 @@ async function runTradingCycle(env) {
                     signal: { name: "PB_" + _sp.pb, members: [_sp.pb], isStratRoute: true, weight: 1,
                       sr: { sid: _sp.pb, kind: _sp.kind, stop: +_sp.stop.toFixed(2), be: _sp.be || 0, tpR: _sp.tpR == null ? null : _sp.tpR, tpPct: _sp.tpPct == null ? null : _sp.tpPct,
                             mr: _sp.mr === true, bePct: _sp.bePct == null ? null : _sp.bePct, tstop: _sp.tstop || 0, rsi2x: _sp.rsi2x || 65, trail: _sp.trail || 0, trailAct: _sp.trailAct || 0, tpPx: _sp.tpPx == null ? null : _sp.tpPx,
-                            hold: _sp.hold || null, bars: _sp.bars || 0, primary: __pbPrim, sess: _sp.session || "regular", m: +_sp.m.toFixed(3), w: +_sp.w.toFixed(3), n: _sp.n, omq: +_num(_pbS, 0).toFixed(3), regime: __sr.regime || null, crashX: _sp.crashExit === true, at: Date.now() },
+                            hold: _sp.hold || null, bars: _sp.bars || 0, primary: __pbPrim, weak: (globalThis.__LUX_GATES_OPEN === true) && !__pbPrim && pbValWeak(__sr), sess: _sp.session || "regular", m: +_sp.m.toFixed(3), w: +_sp.w.toFixed(3), n: _sp.n, omq: +_num(_pbS, 0).toFixed(3), regime: __sr.regime || null, crashX: _sp.crashExit === true, at: Date.now() },
                       /* [V33.697] 사용자 10/28 — 원장 이유를 실제 순서대로: ① 후보 거름(OMNI-Q 상위 x% · 국면 전략이면 그 전략) → ② 매매법 AI 진입(고른 매매법 · 그때 뜬 매매법) → ③ 고른 규칙 */
                       detail: (_sp.sleeve ? "국면 전략(" + _sp.label + ")" : "OMNI-Q 상위 " + Math.max(1, Math.round((1 - _num(_pbS, 0)) * 100)) + "%") +
                               " → 매매법AI 진입 " + _sp.pb + "(" + (_sp.kind === "intra" ? "5분 단타" : "일봉") + (_sp.session ? " · " + (_sp.session === "pre" ? "프리마켓" : "애프터마켓") : "") + " · 지금 뜬 " + _sp.fired.join("·") + ")" +
