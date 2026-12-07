@@ -109,6 +109,8 @@
       var t = e.target.closest && e.target.closest(".m-tab"); if (!t || t.getAttribute("data-more") || t.getAttribute("data-search")) return;
       if (blocked(t)) return;
       setI(t);
+      /* [V33.932] 화면 전환이 실패하면(오프라인에서 화면 모듈을 못 받음 · 가입 창 등) 표시만 옮겨 간 채 남았다 — 잠시 뒤 실제 켜진 탭으로 되돌린다 */
+      clearTimeout(tb.__tpFix); tb.__tpFix = setTimeout(function () { var a = $(".m-tab.active", tb); if (a && a !== t) setI(a); }, 900);
     }, true);
     new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) if (ms[i].target !== p) { var a = $(".m-tab.active", tb); if (a) setI(a); return; } })
       .observe(tb, { subtree: true, attributes: true, attributeFilter: ["class"] });

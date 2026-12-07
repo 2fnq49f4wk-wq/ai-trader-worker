@@ -627,3 +627,8 @@ html.lux-dz:not([data-theme="light"]) body :is(.fv-panel,.idx-card,.fv-idx,.fv-b
 #page-macro .nw .news-pub{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.75}
 #page-macro .nw .news-dot{position:static!important;margin:0!important;flex:0 0 auto}
 @media (max-width:760px){#page-macro .nw-th{flex-basis:88px;width:88px;height:60px}#page-macro .nw .news-title{font-size:14.5px!important}#page-macro .nw-ds{-webkit-line-clamp:2}}
+/* [V33.932] 상단 상태 줄 — 칸이 전부 줄어들지 않아(flex 0 0 auto) 맨 끝 손익이 'KR +1' 처럼 잘렸다. 설명 칸(엔진·학습)이 먼저 줄고(…), 손익·장 상태는 끝까지 보인다 */
+.lux-topbar .lt-status{min-width:0!important;overflow:hidden}
+.lux-topbar .lt-status .sb-engine,.lux-topbar .lt-status .sb-train{flex:0 1 auto!important;min-width:0!important;overflow:hidden}
+.lux-topbar .lt-status .sb-engine>*,.lux-topbar .lt-status .sb-train .sb-train-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lux-topbar .lt-status .sb-pnl{flex:0 0 auto!important;white-space:nowrap}

@@ -10,7 +10,7 @@
  *     · 새 워커는 즉시 인수한다(skipWaiting + clients.claim) — 판이 두 개 도는 시간을 없앤다.
  *   결과: 앱으로 설치해도 온라인이면 언제나 최신 판을 본다. 오프라인이면 마지막 화면이라도 뜬다.
  */
-const VER = 'lux-v33.588';
+const VER = 'lux-v33.932';
 const SHELL = 'shell-' + VER;
 const RUNTIME = 'rt-' + VER;
 /* [V33.498] 배포 분할 빌드(tools/build-split.mjs)의 /_b/<내용해시>.js|css — 이름이 곧 내용이라 ★영원히 같다★.
@@ -18,6 +18,13 @@ const RUNTIME = 'rt-' + VER;
    VER 과 무관한 캐시 이름이다(워커 판이 바뀌어도 같은 해시는 다시 받지 않는다). */
 const BUILD = 'b-immutable';
 const BUILD_KEEP = 24;
+/* [V33.932] 오프라인 안내 화면(화면 사본이 없을 때만) — 다시 연결되면 저절로 새로고침 */
+const OFFLINE_HTML = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>LUX-INV · 오프라인</title>' +
+  '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f17;color:#e8edf6;font:15px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:24px;box-sizing:border-box}' +
+  '.b{max-width:420px;text-align:center}h1{font-size:20px;margin:14px 0 6px}p{color:#9aa6bb;margin:6px 0}ul{text-align:left;color:#c8d1e0;font-size:13.5px;padding-left:18px}button{margin-top:16px;min-height:44px;padding:0 22px;border-radius:12px;border:0;background:#2563eb;color:#fff;font-weight:700;font-size:15px}</style></head>' +
+  '<body><div class="b"><div style="font-size:42px">📡</div><h1>인터넷 연결 없음</h1><p>LUX-INV 에 연결할 수 없습니다. 연결되면 자동으로 다시 불러옵니다.</p>' +
+  '<ul><li>와이파이·모바일 데이터가 켜져 있는지, 비행기 모드가 꺼져 있는지 확인해 주세요.</li><li>공용 와이파이라면 로그인 화면을 먼저 통과해 주세요.</li><li>VPN·광고 차단기를 쓰고 있다면 잠시 꺼 보세요.</li></ul>' +
+  '<button onclick="location.reload()">다시 시도</button></div><script>addEventListener("online",function(){location.reload()});</script></body></html>';
 const PRECACHE = ['/icon-192.png', '/icon-512.png', '/icon-maskable-512.png',
                   '/apple-touch-icon.png', '/manifest.webmanifest'];
 
@@ -26,6 +33,8 @@ self.addEventListener('install', (e) => {
     const c = await caches.open(SHELL);
     // 실패해도 설치는 계속한다 — 아이콘 하나 때문에 앱이 안 깔리면 안 된다.
     await Promise.allSettled(PRECACHE.map((u) => c.add(u)));
+    // [V33.932] 첫 방문 뒤 바로 오프라인이 되어도 화면이 뜨게 — 첫 화면 사본을 설치 때 한 번 받아 둔다(온라인이면 언제나 네트워크 판을 쓴다)
+    try { const r = await fetch('/', { cache: 'no-cache' }); if (r && r.ok) { const rt = await caches.open(RUNTIME); await rt.put('/', r); } } catch (e2) {}
     await self.skipWaiting();
   })());
 });
@@ -90,15 +99,17 @@ self.addEventListener('fetch', (e) => {
         }
         return res;
       } catch (err) {
-        const hit = await caches.match(req);
+        const hit = isDoc ? await caches.match(req, { ignoreSearch: true }) : await caches.match(req);
         if (hit) return hit;
         if (isDoc) {
           const shell = await caches.match('/');
           if (shell) return shell;
+          // [V33.932] 화면 사본조차 없으면 JSON 글자 대신 안내 화면 — 종전엔 {"error":"offline"} 이 그대로 떴다
+          return new Response(OFFLINE_HTML, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
         }
         // API 는 오프라인 사실을 ★조용히 숨기지 않는다★ — 화면이 "옛 값" 을 최신처럼 그리면 안 된다.
         return new Response(JSON.stringify({ error: 'offline', offline: true }),
-          { status: 503, headers: { 'Content-Type': 'application/json' } });
+          { status: 503, headers: { 'Content-Type': 'application/json', 'X-Lux-Offline': '1' } });
       }
     })());
     return;

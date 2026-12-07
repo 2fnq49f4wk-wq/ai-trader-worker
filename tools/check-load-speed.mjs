@@ -74,7 +74,7 @@ console.log("⑤ 저장된 화면 사본으로 즉시 그리기(V33.499)");
 console.log("⑥ 서비스워커");
 chk(/navigationPreload\.enable\(\)/.test(SW) && /e\.preloadResponse/.test(SW), "내비게이션 미리받기(문서가 워커 기동과 동시에 출발)", "미리받기 없음");
 chk(/url\.pathname\.startsWith\('\/_b\/'\)/.test(SW) && /const BUILD = 'b-immutable'/.test(SW) && /k !== BUILD/.test(SW), "/_b/ 캐시 우선 · 판이 바뀌어도 그 캐시는 지우지 않는다", "/_b/ 처리 없음");
-chk(/const VER = 'lux-v33\.(49[89]|5\d\d)'/.test(SW), "서비스워커 판 갱신", "VER 그대로");
+chk(/const VER = 'lux-v33\.(49[89]|[5-9]\d\d)'/.test(SW), "서비스워커 판 갱신", "VER 그대로");
 console.log("⑦ 캐시 층 표시(V33.521) — 운영 측정이 느린 원인을 추측 없이 가른다");
 {
   const SRC = readFileSync(new URL("../src/index.js", import.meta.url), "utf8");

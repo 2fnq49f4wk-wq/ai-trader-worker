@@ -144,3 +144,7 @@ html{touch-action:manipulation}
 .llm-btn,.fv-mvseg button,.ezc button,.ezt button,.lxt button,.wl-viewmode-btn,.db-mk-opt{transition:background-color .18s ease,color .18s ease,box-shadow .18s ease,transform .12s ease}
 .llm-btn:active,.fv-mvseg button:active,.ezc button:active,.ezt button:active,.lxt button:active,.wl-viewmode-btn:active,.db-mk-opt:active{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){.page.active{animation:none}.llm-btn:active,.fv-mvseg button:active,.ezc button:active,.ezt button:active,.lxt button:active{transform:none}}
+/* [V33.932] 경제지표·지표 반응 표 — 폰 전문가(1180 폭)에서 '서프'·'서프라이즈' 머리글이 세로로 꺾이고 '오늘 15:…' 시각이 잘렸다 */
+table:has(#econBody) th,table:has(#impactBody) th{white-space:nowrap}
+#econBody td:first-child,#impactBody td:first-child{max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap;min-width:64px}
+#econBody td.econ-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
