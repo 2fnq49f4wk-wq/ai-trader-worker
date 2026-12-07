@@ -63,7 +63,7 @@
     "max-width:calc(100vw - 24px);width:max-content;padding:8px 8px 8px 14px;border-radius:999px;background:#b4232f;color:#fff;font:600 13px/1.3 -apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)}" +
     "@media (min-width:901px){#luxNetBar{bottom:20px}}" +
     "#luxNetBar.on{display:flex}#luxNetBar.back{background:#1f7a46}#luxNetBar small{font-weight:400;opacity:.92}" +
-    "#luxNetBar button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.22);font-weight:700;font-size:12px;min-height:22px;display:inline-flex;align-items:center}" +
+    "#luxNetBar button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.22);font-weight:700;font-size:.92em;min-height:22px;display:inline-flex;align-items:center}" +
     "html.lux-offline .toast.err{bottom:calc(140px + env(safe-area-inset-bottom,0px))}" +
     "html.lux-offline .lux-off-dim{opacity:.55;filter:grayscale(.4)}" +
     ".lux-offtxt{color:#c0392b!important;font-weight:600}" +
