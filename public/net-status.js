@@ -92,6 +92,16 @@
     bar.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button"); if (!b) return; if (b.getAttribute("data-a") === "diag") open(); else if (b.getAttribute("data-a") === "retry") location.reload(); });
     return bar;
   }
+  /* 하단 탭 바로 위에 띄운다 — 폰 전문가(1180 폭 축소 화면)에선 탭이 CSS 픽셀로 훨씬 높아 고정값(84px)이면 탭 글자를 가렸다 */
+  function placeBar() {
+    try {
+      var tb = D.querySelector(".m-tabbar"), r = tb && tb.getBoundingClientRect();
+      bar.style.bottom = (r && r.height > 0 && getComputedStyle(tb).display !== "none") ? Math.round(innerHeight - r.top + 10) + "px" : "";
+      var sc = Math.max(1, innerWidth / 430);   // 축소 화면이면 글자도 같은 비율로
+      bar.style.fontSize = innerWidth > 900 && tb && r && r.height > 0 ? Math.round(13 * sc) + "px" : "";
+    } catch (e) {}
+  }
+  addEventListener("resize", function () { if (bar && bar.classList.contains("on")) placeBar(); }, { passive: true });
   var LOADRX = /^(로딩\s*중?[.…]*|로딩…|지수 로딩 중[.…]*|뉴스 로딩 중[.…]*|불러오는 중[.…]*|확인 중[.…]*|loading[.…]*|섹터 뉴스 대기 중[.…]*)$/i;
   function swapLoading(root) {
     var els = (root || D).querySelectorAll(".empty,.loading,[class*='load'],div,span,p,td");
@@ -111,6 +121,7 @@
       bar.innerHTML = "<span>⚠ 인터넷 연결 없음</span><small>" + (lt ? "숫자는 " + esc(lt) + " · " : "") + "연결되면 자동 갱신</small>" +
         "<button type='button' data-a='diag'>연결 진단</button>";
       bar.classList.add("on");
+      placeBar();
       swapLoading();
       if (!mo && window.MutationObserver) { mo = new MutationObserver(function () { if (H.classList.contains("lux-offline")) swapLoading(); }); mo.observe(D.body || H, { childList: true, subtree: true }); }
     } else if (offSince) {
@@ -119,7 +130,7 @@
       if (mo) { mo.disconnect(); mo = null; }
       for (var i = 0; i < swapped.length; i++) { var e = swapped[i]; if (e.__luxOff && e.classList.contains("lux-offtxt")) { e.textContent = e.__luxOff; e.classList.remove("lux-offtxt"); } e.__luxOff = null; }
       swapped = [];
-      bar.classList.add("back"); bar.innerHTML = "<span>✓ 다시 연결됨</span><small>최신 값으로 새로 불러옵니다</small>"; bar.classList.add("on");
+      bar.classList.add("back"); bar.innerHTML = "<span>✓ 다시 연결됨</span><small>최신 값으로 새로 불러옵니다</small>"; bar.classList.add("on"); placeBar();
       clearTimeout(backT); backT = setTimeout(function () { bar.classList.remove("on"); }, 2500);
       // 화면 데이터 다시 받기 — 이 파일 밖 함수가 있으면 그것, 없으면(첫 화면이 오프라인으로 떠서 데이터가 하나도 없으면) 새로고침
       try {
