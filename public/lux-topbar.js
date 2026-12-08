@@ -34,7 +34,7 @@
     paint();
     /* [V33.822] 사이드바 시장 시계 — 사이드바를 화면 아래까지 채우면서 빈 칸 대신 쓸모 있는 것: 미국·한국 장 상태 · 지금 시각(서울/뉴욕) · 엔진 LIVE.
        값은 맨 위 줄의 같은 요소 글자를 5초마다 옮겨 적기만 한다(서버 일 0). */
-    var stat=el('div','lux-sbstat','<div class="lss-h">시장 시계</div><div class="lss-r"><span>🇺🇸 뉴욕</span><b data-t="ny">—</b></div><i class="lss-s" data-s="us">—</i><div class="lss-r"><span>🇰🇷 서울</span><b data-t="kr">—</b></div><i class="lss-s" data-s="kr">—</i><div class="lss-live"><i class="lss-dot"></i><span data-s="live">연결 중</span></div>');
+    var stat=el('div','lux-sbstat','<div class="lss-h">시장 시계</div><div class="lss-r"><span>🇺🇸 뉴욕</span><b data-t="ny">—</b></div><i class="lss-s" data-s="us">—</i><div class="lss-r"><span>🇰🇷 서울</span><b data-t="kr">—</b></div><i class="lss-s" data-s="kr">—</i><div class="lss-r lss-a"><span>🇯🇵 도쿄</span><b data-t="jp">—</b></div><i class="lss-s lss-a" data-s="jp">—</i><div class="lss-r lss-a"><span>🇨🇳 상하이</span><b data-t="cn">—</b></div><i class="lss-s lss-a" data-s="cn">—</i><div class="lss-live"><i class="lss-dot"></i><span data-s="live">연결 중</span></div>');
     sb.insertBefore(stat, tools);
     function tx(id){var e=document.getElementById(id);return e?(e.textContent||'').replace(/\s+/g,' ').trim():'';}
     function hm(tz){try{return new Date().toLocaleTimeString('ko-KR',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false});}catch(e){return '';}}
@@ -43,6 +43,12 @@
       var q=function(s){return stat.querySelector(s);};
       q('[data-t="ny"]').textContent=hm('America/New_York'); q('[data-t="kr"]').textContent=hm('Asia/Seoul');
       q('[data-s="us"]').textContent=tx('usMarketStatus')||'—'; q('[data-s="kr"]').textContent=tx('krMarketStatus')||'—';
+      /* [V33.945] 도쿄·상하이 — 정규장만(도쿄 09:00~11:30·12:30~15:30 · 상하이 09:30~11:30·13:00~15:00 · 주말 휴장) · 휴일은 모름 */
+      [['jp','Asia/Tokyo',[[540,690],[750,930]]],['cn','Asia/Shanghai',[[570,690],[780,900]]]].forEach(function(a){
+        q('[data-t="'+a[0]+'"]').textContent=hm(a[1]);
+        var st='장 종료'; try{var p={};new Intl.DateTimeFormat('en-US',{timeZone:a[1],weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value;});
+          var m=(+p.hour)*60+(+p.minute), we=/Sat|Sun/.test(p.weekday); if(!we){ if(a[2].some(function(w){return m>=w[0]&&m<w[1];})) st='🟢 정규장'; else if(m>=a[2][0][1]&&m<a[2][1][0]) st='점심 휴장'; } else st='주말 휴장'; }catch(e){}
+        q('[data-s="'+a[0]+'"]').textContent=st; });
       var lv=tx('liveText'); q('[data-s="live"]').textContent=lv||'연결 중'; stat.classList.toggle('on',/LIVE|연결됨|실시간/i.test(lv));
     }
     tick(); setInterval(tick,5000);

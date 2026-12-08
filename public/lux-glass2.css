@@ -308,11 +308,13 @@ html body #page-detail :is(.detail-data,.detail-prof) {grid-auto-flow:row dense}
 }
 /* [V33.822] 사이드바 시장 시계 — 메뉴와 도구 사이 남는 높이를 받는다(높이가 모자라면 숨김) */
 .lux-sbstat{display:none}
+@media (min-width:761px) and (max-height:820px){html:not(.lux-dz) .lux-sbstat .lss-a{display:none!important}}
 @media (min-width:761px){html:not(.lux-dz) .lux-sbstat{display:flex;flex-direction:column;justify-content:flex-end;gap:5px;flex:0 0 auto;min-height:0;overflow:hidden;margin:6px 10px 8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12px;color:#aab4c4}
   html:not(.lux-dz) .lux-sbstat .lss-h{font-size:11px;font-weight:700;letter-spacing:.08em;color:#7d8899;padding-bottom:4px}
   html:not(.lux-dz) .lux-sbstat .lss-r{display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap}
   html:not(.lux-dz) .lux-sbstat .lss-r b{font-size:16px;color:#eef2f7;font-variant-numeric:tabular-nums}
   html:not(.lux-dz) .lux-sbstat .lss-s{font-style:normal;font-size:11.5px;color:#7fe3cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+  html:not(.lux-dz) .lux-sbstat .lss-r.lss-a b{font-size:13.5px}html:not(.lux-dz) .lux-sbstat i.lss-a{margin-bottom:2px;font-size:11px}
   html:not(.lux-dz) .lux-sbstat .lss-live{display:flex;align-items:center;gap:6px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html:not(.lux-dz) .lux-sbstat .lss-dot{width:7px;height:7px;border-radius:50%;background:#6b7280;flex:none}
   html:not(.lux-dz) .lux-sbstat.on .lss-dot{background:#3DD6B5;box-shadow:0 0 8px #3DD6B5}
