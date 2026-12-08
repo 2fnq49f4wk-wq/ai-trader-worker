@@ -12,6 +12,8 @@
 
 ## Current handoff
 
+### V33.937 (2026-12-08) 일본·중국 사본 첫 채우기 — DO 가 처음 돌 때 장이 닫혀 있어도 한 번은 마지막 종가로 R2 사본을 쓴다(첫날·장 전·주말 빈칸 방지) · LIVEQ_NAME live6
+
 ### V33.936 (2026-12-08) 상해 종합 편입(시세만) · 기타 → 닛케이·상해 분리 · 시장 버튼 다시 설계(작게)
 - 워커: CN_SSE500(시나 sh_a 시총 상위 500 · 과창판 118 포함) + 000001.SS · cnSessionNow(CST 09:30~11:30·13:00~15:00) · DO 가 야후 일괄 50종×11 · 10초 → R2 pub/f/live_cn.js(D1 0) · executeBuy .SS/cn 거부 · DO 루프·킥·나이트 스로틀에 cnOn · LIVEQ_NAME live5
 - etc-live.js 재작성: 지역 jp/cn(want(on,key,region) · list(region) · index(region) · region() · fmtPx(¥ 정수 / CN¥ 소수 2) · fmtMcap(¥조 / CN¥억) · krwPer(9.3/190)) · 중국 업종 = 신완 1급 31 → 14묶음(전기·전자 86 · 금융 61 …)

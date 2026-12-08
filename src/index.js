@@ -3069,7 +3069,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.936";
+const _BUILD_VER = "V33.937";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -23885,7 +23885,8 @@ async function liveQuoteTick(env, live, wantUs, st) {
   }
   /* [V33.914] 일본(TOPIX 500 + 닛케이 225) — 미국과 같은 야후 일괄 시세(50종씩) · 10초(wantUs 와 같은 박자) · ★별도 R2 사본만★(D1·매매·화면 없음). */
   const jpOn = jpSessionNow(n0) !== "CLOSED";
-  if (jpOn && wantUs && !((st.jpDeadUntil || 0) > t)) {
+  const jpSeed = !jpOn && !st.jpSeeded;
+  if ((jpOn || jpSeed) && wantUs && !((st.jpDeadUntil || 0) > t)) {
     try {
       if (!st.auth) st.auth = await getYahooAuth(env.DB);
       const auth = st.auth, hdr = auth && auth.cookie ? { "Cookie": auth.cookie } : null, syms = ["^N225"].concat(JP_TOPIX500), jl = st.jp || (st.jp = {}), sl = [];
@@ -23904,13 +23905,14 @@ async function liveQuoteTick(env, live, wantUs, st) {
       else {
         for (let i = 1; i < sl.length; i += 4) await Promise.all(sl.slice(i, i + 4).map(one));
         await PUB.put(LIVE_JP_KEY, '{"_pubAt":' + Date.now() + ',"q":' + JSON.stringify(jl) + "}", { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=8, s-maxage=8" } });
-        st.jpWrites = (st.jpWrites || 0) + 1; st.jpN = Object.keys(jl).length;
+        st.jpWrites = (st.jpWrites || 0) + 1; st.jpN = Object.keys(jl).length; st.jpSeeded = true;
       }
     } catch (e) { st.jpDeadUntil = t + 5 * 60000; }
   }
   /* [V33.936] 중국(상해 종합 + 시총 상위 500) — 일본과 같은 길(별도 R2 사본만) */
   const cnOn = cnSessionNow(n0) !== "CLOSED";
-  if (cnOn && wantUs && !((st.cnDeadUntil || 0) > t)) {
+  const cnSeed = !cnOn && !st.cnSeeded;   // 장이 닫혀 있어도 이 DO 가 처음 돌 때 한 번은 마지막 종가로 사본을 채운다(첫날·장 전·주말에 '상해' 가 빈칸이지 않게)
+  if ((cnOn || cnSeed) && wantUs && !((st.cnDeadUntil || 0) > t)) {
     try {
       if (!st.auth) st.auth = await getYahooAuth(env.DB);
       const auth = st.auth, hdr = auth && auth.cookie ? { "Cookie": auth.cookie } : null, syms = [CN_INDEX].concat(CN_SSE500), cl = st.cn || (st.cn = {}), sl = [];
@@ -23929,7 +23931,7 @@ async function liveQuoteTick(env, live, wantUs, st) {
       else {
         for (let i = 1; i < sl.length; i += 4) await Promise.all(sl.slice(i, i + 4).map(one));
         await PUB.put(LIVE_CN_KEY, '{"_pubAt":' + Date.now() + ',"q":' + JSON.stringify(cl) + "}", { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=8, s-maxage=8" } });
-        st.cnWrites = (st.cnWrites || 0) + 1; st.cnN = Object.keys(cl).length;
+        st.cnWrites = (st.cnWrites || 0) + 1; st.cnN = Object.keys(cl).length; st.cnSeeded = true;
       }
     } catch (e) { st.cnDeadUntil = t + 5 * 60000; }
   }
@@ -23939,7 +23941,7 @@ async function liveQuoteTick(env, live, wantUs, st) {
 const LIVEQ_LEASE_MS = 150000;
 /* [V33.915] ★배포해도 실시간 루프가 옛 코드로 계속 돌았다★ — 알람이 5초마다 이어져 객체가 쉬지 않으니 재시작되지 않았다(V33.914 일본 수집이 안 붙음).
    루프 코드를 바꿀 때마다 이름을 올리면 새 객체가 새 코드로 시작하고, 옛 객체는 신호가 끊긴 뒤 150초에 스스로 멈춘다. */
-const LIVEQ_NAME = "live5";
+const LIVEQ_NAME = "live6";
 export class LiveQuotes {
   constructor(state, env) { this.state = state; this.env = env; this.live = {}; this.st = {}; this.n = 0; this.until = 0; }
   async fetch(req) {   // cron 의 '계속 돌아라' 신호 · /stat 은 상태
