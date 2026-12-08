@@ -13,12 +13,12 @@ chk(/if \(path === "\/api\/me"\) \{/.test(S) && /\^\[0-9a-f\]\{32,64\}\$/.test(S
 chk(/crypto\.subtle\.digest\("SHA-256", new TextEncoder\(\)\.encode\("lux-profile:" \+ uid\)\)/.test(S) && !/bind\(uid,/.test(S), "토큰은 해시로만 저장", "★원문 토큰을 저장한다★");
 chk(/txt\.length > 32768/.test(S), "본문 32KB 상한(모의계좌 포함 · V33.741)", "★본문 크기 상한이 없다★");
 // luxProfileClean 을 실제로 돌린다
-const a = S.indexOf("const LUX_PROFILE"), b = S.indexOf("async function luxProfileApi");
+const a = S.indexOf("const LUX_START"), b = S.indexOf("async function luxProfileApi");
 let clean = null;
 try { clean = new Function(S.slice(a, b) + "; return luxProfileClean;")(); } catch (e) { console.log(e.message); }
 if (clean) {
-  const pf = clean({ pf: { us: { start: 10000, cash: 5000, pos: { NVDA: { q: 10, avg: 200 }, "<x>": { q: 1, avg: 1 } }, hist: [[1, "B", "NVDA", 10, 200], ["x"]] }, jp: { start: 1, cash: 1 } } }).pf;
-  chk(pf && pf.us && pf.us.pos.NVDA && !pf.us.pos["<X>"] && pf.us.hist.length === 1 && !pf.jp, "모의계좌 모양 검사(허용 시장·종목·내역만)", "★모의계좌 검사가 넓다: " + JSON.stringify(pf).slice(0, 120) + "★");
+  const pf = clean({ pf: { us: { start: 10000, cash: 5000, pos: { NVDA: { q: 10, avg: 200 }, "<x>": { q: 1, avg: 1 } }, hist: [[1, "B", "NVDA", 10, 200], ["x"]] }, xx: { start: 1, cash: 1 }, jp: { start: 1000000, cash: 1000000, pos: { "7203.T": { q: 100, avg: 3000 } }, hist: [] } } }).pf;
+  chk(pf && pf.us && pf.us.pos.NVDA && !pf.us.pos["<X>"] && pf.us.hist.length === 1 && !pf.xx && pf.jp && pf.jp.pos["7203.T"], "모의계좌 모양 검사(허용 시장·종목·내역만)", "★모의계좌 검사가 넓다: " + JSON.stringify(pf).slice(0, 120) + "★");
   const o = clean({ risk: "yolo", mkts: ["us", "jp", "kr", "us"], horizon: "long", exp: "pro", watch: Array.from({ length: 60 }, (_, i) => "S" + i).concat(["<script>"]), done: true, evil: 1 });
   chk(o.risk === "mid" && o.mkts.join() === "us,kr" && o.horizon === "long" && o.watch.length === 40 && !("evil" in o) && o.done === true,
       "허용 값만 저장(위험 성향 기본값 · 모르는 시장 제외 · 관심종목 40 · 모르는 키 버림)", "★프로필 검사가 넓다: " + JSON.stringify(o).slice(0, 120) + "★");
@@ -53,7 +53,7 @@ chk(/a\.tier - b\.tier \|\| b\.q - a\.q/.test(P) && /data-addwatch="' \+ esc\(r\
 chk(/CREATE TABLE IF NOT EXISTS user_nicks \(nick_key TEXT PRIMARY KEY/.test(S) && /이미 쓰는 닉네임이에요", 409/.test(S) && /prof\.nick = \(old && old\.nick\) \|\| null;/.test(S), "닉네임: 중복 금지(대소문자 무시) · 가입 때 정함 · 화면이 직접 못 바꾼다", "★닉네임 중복 방지가 빠졌다★");
 {
   const a = S.indexOf("const _luxRate"), b = S.indexOf("/* [V33.725·729] ★닉네임★");
-  let f = null; try { f = new Function(S.slice(a, b) + "; return luxLedgerCheck;")(); } catch (e) { console.log(e.message); }
+  let f = null; try { f = new Function(S.slice(S.indexOf("const LUX_START"), S.indexOf("const LUX_PROFILE")) + S.slice(a, b) + "; return luxLedgerCheck;")(); } catch (e) { console.log(e.message); }
   const DB = { prepare: () => ({ bind: (...k) => ({ all: async () => ({ results: k.map((x) => ({ k: x, v: JSON.stringify({ price: 100, mstate: "REGULAR" }) })) }) }) }) };
   const ok = f && await f(DB, null, { us: { start: 10000, cash: 9000, pos: { AAPL: { q: 10, avg: 100 } }, hist: [[5, "B", "AAPL", 10, 100]], t0: 1 } });
   const fake = f && await f(DB, null, { us: { start: 10000, cash: 9900, pos: { AAPL: { q: 10, avg: 1 } }, hist: [[5, "B", "AAPL", 10, 10]], t0: 1 } });

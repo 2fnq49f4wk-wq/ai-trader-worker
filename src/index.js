@@ -3071,7 +3071,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.941";
+const _BUILD_VER = "V33.942";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -9044,6 +9044,9 @@ function applyKrOverMarket(o, d) {
 //   trading 경로는 DB quote를 직접 읽으므로 영향 없음(이 함수는 응답 payload 전용).
 // Codex V33.347: each complete quote write carries one price/session/time bundle.
 /* [V33.721] 개인화 프로필 — 저장 형식을 좁게 검사한다(아무 JSON 이나 받지 않는다 · 4KB 상한). */
+/* [V33.942] 모의계좌 시작금 — 미국 $1만 · 한국 1,000만 원 · 일본 ¥100만(≈930만 원) · 중국 CN¥5만(≈950만 원) — 네 시장이 비슷한 원화 규모 */
+const LUX_START = { us: 10000, kr: 10000000, jp: 1000000, cn: 50000 };
+const LUX_PF_MKTS = ["us", "kr", "jp", "cn"];
 const LUX_PROFILE = { risk: ["safe", "mid", "aggr"], mkts: ["us", "kr"], horizon: ["scalp", "swing", "long"], exp: ["new", "mid", "pro"], watchMax: 40 };
 function luxProfileClean(b) {
   const P = LUX_PROFILE, o = {};
@@ -9062,7 +9065,7 @@ function luxProfileClean(b) {
   o.pf = null;
   if (b.pf && typeof b.pf === "object") {
     const num = function (v, lo, hi) { v = Number(v); return isFinite(v) && v >= lo && v <= hi ? v : null; };
-    for (const mk of P.mkts) {
+    for (const mk of LUX_PF_MKTS) {   // [V33.942] 일본·중국 모의계좌
       const a = b.pf[mk]; if (!a || typeof a !== "object") continue;
       const start = num(a.start, 1, 1e12), cash = num(a.cash, 0, 1e13); if (start == null || cash == null) continue;
       const pos = {}; let n = 0;
@@ -9121,7 +9124,7 @@ async function _luxProfileApi(DB, uid, request) {
        이제 ① 빠진 시장은 서버 것을 지킨다(초기화는 resetMk 로만) ② 마지막 활동(거래·예약·개설 시각)이 서버보다 옛것이면 서버 것을 지킨다. 지킨 시장은 pfKept 로 알려 화면이 맞춘다. */
     const _act = function (a) { if (!a) return 0; let t = Number(a.t0) || 0; (a.hist || []).forEach(function (h) { if (h[0] > t) t = h[0]; }); (a.ord || []).forEach(function (o) { if (o.t > t) t = o.t; }); Object.keys(a.pos || {}).forEach(function (k) { const x = a.pos[k]; if (x && x.t > t) t = x.t; }); return t; };
     const _reset = Array.isArray(b && b.resetMk) ? b.resetMk : [], _kept = [];
-    if (old && old.pf) for (const mk of ["us", "kr"]) {
+    if (old && old.pf) for (const mk of LUX_PF_MKTS) {
       const om = old.pf[mk]; if (!om || _reset.indexOf(mk) >= 0) continue;
       const nm = prof.pf && prof.pf[mk];
       if (!nm || _act(nm) < _act(om) || (nm.t0 !== om.t0 && _act(nm) <= _act(om))) { (prof.pf || (prof.pf = {}))[mk] = om; _kept.push(mk); }
@@ -9176,8 +9179,21 @@ async function _luxLbPut(DB, h, pf) {
 const _luxRate = new Map();
 function luxRateOk(key) { const now = Date.now(), r = _luxRate.get(key) || { t: now, n: 0 }; if (now - r.t > 60000) { r.t = now; r.n = 0; } r.n++; _luxRate.set(key, r); if (_luxRate.size > 5000) _luxRate.clear(); return r.n <= 30; }
 function _luxSrvPx(qv) { if (!qv) return null; const st = qv.mstate; if (st === "PRE" && qv.pre > 0) return qv.pre; if ((st === "POST" || st === "POSTPOST") && qv.post > 0) return qv.post; return qv.price > 0 ? qv.price : null; }
+/* [V33.942] 일본(.T)·중국(.SS) 시세는 D1 이 아니라 R2 사본(live_jp/live_cn · DO 가 쓴 것) — 격리 10초 기억 */
+async function _luxEtcQuotes(syms, out) {
+  const P0 = globalThis.__PUB; if (!P0 || !syms.length) return;
+  const C = globalThis.__etcQC || (globalThis.__etcQC = {});
+  for (const g of ["jp", "cn"]) {
+    const need = syms.filter(function (s) { return g === "jp" ? /\.T$/.test(s) : /\.SS$/.test(s); }); if (!need.length) continue;
+    let q = C[g] && Date.now() - C[g].at < 10000 ? C[g].q : null;
+    if (!q) { try { const o = await P0.get(g === "jp" ? LIVE_JP_KEY : LIVE_CN_KEY); const j = o ? JSON.parse(await o.text()) : null; q = (j && j.q) || {}; C[g] = { at: Date.now(), q: q }; } catch (e) { q = {}; } }
+    for (const s of need) { const v = q[s]; if (v && v[0] > 0) out[s] = { price: +v[0], prevClose: v[2] || null, dayPct: v[1], mstate: "REGULAR", ts: v[4] || 0 }; }
+  }
+}
 async function _luxQuotes(DB, syms) {
   const out = {}; syms = Array.from(new Set(syms)).slice(0, 2000);
+  const _etc = syms.filter(function (s) { return /\.(T|SS)$/.test(s); }); syms = syms.filter(function (s) { return !/\.(T|SS)$/.test(s); });
+  try { await _luxEtcQuotes(_etc, out); } catch (e) {}
   for (let i = 0; i < syms.length; i += 100) {
     const ck = syms.slice(i, i + 100), st = DB.prepare("SELECT k, v FROM state WHERE k IN (" + ck.map(function () { return "?"; }).join(",") + ")");
     const rw = await st.bind.apply(st, ck.map(function (x) { return "quote:" + x; })).all();
@@ -9190,11 +9206,11 @@ async function _luxQuotes(DB, syms) {
 async function luxLedgerCheck(DB, oldPf, newPf) {
   if (!newPf) return { ok: true };
   const need = [], plan = [];
-  for (const mk of ["us", "kr"]) {
+  for (const mk of LUX_PF_MKTS) {
     const a = newPf[mk]; if (!a) continue;
     const o = oldPf && oldPf[mk] && oldPf[mk].t0 === a.t0 ? oldPf[mk] : null;
     const base = o ? { cash: o.cash, pos: o.pos || {}, last: (o.hist && o.hist[0] && o.hist[0][0]) || 0 } : { cash: a.start, pos: {}, last: 0 };
-    if (!o && a.start !== (mk === "kr" ? 10000000 : 10000)) return { ok: false, why: "시작금" };
+    if (!o && a.start !== LUX_START[mk]) return { ok: false, why: "시작금" };
     const fresh = (a.hist || []).filter(function (t) { return t[0] > base.last; }).sort(function (x, y) { return x[0] - y[0]; });
     if (fresh.length > 60) return { ok: false, why: "거래 수" };
     fresh.forEach(function (t) { need.push(t[2]); });
@@ -9204,6 +9220,8 @@ async function luxLedgerCheck(DB, oldPf, newPf) {
   for (const p of plan) {
     let cash = p.base.cash; const pos = {}; Object.keys(p.base.pos).forEach(function (k) { pos[k] = p.base.pos[k].q; });
     for (const t of p.fresh) {
+      const _sm = /\.(KS|KQ)$/.test(t[2]) ? "kr" : /\.T$/.test(t[2]) ? "jp" : /\.SS$/.test(t[2]) ? "cn" : "us";   // [V33.942] 계좌 시장과 종목 시장이 같아야
+      if (_sm !== p.mk) return { ok: false, why: "시장 " + t[2] };
       const qv = Q[t[2]], sp = _luxSrvPx(qv), rp = qv && qv.price > 0 ? qv.price : null;
       if (!sp && !rp) return { ok: false, why: "시세 없음 " + t[2] };
       const near = function (ref) { return ref && Math.abs(t[4] / ref - 1) <= 0.03; };
@@ -59566,7 +59584,7 @@ async function pushApi(path, request, env, cors) {
 export default {
   // [V12.128] 모든 D1 접근을 과부하 재시도 래퍼로 감싼다(호출부 160여 곳을 건드리지 않고 일괄 적용).
   async fetch(request, env, ctx) {
-    __R2 = env.MODELS || null; cycMemoReset();
+    __R2 = env.MODELS || null; cycMemoReset(); globalThis.__PUB = env.PUB || null;
     const _env = Object.assign({}, env, { DB: wrapD1(env.DB) });
     // 요청 쪽은 이 아이솔레이트가 무거운 읽기를 하고 있을 때만 차단기 상태를 확인한다(가벼운 요청·캐시 적중은 D1 0회 유지)
     try { if (__d1SinceRefresh >= D1_HEAVY_PER_CALL) await d1SaverRefresh(env.DB); } catch (e) {}

@@ -92,5 +92,5 @@
     if (last && last.s === sym) draw(last); else h.innerHTML = '<div class="obh"><b>호가 · 체결</b><span>불러오는 중…</span></div>';
     pull();
   }
-  window.luxOB = { open: open, mount: mount };
+  window.luxOB = { open: open, mount: mount, last: function (s) { return last && s && s === sym && last.ok !== false ? last : null; } };   // [V33.942] 주문창이 같은 호가를 바로 쓴다
 })();

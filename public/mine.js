@@ -19,7 +19,7 @@
   var prof = null; try { prof = JSON.parse(localStorage.getItem(PROFK) || "null"); } catch (e) {}
   prof = Object.assign({}, DEF, prof || {});
   var tab = "home", acMk = "us", wFilter = "all", PB = null, pbTs = 0, loaded = false, saveT = 0;
-  var MK = { us: "미국", kr: "한국" }, RISK = { safe: "안정형", mid: "중립형", aggr: "공격형" }, HOR = { scalp: "단타", swing: "스윙", long: "중장기" }, EXP = { "new": "처음", mid: "경험", pro: "전문가" };
+  var MK = { us: "미국", kr: "한국", jp: "일본", cn: "중국" }, RISK = { safe: "안정형", mid: "중립형", aggr: "공격형" }, HOR = { scalp: "단타", swing: "스윙", long: "중장기" }, EXP = { "new": "처음", mid: "경험", pro: "전문가" };
   var REG = { SURGE: "급등장", BULL: "상승장", NEUTRAL: "횡보장", BEAR: "하락장", CRASH: "급락장" };
   var REGC0 = { SURGE: "#FF5C5C", BULL: "#FF8C7A", NEUTRAL: "#E2C766", BEAR: "#7FA6FF", CRASH: "#5C86FF" }, REGCL = { SURGE: "#B42318", BULL: "#B54708", NEUTRAL: "#7A5A00", BEAR: "#1D4ED8", CRASH: "#1E3A8A" };   // [V33.734] 라이트는 흰 바탕 대비 4.5:1 이상
   var REGC = new Proxy({}, { get: function (o, k) { return (document.documentElement.getAttribute("data-theme") === "light" ? REGCL : REGC0)[k]; } });
@@ -30,7 +30,8 @@
     BEAR: { safe: "신규 매수 줄이고 현금·방어주", mid: "소액·분할만, 손절 엄수", aggr: "인버스·단기 반등만 짧게" },
     CRASH: { safe: "신규 매수 멈추고 현금 보존", mid: "관망 · 첫 양봉 뒤 소액만", aggr: "공황 반등 단타만, 손절 짧게" }
   };
-  var START = { us: 10000, kr: 10000000 };
+  var START = { us: 10000, kr: 10000000, jp: 1000000, cn: 50000 };   // [V33.942] 일본 ¥100만 · 중국 CN¥5만(서버 LUX_START 와 같다)
+  var MKS = ["us", "kr", "jp", "cn"];
   var TERMS_VER = "2026-11-02";   // [V33.734] 약관·개인정보처리방침 판 — 가입 때 서버에 동의 기록(판·시각)으로 남는다
   /* [V33.732] 비밀번호 보기 버튼(사용자 11/2 "입력한 비밀번호 볼 수 있게") — 누르면 글자로 보이고 다시 누르면 가린다 */
   var EYE = '<button type="button" class="eye" data-eye="1" aria-label="비밀번호 보기" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>';
@@ -41,7 +42,11 @@
   }, true);
   var ACOL = ["#9DB4E8", "#7FA6FF", "#E2C766", "#FF8C7A", "#B9A6FF", "#5FC8E8", "#9BD67A", "#F0A0C8"];
   var isKr = function (s) { return /\.(KS|KQ)$/.test(s); };
+  var TZ = { us: "America/New_York", kr: "Asia/Seoul", jp: "Asia/Tokyo", cn: "Asia/Shanghai" }, OPENM = { us: 570, kr: 540, jp: 540, cn: 570 };
+  var mkOf = function (s) { s = String(s || ""); return /\.(KS|KQ)$/.test(s) ? "kr" : /\.T$/.test(s) ? "jp" : /\.SS$/.test(s) ? "cn" : "us"; };   // [V33.942]
   var fmt = function (mk, v, sign) { if (v == null || !isFinite(v)) return "—"; var a = Math.abs(v), s = sign ? (v >= 0 ? "+" : "−") : (v < 0 ? "−" : "");
+    if (mk === "jp") return s + "¥" + Math.round(a).toLocaleString();
+    if (mk === "cn") return s + "CN¥" + a.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return mk === "kr" ? s + "₩" + Math.round(a).toLocaleString() : s + "$" + a.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var pctS = function (v) { return v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2) + "%"; };
   var cls = function (v) { return v == null ? "" : v >= 0 ? "up" : "dn"; };
@@ -120,14 +125,14 @@
   function quotes() { return window.__lastQuotesArr || []; }
   window.addEventListener("lux:luxmini", function () { var pm = $("page-mine"); if (pm && pm.classList.contains("active")) try { draw(); } catch (e) {} });   // [V33.783] LUX-Mini 가중치 도착 → 다시 그리기
   var _qT = 0; window.addEventListener("lux:quotes", function () { var pm = $("page-mine"); if (!pm || !pm.classList.contains("active") || Date.now() - _qT < 5000) return; _qT = Date.now(); try { draw(); } catch (e) {} });   // [V33.780] 데이마켓 실시간
-  function q(sym) { var a = quotes(); for (var i = 0; i < a.length; i++) if (a[i].symbol === sym) return a[i]; return null; }
+  function q(sym) { if (window.luxEtc && /\.(T|SS)$/.test(String(sym || ""))) { window.luxEtc.want(true, "mine", window.luxEtc.region(sym)); return window.luxEtc.get(sym); } var a = quotes(); for (var i = 0; i < a.length; i++) if (a[i].symbol === sym) return a[i]; return null; }   // [V33.942] 일본·중국 시세
   /* [V33.746] 등락률은 ★보여 주는 가격과 같은 기준★(전일 종가 대비) — 종전엔 가격은 시간외 체결가인데 등락은 정규장 값이라 서로 안 맞았다 */
   function chg(x) { if (!x) return null; if (x.price > 0 && x.prevClose > 0) return (x.price / x.prevClose - 1) * 100; var v = typeof x.dayPct === "number" ? x.dayPct : x.regPct; return typeof v === "number" ? v : null; }
   function px(x) { return x && x.price > 0 ? x.price : null; }
-  function liveItem(sym) { var mk = isKr(sym) ? "kr" : "us", it = (PB && PB.live && PB.live[mk] && PB.live[mk].items) || []; for (var i = 0; i < it.length; i++) if (it[i].s === sym) return it[i]; return null; }
+  function liveItem(sym) { var mk = mkOf(sym), it = (PB && PB.live && PB.live[mk] && PB.live[mk].items) || []; for (var i = 0; i < it.length; i++) if (it[i].s === sym) return it[i]; return null; }
   function priceOf(sym) { var p = px(q(sym)); if (p) return p; var it = liveItem(sym); return it && it.px > 0 ? it.px : null; }   // [V33.724] 워치리스트 밖 AI 후보도 살 수 있게(판정 시세)
   function nm(sym) { var x = q(sym); if (x && x.name) return x.name; var it = liveItem(sym); return (it && it.nm) || sym; }
-  function short(sym) { return isKr(sym) ? sym.split(".")[0] : sym; }
+  function short(sym) { return /\.(KS|KQ|T|SS)$/.test(sym) ? sym.split(".")[0] : sym; }
   function picksAll(mk) {
     var lv = PB && PB.live && PB.live[mk];
     return ((lv && lv.items) || []).filter(function (it) { return !!it.pb; }).map(function (it) {
@@ -157,7 +162,7 @@
     if (prof.exp === "new") head = r.tier === 0 ? "AI가 지금 사려는 종목" : r.tier === 1 ? "AI가 골랐지만 아직 검증 중" : "AI 점수가 높은 종목";
     return head + " · OMNI-Q 상위 " + top + "%" + (r.stop ? " · 손절 −" + Number(r.stop).toFixed(0) + "%" : "");
   }
-  function sigOf(sym) { var a = picksAll(isKr(sym) ? "kr" : "us"); for (var i = 0; i < a.length; i++) if (a[i].s === sym) return a[i]; return null; }
+  function sigOf(sym) { var a = picksAll(mkOf(sym)); for (var i = 0; i < a.length; i++) if (a[i].s === sym) return a[i]; return null; }
   /* [V33.748] ★MY 홈·AI 추천이 늦게 뜨던 것★(사용자 11/4) — /api/playbook(197KB · 0.2~1.3초)을 MY 를 열 때에야 받아 그동안 순위가 비었다.
      ① 받은 판정의 필요한 칸만 기기에 보관(lux-pb · 6시간) → MY 를 열면 바로 그린다 ② 뒤에서 새로 받아 바꾼다 ③ 로그인한 사람은 접속 4초 뒤 미리 받아 둔다. */
   var PBK = "lux-pb", pbBusy = false;
@@ -179,15 +184,15 @@
   // ── 모의계좌 ──
   function acct(mk) { if (!prof.pf) prof.pf = {}; if (!prof.pf[mk]) prof.pf[mk] = { start: START[mk], cash: START[mk], pos: {}, hist: [], t0: Date.now() }; return prof.pf[mk]; }
   /* [V33.757] ★계정이 생기면 미국·한국 모의계좌 둘 다 바로 연다★(사용자 11/4) — 서버 사본을 받은 뒤(synced)에만: 다른 기기에서 이미 연 계좌를 새 빈 계좌로 덮지 않게 */
-  function ensureAccts() { if (!isAuth() || !synced) return; var made = 0; ["us", "kr"].forEach(function (m) { if (!prof.pf || !prof.pf[m]) { acct(m); made++; } }); if (made) { persist(); draw(); } }
+  function ensureAccts() { if (!isAuth() || !synced) return; var made = 0; MKS.forEach(function (m) { if (!prof.pf || !prof.pf[m]) { acct(m); made++; } }); if (made) { persist(); draw(); } }
   function has(mk) { return !!(prof.pf && prof.pf[mk]); }
-  function held(sym) { var mk = isKr(sym) ? "kr" : "us"; return has(mk) && prof.pf[mk].pos[sym] ? prof.pf[mk].pos[sym].q : 0; }
+  function held(sym) { var mk = mkOf(sym); return has(mk) && prof.pf[mk].pos[sym] ? prof.pf[mk].pos[sym].q : 0; }
   /* [V33.770] ★'오늘' = 시세가 속한 장(세션)★ — 종전엔 달력 날짜(미 동부 자정)로 갈라, 자정이 지나 다음 장이 열리기 전엔 어제 장에서 산 종목을
      '오늘 산 것 아님' 으로 보고 전일 종가 기준(+$118)으로 셌다(총손익 −$31 과 불일치 · 사용자 11/4). 이제 지금 시세의 기준 전일 종가가 정해진 뒤(직전 장 마감 뒤)에 산 보유는 평단 기준.
      장 시각: 미 09:30~16:00 ET · 한 09:00~15:30 KST · 주말 건너뜀(휴장일은 모름 — 드묾). 장전(PRE)은 곧 열 장을 '지금 장' 으로 본다(전일 종가가 넘어와 있다). */
   function _tzParts(tz, ts) { var o = {}; try { new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(ts)).forEach(function (x) { o[x.type] = x.value; }); } catch (e) {} return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute }; }
   function _sessOpen(mk, ts) {   // ts 이전(포함) 가장 최근 장 시작 시각(ms)
-    var tz = mk === "kr" ? "Asia/Seoul" : "America/New_York", om = mk === "kr" ? 540 : 570, L = _tzParts(tz, ts);
+    var tz = TZ[mk] || TZ.us, om = OPENM[mk] || 570, L = _tzParts(tz, ts);
     if (!L.y) return ts - 86400000;
     for (var k = 0; k < 8; k++) {
       var D = new Date(Date.UTC(L.y, L.m - 1, L.d - k)), wd = D.getUTCDay();
@@ -207,7 +212,7 @@
     if (p.t > 1e12 && p.t > _refCloseAt(mk, s)) return [p.q * (x - p.avg), p.avg > 0 ? (x / p.avg - 1) * 100 : null];
     return c != null && c > -100 ? [p.q * x * (c / (100 + c)), c] : [0, null];
   }
-  function todayKey(mk, ts) { try { return new Date(ts || Date.now()).toLocaleDateString("en-CA", { timeZone: mk === "kr" ? "Asia/Seoul" : "America/New_York" }); } catch (e) { return new Date(ts || Date.now()).toDateString(); } }
+  function todayKey(mk, ts) { try { return new Date(ts || Date.now()).toLocaleDateString("en-CA", { timeZone: TZ[mk] || TZ.us }); } catch (e) { return new Date(ts || Date.now()).toDateString(); } }
   function dayPct(sym) { var c = chg(q(sym)); if (c == null) { var it = liveItem(sym); if (it && typeof it.dp === "number") c = it.dp; } return c; }
   function val(mk) {
     /* [V33.741] 평가는 priceOf(관심종목 밖 AI 후보 시세까지) · 오늘 변동(보유 × 오늘 등락) · 시작일이 비정상이면 1일(테스트·옛 기록에서 '20760일' 로 보였다) */
@@ -271,18 +276,19 @@
      열린 창: 미 04:00~20:00 ET(프리·정규·애프터) · 한 08:00~08:50 · 09:00~15:30 · 15:40~20:00 KST(넥스트레이드 프리·정규·애프터) · 주말 휴장.
      휴장일은 시세의 장 상태(CLOSED 등 · 15분 안 시세)로 안다. 닫혀 있으면 시장가는 막고 예약(지정가)만 받는다 · 예약·익절·손절도 열린 시간에만 체결. */
   function mktOpen(mk, sym) {
-    var L = _tzParts(mk === "kr" ? "Asia/Seoul" : "America/New_York", Date.now()); if (!L.y) return true;
+    var L = _tzParts(TZ[mk] || TZ.us, Date.now()); if (!L.y) return true;
     var wd = new Date(Date.UTC(L.y, L.m - 1, L.d)).getUTCDay(), mins = L.h * 60 + L.mi;
     if (wd === 0 || wd === 6) return false;
-    var win = mk === "kr" ? [[480, 530], [540, 930], [940, 1200]] : [[240, 1200]];
+    /* [V33.942] 일본 09:00~11:30·12:30~15:30(도쿄) · 중국 09:30~11:30·13:00~15:00(상하이) — 정규장만 체결 */
+    var win = mk === "kr" ? [[480, 530], [540, 930], [940, 1200]] : mk === "jp" ? [[540, 690], [750, 930]] : mk === "cn" ? [[570, 690], [780, 900]] : [[240, 1200]];
     if (!win.some(function (w) { return mins >= w[0] && mins < w[1]; })) return false;
     var x = sym ? q(sym) : null;
     if (x && x.mstate && Date.now() - (Number(x.ts) || 0) < 15 * 60000 && /^(CLOSED|POSTPOST|PREPRE|HOLIDAY)$/.test(x.mstate)) return false;
     return true;
   }
-  function mktNext(mk) { return mk === "kr" ? "다음 장(08:00 프리마켓)" : "다음 장(04:00 ET 프리마켓)"; }
+  function mktNext(mk) { return mk === "kr" ? "다음 장(08:00 프리마켓)" : mk === "jp" ? "다음 장(09:00 도쿄)" : mk === "cn" ? "다음 장(09:30 상하이)" : "다음 장(04:00 ET 프리마켓)"; }
   function trade(side, sym, qty) {
-    var mk = isKr(sym) ? "kr" : "us", a = acct(mk), price = priceOf(sym);
+    var mk = mkOf(sym), a = acct(mk), price = priceOf(sym);
     if (!mktOpen(mk, sym)) return "지금은 장이 모두 닫혀 있어요 — 예약 주문만 걸 수 있습니다(" + mktNext(mk) + "에 가격이 닿으면 체결)";
     qty = Math.floor(qty);
     if (!price) return "시세가 없어 체결할 수 없습니다";
@@ -407,6 +413,7 @@
       "#mineSheet .fld{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#98A2B3}#mineSheet .fld i{font-style:normal;float:right}#mineSheet .fld em{font-style:normal;font-size:12px}#mineSheet .stp2{display:flex;align-items:center;gap:6px;background:#0D1014;border-radius:12px;padding:4px}#mineSheet .stp2 button{width:44px;height:42px;border-radius:9px;border:0;background:#20262F;color:#EEF1F5;font-size:20px;cursor:pointer}#mineSheet .stp2 input{flex:1;min-width:0;height:42px;border:0;background:transparent;color:#EEF1F5;text-align:center;font-size:18px;font-weight:700;font-family:inherit;font-variant-numeric:tabular-nums;outline:0}",
       "#mineSheet .tpsl{border-top:1px solid #232935;padding-top:12px;display:flex;flex-direction:column;gap:10px}#mineSheet .tph{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600}#mineSheet .sw{width:48px;height:28px;border-radius:14px;border:0;background:#3A414D;position:relative;cursor:pointer;padding:0}#mineSheet .sw i{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:10px;background:#fff;transition:.2s}#mineSheet .sw.on{background:#9DB4E8}#mineSheet .sw.on i{left:24px}",
       "#mineSheet .tpg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#mineSheet .tpg label{min-width:0;display:flex;flex-direction:column;gap:4px;border-radius:12px;padding:10px;font-size:12px}#mineSheet .tpg .tp{border:1px solid #5A2A30;color:#FF8A94}#mineSheet .tpg .sl{border:1px solid #23406E;color:#7FB0FF}#mineSheet .tpg input{width:100%;box-sizing:border-box;height:36px;border:0;border-radius:8px;background:#0D1014;color:#EEF1F5;font-size:16px;font-weight:700;padding:0 8px;font-family:inherit;min-width:0}#mineSheet .tpg em{font-style:normal;color:#98A2B3}#mineSheet .qc{display:flex;gap:4px}#mineSheet .qc button{flex:1;min-width:0;padding:0;min-height:30px;border-radius:7px;border:1px solid #2E3542;background:transparent;color:#C7CDD6;font-size:11.5px;cursor:pointer}",
+      "#mineSheet .shob{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:12px;font-variant-numeric:tabular-nums}#mineSheet .shob .c{display:flex;flex-direction:column;gap:2px}#mineSheet .shob .t{font-size:11px;color:#7E8796;grid-column:1/-1;display:flex;justify-content:space-between}#mineSheet .shob button{display:flex;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:8px;border:0;background:rgba(127,127,127,.08);color:inherit;font:inherit;cursor:pointer;min-height:28px}#mineSheet .shob .a button b{color:#2160D8}#mineSheet .shob .b button b{color:#D42F2F}#mineSheet .shob button.on{outline:1.5px solid var(--c)}#mineSheet .shob button i{font-style:normal;opacity:.7}" +
       "#mineSheet .sum{background:#0D1014;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:13px}#mineSheet .sum div{display:flex;justify-content:space-between;gap:10px}#mineSheet .sum span:first-child{color:#98A2B3}#mineSheet .note2{font-size:13px;line-height:1.55;color:#C7CDD6;background:#0D1014;border-radius:12px;padding:10px 12px}#mineSheet .sh{max-height:92vh;overflow-y:auto}",
       "#mineSheet{position:fixed;inset:0;z-index:9999;background:rgba(4,8,16,.62);display:flex;align-items:flex-end;justify-content:center}",
       "#mineSheet .sh{width:min(520px,100%);background:#181C24;border-radius:22px 22px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));color:#EEF1F5;display:flex;flex-direction:column;gap:14px;font-size:14px}",
@@ -482,17 +489,17 @@
     var x = q(sym), c = chg(x), p = px(x), li = (!p || c == null) ? liveItem(sym) : null;
     if (!p && li) p = li.px; if (c == null && li && typeof li.dp === "number") c = li.dp;
     return '<div class="row" data-open="' + esc(sym) + '">' + (rank ? '<span class="rk' + (tier === 0 ? " hot" : "") + '">' + rank + "</span>" : '<div class="av">' + esc(short(sym).slice(0, 4)) + "</div>") + '<div class="l"><span class="nm">' + esc(nm(sym)) + (tags || "") + '</span><span class="sb">' + esc(sub) + "</span></div>" +
-      '<div class="r"><span class="p">' + (p ? (isKr(sym) ? "₩" + Math.round(p).toLocaleString() : "$" + p.toFixed(2)) : "—") + '</span><span class="' + cls(c) + '" style="font-size:12.5px">' + pctS(c) + "</span></div>" + (right || "") + "</div>";
+      '<div class="r"><span class="p">' + (p ? pxS(mkOf(sym), p) : "—") + '</span><span class="' + cls(c) + '" style="font-size:12.5px">' + pctS(c) + "</span></div>" + (right || "") + "</div>";
   }
   /* [V33.778] ★AI 가 실제로 산 종목 표시★(사용자 11/6) — 서버 모의계좌(AI)의 지금 보유(상태 positions) · 최근 매수(매매법 AI 기록 · 15건). 추가 요청 0(이미 받은 상태·판정 사본). */
   function aiPos(mk) { var st = window.__lastState, p = st && st.positions && st.positions[mk]; return Array.isArray(p) ? p : []; }
-  function aiHeld(sym) { var mk = isKr(sym) ? "kr" : "us"; return aiPos(mk).some(function (x) { return x.symbol === sym && x.qty > 0; }); }
+  function aiHeld(sym) { var mk = mkOf(sym); return aiPos(mk).some(function (x) { return x.symbol === sym && x.qty > 0; }); }
   function aiBought(sym) { var r = (PB && PB.recent) || []; for (var i = 0; i < r.length; i++) if (r[i].symbol === sym && Date.now() - r[i].ts < 30 * 864e5) return r[i]; return null; }
   function aiTag(sym) { return aiHeld(sym) ? '<span class="pill ai">AI 보유 중</span>' : aiBought(sym) ? '<span class="pill ai2">AI 매수함</span>' : ""; }
   /* [V33.778] ★AI 전망(단기·중기·장기)★ — outlook.js 규칙 엔진(브라우저 계산 · 서버 0) */
   function outlookOf(sym) {
     var L = window.luxOutlook, st = window.__lastState, x = q(sym); if (!L || !x) return null;
-    var mk = isKr(sym) ? "kr" : "us", rg = PB && PB.markets && PB.markets[mk] && PB.markets[mk].regime;
+    var mk = mkOf(sym), rg = PB && PB.markets && PB.markets[mk] && PB.markets[mk].regime;
     return L.stock(x, st ? L.ctxOf(st, mk, rg) : null, { earnDays: earnDays(sym) });
   }
   function outlookHtml(sym) {
@@ -563,7 +570,7 @@
     var mk = has(acMk) ? acMk : (has("us") ? "us" : has("kr") ? "kr" : acMk), v = val(mk), h = "", hr = new Date().getHours();
     h += '<div class="hi"><span>' + (hr < 12 ? "좋은 아침이에요" : hr < 18 ? "좋은 오후예요" : "좋은 저녁이에요") + (prof.nick ? ", <b>" + esc(prof.nick) + "</b>님" : "") + '</span><span class="mu">' + RISK[prof.risk] + " · " + HOR[prof.horizon] + "</span></div>";
     h += '<div class="mhome"><div class="mcol a">';
-    h += '<section class="card" aria-label="모의계좌"><div class="ct"><span>모의계좌 총자산</span><span class="seg">' + ["us", "kr"].map(function (m) { return '<button type="button" data-acmk="' + m + '" class="' + (m === mk ? "on" : "") + '">' + MK[m] + "</button>"; }).join("") + "</span></div>" +
+    h += '<section class="card" aria-label="모의계좌"><div class="ct"><span>모의계좌 총자산</span><span class="seg">' + MKS.map(function (m) { return '<button type="button" data-acmk="' + m + '" class="' + (m === mk ? "on" : "") + '">' + MK[m] + "</button>"; }).join("") + "</span></div>" +
       (v ? '<div class="h1">' + fmt(mk, v.eq) + '</div><div class="' + cls(v.ret) + '">' + fmt(mk, v.eq - prof.pf[mk].start, true) + " (" + pctS(v.ret) + ") · 시작 후 " + v.days + "일</div>" + (v.n ? '<div class="today">오늘 <b class="' + cls(v.day) + '">' + fmt(mk, v.day, true) + " (" + pctS(v.dayPct) + ")</b> · 보유 " + v.n + "종목</div>" : "")
          : '<div class="h2" style="margin:6px 0 2px">가상 ' + fmt(mk, START[mk]) + '으로 AI 후보를 따라 사 보세요</div><div class="note">실제 돈은 쓰지 않습니다 · 내 성적이 이 기기에만 쌓입니다</div>') +
       (v ? '<div class="mkpi"><div><span>주문 가능</span><b>' + fmt(mk, v.cash) + '</b></div><div><span>주식 평가</span><b>' + fmt(mk, v.mv) + '</b></div><div><span>평가손익</span><b class="' + cls(v.upl) + '">' + fmt(mk, v.upl, true) + '</b></div><div><span>보유</span><b>' + (v.n || 0) + '종목</b></div></div>' : '') +
@@ -585,7 +592,7 @@
     return h;
   }
   /* [V33.746] ★보유 종목은 관심에 늘 보인다★(사용자 11/4) — 관심에 안 담았어도 들고 있으면 맨 위에 · 다 팔면 사라진다(직접 담은 종목은 그대로 남음) */
-  function heldSyms() { var o = []; ["us", "kr"].forEach(function (m) { if (has(m)) Object.keys(prof.pf[m].pos || {}).forEach(function (k) { if (prof.pf[m].pos[k].q > 0) o.push(k); }); }); return o; }
+  function heldSyms() { var o = []; MKS.forEach(function (m) { if (has(m)) Object.keys(prof.pf[m].pos || {}).forEach(function (k) { if (prof.pf[m].pos[k].q > 0) o.push(k); }); }); return o; }
   function watch() {
     var hs = heldSyms(), all = hs.concat(prof.watch.filter(function (s) { return hs.indexOf(s) < 0; })), list = all.slice();
     if (wFilter === "sig") list = list.filter(function (s) { return !!sigOf(s); });
@@ -603,7 +610,7 @@
   }
   /* [V33.778] ★AI 코치·종목 조언★ — public/advisor.js(규칙·템플릿 · 브라우저 계산 · 서버 0). 이 화면이 가진 값만 넘긴다. */
   function advCtx(mk) {
-    var st = window.__lastState, want = mk === "kr" ? "^KS11" : "^GSPC", md = null;
+    var st = window.__lastState, want = { kr: "^KS11", jp: "^N225", cn: "000001.SS" }[mk] || "^GSPC", md = null;
     ((st && st.indices) || []).forEach(function (x) { if (x.symbol === want && typeof x.dayPct === "number") md = x.dayPct; });
     return { mk: mk, regime: PB && PB.markets && PB.markets[mk] && PB.markets[mk].regime, mktDay: md };
   }
@@ -632,7 +639,7 @@
       '<ul class="adv-a">' + a.actions.map(function (x) { return "<li>" + AD.span(x) + "</li>"; }).join("") + '</ul><div class="adv-n">' + AD.span(a.note) + "</div></div></details>";
   }
   function acctTab() {
-    var mk = acMk, h = '<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 12px"><span class="h2">내 모의계좌</span><span class="seg">' + ["us", "kr"].map(function (m) { return '<button type="button" data-acmk="' + m + '" class="' + (m === mk ? "on" : "") + '">' + MK[m] + "</button>"; }).join("") + "</span></div>";
+    var mk = acMk, h = '<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 12px"><span class="h2">내 모의계좌</span><span class="seg">' + MKS.map(function (m) { return '<button type="button" data-acmk="' + m + '" class="' + (m === mk ? "on" : "") + '">' + MK[m] + "</button>"; }).join("") + "</span></div>";
     if (!has(mk)) return h + '<section class="card"><div class="h2">' + MK[mk] + ' 모의계좌가 아직 없습니다</div><div class="note" style="margin-top:4px">가상 ' + fmt(mk, START[mk]) + '으로 시작 · 실제 돈은 쓰지 않습니다</div><div class="btns"><button type="button" class="b pri" data-open-acct="' + mk + '">계좌 만들기</button></div></section>';
     var a = prof.pf[mk], v = val(mk), ks = Object.keys(a.pos);
     h += '<section class="card"><div class="ct"><span>총자산 · ' + v.days + '일째</span></div><div class="h1">' + fmt(mk, v.eq) + '</div><div class="' + cls(v.ret) + '">' + fmt(mk, v.eq - a.start, true) + " (" + pctS(v.ret) + ")</div>" + (v.n ? '<div class="today">오늘 <b class="' + cls(v.day) + '">' + fmt(mk, v.day, true) + " (" + pctS(v.dayPct) + ")</b></div>" : "") +
@@ -714,8 +721,8 @@
       (isAuth() ? li("meOut", "↩", "로그아웃", "") : "") + "</section>";
     /* [V33.874] 화면 · 유리 설정(lux-liquid.js 의 luxGlassUI — 이 기기에만 저장) */
     if (window.luxGlassUI) h += '<div class="sec">화면 · 유리</div><section class="card lgset">' + window.luxGlassUI.html() + "</section>";
-    h += '<div class="sec">모의계좌</div><section class="card lst">' + ["us", "kr"].map(function (m) {
-      return '<button type="button" class="li" data-reset="' + m + '"><span class="ic" aria-hidden="true">' + (m === "us" ? "$" : "₩") + '</span><span class="lb">' + MK[m] + ' 계좌 처음부터</span><span class="rv">' + (has(m) ? fmt(m, val(m).eq) : "없음") + '</span><span class="ch" aria-hidden="true">›</span></button>'; }).join("") + "</section>";
+    h += '<div class="sec">모의계좌</div><section class="card lst">' + MKS.map(function (m) {
+      return '<button type="button" class="li" data-reset="' + m + '"><span class="ic" aria-hidden="true">' + ({ us: "$", kr: "₩", jp: "¥", cn: "元" }[m]) + '</span><span class="lb">' + MK[m] + ' 계좌 처음부터</span><span class="rv">' + (has(m) ? fmt(m, val(m).eq) : "없음") + '</span><span class="ch" aria-hidden="true">›</span></button>'; }).join("") + "</section>";
     /* [V33.734] 알림 · 약관 · 데이터(사용자 11/2 "체결 알림·이용 안내를 MY 내 정보로 · 동의서 · 데이터와 약관 제대로") */
     var pb = document.getElementById("btnPush"), pushOn = !!(pb && /켜짐/.test(pb.textContent || "")), pushOk = ("serviceWorker" in navigator) && ("PushManager" in window) || !!(window.__luxNative && window.__luxNative.on && window.__luxNative.on());
     h += '<div class="sec">알림</div><section class="card lst">' + (pushOk && window.__luxPush ? li("mePush", "🔔", "체결 알림", pushOn ? "켜짐" : "꺼짐") : '<div class="li" style="cursor:default"><span class="ic" aria-hidden="true">🔕</span><span class="lb">체결 알림</span><span class="rv">이 브라우저는 지원하지 않음</span></div>') + "</section>";
@@ -727,7 +734,7 @@
        '<a class="li" href="/terms#operator"><span class="ic" aria-hidden="true">ⓘ</span><span class="lb">운영자 정보</span><span class="rv"></span><span class="ch" aria-hidden="true">›</span></a>'].join("") + "</section>";
     h += '<div class="sec">내 데이터</div><section class="card"><div class="kvl">' +
       [["계정", isAuth() ? esc(nick) + " · 비밀번호 확인값만 저장" : "없음(로그인 안 함)"], ["약관 동의", isAuth() ? TERMS_VER + " 판" : "—"], ["투자 성향", prof.done ? "4항목" : "아직 없음"], ["관심종목", prof.watch.length + "개"],
-       ["모의계좌", ["us", "kr"].filter(has).map(function (m) { return MK[m] + " 거래 " + prof.pf[m].hist.length + "건"; }).join(" · ") || "없음"], ["보관 장소", "Cloudflare(미국) · 마지막 사용 후 1년 자동 삭제"]].map(function (r) { return "<div><span>" + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") +
+       ["모의계좌", MKS.filter(has).map(function (m) { return MK[m] + " 거래 " + prof.pf[m].hist.length + "건"; }).join(" · ") || "없음"], ["보관 장소", "Cloudflare(미국) · 마지막 사용 후 1년 자동 삭제"]].map(function (r) { return "<div><span>" + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") +
       '</div></section><section class="card lst">' + (isAuth() ? li("meSync", "☁", "지금 서버에 저장", isDirty() ? "보낼 변경 있음" : sync.ts ? "마지막 " + new Date(sync.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "최신") : "") + li("mineDelete", "🗑", "내 데이터 · 계정 삭제", "", " warn") + "</section>";
     h += '<section class="note" style="padding:2px 6px">· 모의투자 서비스입니다. 가상 자금이며 실제 주문·자금 이동이 없습니다.<br>· 화면의 후보·안내는 투자 권유가 아니며, 수익을 약속하지 않습니다. 투자 판단과 결과의 책임은 본인에게 있습니다.<br>· 저장 항목: 닉네임 · 비밀번호 확인값(비밀번호 자체는 저장하지 않음) · 성향 · 관심종목 · 모의계좌. 마지막 사용 후 1년이 지나면 자동 삭제되며, [내 데이터 · 계정 삭제]로 언제든 지울 수 있습니다.</section>';
     return h;
@@ -760,7 +767,7 @@
     var bar = $("mineDetailBar");
     if (!bar) { bar = document.createElement("section"); bar.id = "mineDetailBar"; bar.setAttribute("aria-label", "모의 매매"); var _tb = pg.querySelector("#detailContent .detail-toolbar"); if (_tb) _tb.parentNode.insertBefore(bar, _tb); else pg.insertBefore(bar, pg.firstChild);   /* [V33.749] 가격 머리 바로 아래(차트 도구줄 위) — 종전엔 페이지 맨 위 */
       bar.addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (!b) return; if (!isAuth()) { ask("mine"); return; } if (b.dataset.dbuy) sheet("B", detSym); else if (b.dataset.dsell) sheet("S", detSym); else if (b.dataset.drisk) sheet("R", detSym); else if (b.dataset.dwatch) { var i = prof.watch.indexOf(detSym); if (i >= 0) prof.watch.splice(i, 1); else if (prof.watch.length < 40) prof.watch.push(detSym); persist(); detail(detSym); } }); }
-    var hq = held(sym), on = prof.watch.indexOf(sym) >= 0, mk = isKr(sym) ? "kr" : "us", hp = has(mk) ? prof.pf[mk].pos[sym] : null, no = has(mk) ? (prof.pf[mk].ord || []).filter(function (o) { return o.s === sym; }).length : 0;
+    var hq = held(sym), on = prof.watch.indexOf(sym) >= 0, mk = mkOf(sym), hp = has(mk) ? prof.pf[mk].pos[sym] : null, no = has(mk) ? (prof.pf[mk].ord || []).filter(function (o) { return o.s === sym; }).length : 0;
     bar.innerHTML = '<div class="mdb"><div class="l"><span class="nm">내 모의계좌 · ' + esc(nm(sym)) + '</span><span class="sb">' + (hq ? "보유 " + hq.toLocaleString() + "주" + (hp && hp.tpPx ? " · 익절 " + pxS(mk, hp.tpPx) + " · 손절 " + pxS(mk, hp.slPx) : "") : "보유 없음") + (no ? " · 예약 " + no + "건" : "") + (has(mk) ? " · 주문 가능 " + fmt(mk, prof.pf[mk].cash) : " · 첫 주문 때 가상 " + fmt(mk, START[mk]) + " 계좌가 열립니다") + "</span></div>" +
       '<button type="button" class="wbtn2" data-dwatch="1">' + (on ? "관찰중" : "관찰") + '</button>' + (hq ? '<button type="button" class="wbtn2" data-drisk="1">TP/SL</button><button type="button" class="sell" data-dsell="1">매도</button>' : "") + '<button type="button" class="buy" data-dbuy="1">매수</button></div>';
   }
@@ -794,12 +801,12 @@
      · 매수/매도 탭 · 시장가 / 예약(지정가 — 그 가격에 닿으면 체결) · 가격·수량 ± (호가 단위) · 수량 10/25/50/최대
      · 익절가(TP)·손절가(SL) — 매수와 함께 걸어 두면 체결된 보유에 붙는다. 보유 종목은 [익절·손절]로 따로 고친다.
      · 체결은 이 화면이 시세를 보고 한다(앱이 열려 있을 때·다시 열 때) — 서버는 장부 검사로 체결가가 서버 시세 ±3% 안인지 확인한다. */
-  function tick(mk, p) { if (mk !== "kr") return p >= 1 ? 0.01 : 0.0001; return p < 2000 ? 1 : p < 5000 ? 5 : p < 20000 ? 10 : p < 50000 ? 50 : p < 200000 ? 100 : p < 500000 ? 500 : 1000; }
+  function tick(mk, p) { if (mk === "jp") return p < 3000 ? 1 : p < 30000 ? 5 : 10; if (mk === "cn") return 0.01; if (mk !== "kr") return p >= 1 ? 0.01 : 0.0001; return p < 2000 ? 1 : p < 5000 ? 5 : p < 20000 ? 10 : p < 50000 ? 50 : p < 200000 ? 100 : p < 500000 ? 500 : 1000; }
   function rt(mk, v) { var t = tick(mk, v); return Math.max(t, Math.round(v / t) * t); }
-  function pxS(mk, v) { return v == null || !isFinite(v) ? "—" : mk === "kr" ? "₩" + Math.round(v).toLocaleString() : "$" + v.toFixed(v >= 1 ? 2 : 4); }
+  function pxS(mk, v) { return v == null || !isFinite(v) ? "—" : mk === "kr" ? "₩" + Math.round(v).toLocaleString() : mk === "jp" ? "¥" + Math.round(v).toLocaleString() : mk === "cn" ? "CN¥" + v.toFixed(2) : "$" + v.toFixed(v >= 1 ? 2 : 4); }
   function oid() { return Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
   function sheet(side, sym) {
-    var mk = isKr(sym) ? "kr" : "us";
+    var mk = mkOf(sym);
     var a = acct(mk), p = priceOf(sym); if (!p) { alert("지금 시세가 없어 주문할 수 없습니다"); return; }
     var pos = a.pos[sym], hq = pos ? pos.q : 0;
     var shut = !mktOpen(mk, sym);   // [V33.771] 장이 모두 닫혀 있으면 예약만
@@ -813,6 +820,19 @@
     setF(S.side === "S" ? 1 : 0.25);
     var w = document.createElement("div"); w.id = "mineSheet";
     var pct = function (v, base) { return (v >= base ? "+" : "−") + Math.abs((v / base - 1) * 100).toFixed(1) + "%"; };
+    /* [V33.942] ★주문창 호가★ — /api/orderbook(서버 swrJson 5초 · 같은 종목은 여러 명이 봐도 원천 1회) · 주문창이 열려 있는 동안만 5초마다 · 일본은 호가 원천 없음 */
+    var OB = (window.luxOB && window.luxOB.last) ? window.luxOB.last(sym) : null, obT = 0;
+    var obHtml = function () {
+      var ask = (OB && OB.ask || []).slice(0, 5), bid = (OB && OB.bid || []).slice(0, 5);
+      if (!ask.length && !bid.length) return '<div class="t"><span>호가</span><span>' + (OB ? "지금은 호가가 비어 있습니다(장 시작 전·마감 후)" : "불러오는 중…") + "</span></div>";
+      var row = function (x) { return '<button type="button" data-obpx="' + x[0] + '" class="' + (S.type === "lim" && Math.abs(S.px - x[0]) < 1e-9 ? "on" : "") + '"><b>' + pxS(mk, x[0]) + "</b><i>" + Math.round(x[1] || 0).toLocaleString() + "</i></button>"; };
+      return '<div class="t"><span>매도 호가 (누르면 그 가격으로 예약)</span><span>매수 호가</span></div><div class="c a">' + ask.slice().reverse().map(row).join("") + '</div><div class="c b">' + bid.map(row).join("") + "</div>";
+    };
+    var obPull = function () {
+      if (!w.isConnected) { clearInterval(obT); return; } if (document.hidden) return;
+      fetch("/api/orderbook?symbol=" + encodeURIComponent(sym)).then(function (r) { return r.json(); }).then(function (j) { if (!j || j.ok === false) return; OB = j; var e = $("shOB"); if (e) e.innerHTML = obHtml(); }).catch(function () {});
+    };
+    if (mk !== "jp" && S.side !== "R") { setTimeout(obPull, 50); obT = setInterval(obPull, 5000); }
     var paint = function () {
       var buy = S.side === "B", risk = S.side === "R", col = buy ? "#D42F2F" : risk ? "#1E2A4A" : "#2160D8";
       S.qty = Math.max(0, Math.min(S.qty, maxQ()));
@@ -823,8 +843,8 @@
       if (!risk) {
         h += '<div class="tabs2" role="tablist"><button type="button" role="tab" data-side="B" class="' + (buy ? "on b" : "") + '">매수</button><button type="button" role="tab" data-side="S" class="' + (!buy ? "on s" : "") + '"' + (hq ? "" : " disabled") + ">매도" + (hq ? "" : " (보유 없음)") + "</button></div>" +
           '<div class="typ">' + [["mkt", shut ? "시장가 (장 마감)" : "시장가"], ["lim", "예약 (지정가)"]].map(function (t) { return '<button type="button" data-type="' + t[0] + '" class="' + (S.type === t[0] ? "on" : "") + '"' + (shut && t[0] === "mkt" ? " disabled" : "") + ">" + t[1] + "</button>"; }).join("") + "</div>" +
-          (shut ? '<div class="note2">지금은 프리마켓·정규장·애프터마켓이 모두 닫혀 있어 예약 주문만 받습니다 — ' + mktNext(mk) + "에 가격이 닿으면 체결됩니다.</div>" : "");
-        if (S.type === "lim") h += '<div class="fld"><span>' + (buy ? "이 가격 이하로 내려오면 매수" : "이 가격 이상으로 오르면 매도") + '</span><div class="stp2"><button type="button" data-pxs="-1" aria-label="가격 내리기">−</button><input id="shPx" inputmode="decimal" aria-label="예약 가격" value="' + (mk === "kr" ? Math.round(S.px) : S.px.toFixed(2)) + '"><button type="button" data-pxs="1" aria-label="가격 올리기">+</button></div><em>현재가 대비 ' + pct(S.px, p) + "</em></div>";
+          (shut ? '<div class="note2">지금은 ' + (mk === "jp" || mk === "cn" ? "정규장이" : "프리마켓·정규장·애프터마켓이 모두") + ' 닫혀 있어 예약 주문만 받습니다 — ' + mktNext(mk) + "에 가격이 닿으면 체결됩니다.</div>" : "");
+        if (S.type === "lim") h += '<div class="fld"><span>' + (buy ? "이 가격 이하로 내려오면 매수" : "이 가격 이상으로 오르면 매도") + '</span><div class="stp2"><button type="button" data-pxs="-1" aria-label="가격 내리기">−</button><input id="shPx" inputmode="decimal" aria-label="예약 가격" value="' + (mk === "kr" || mk === "jp" ? Math.round(S.px) : S.px.toFixed(2)) + '"><button type="button" data-pxs="1" aria-label="가격 올리기">+</button></div><em>현재가 대비 ' + pct(S.px, p) + "</em></div>";
         h += '<div class="fld"><span>수량 <i>' + (buy ? "최대 " + maxQ().toLocaleString() + "주" : "보유 " + hq.toLocaleString() + "주") + '</i></span><div class="stp2"><button type="button" data-qs="-1" aria-label="1주 빼기">−</button><input id="shQ" inputmode="numeric" aria-label="수량" value="' + S.qty + '"><button type="button" data-qs="1" aria-label="1주 더하기">+</button></div></div>' +
           '<div class="pre">' + [0.1, 0.25, 0.5, 1].map(function (f) { return '<button type="button" data-f="' + f + '" class="' + (f === S.frac ? "on" : "") + '">' + (f === 1 ? (buy ? "최대" : "전부") : f * 100 + "%") + "</button>"; }).join("") + "</div>";
       } else {
@@ -832,9 +852,10 @@
       }
       if (buy || risk) {
         h += '<div class="tpsl"><div class="tph"><span>익절 · 손절 (TP / SL)</span><button type="button" role="switch" aria-checked="' + S.tpOn + '" aria-label="익절 손절 켜기" class="sw' + (S.tpOn ? " on" : "") + '" data-tpsw="1"><i></i></button></div>' +
-          (S.tpOn ? '<div class="tpg"><label class="tp"><span>익절가</span><input id="shTp" inputmode="decimal" value="' + (mk === "kr" ? Math.round(S.tp) : S.tp.toFixed(2)) + '"><em>' + pct(S.tp, base) + " · " + fmt(mk, (S.tp - base) * q2, true) + '</em><span class="qc">' + [5, 10, 20].map(function (x) { return '<button type="button" data-tpp="' + x + '">+' + x + "%</button>"; }).join("") + "</span></label>" +
-            '<label class="sl"><span>손절가</span><input id="shSl" inputmode="decimal" value="' + (mk === "kr" ? Math.round(S.sl) : S.sl.toFixed(2)) + '"><em>' + pct(S.sl, base) + " · " + fmt(mk, (S.sl - base) * q2, true) + '</em><span class="qc">' + [3, 5, 10].map(function (x) { return '<button type="button" data-slp="' + x + '">−' + x + "%</button>"; }).join("") + "</span></label></div>" : "") + "</div>";
+          (S.tpOn ? '<div class="tpg"><label class="tp"><span>익절가</span><input id="shTp" inputmode="decimal" value="' + (mk === "kr" || mk === "jp" ? Math.round(S.tp) : S.tp.toFixed(2)) + '"><em>' + pct(S.tp, base) + " · " + fmt(mk, (S.tp - base) * q2, true) + '</em><span class="qc">' + [5, 10, 20].map(function (x) { return '<button type="button" data-tpp="' + x + '">+' + x + "%</button>"; }).join("") + "</span></label>" +
+            '<label class="sl"><span>손절가</span><input id="shSl" inputmode="decimal" value="' + (mk === "kr" || mk === "jp" ? Math.round(S.sl) : S.sl.toFixed(2)) + '"><em>' + pct(S.sl, base) + " · " + fmt(mk, (S.sl - base) * q2, true) + '</em><span class="qc">' + [3, 5, 10].map(function (x) { return '<button type="button" data-slp="' + x + '">−' + x + "%</button>"; }).join("") + "</span></label></div>" : "") + "</div>";
       }
+      if (!risk && mk !== "jp") h += '<div class="shob" id="shOB">' + obHtml() + "</div>";   // [V33.942] 호가창 — 누르면 그 가격으로 예약(지정가)
       if (!risk) h += '<div class="sum"><div><span>' + (S.type === "lim" ? "예약 금액" : "주문 금액") + "</span><b>" + fmt(mk, amt) + '</b></div><div><span>주문 가능</span><span>' + fmt(mk, a.cash) + "</span></div>" + (S.type === "lim" ? '<div><span>체결 조건</span><span>' + pxS(mk, S.px) + (buy ? " 이하" : " 이상") + " 도달 시 · 취소 전까지 유지</span></div>" : "") + "</div>";
       var ok = risk ? hq > 0 : S.qty > 0;
       var cta = risk ? (S.tpOn ? "익절·손절 저장" : "익절·손절 끄기") : !S.qty ? (buy ? "주문 가능 금액이 1주보다 적습니다" : "팔 수량이 없습니다")
@@ -858,6 +879,7 @@
       if (d.side) { S.side = d.side; setF(S.side === "S" ? 1 : 0.25); }
       else if (d.type) { if (shut && d.type === "mkt") return; S.type = d.type; if (S.type === "lim") S.px = rt(mk, p * (S.side === "B" ? 0.97 : 1.05)); S.tp = rt(mk, unit() * 1.1); S.sl = rt(mk, unit() * 0.95); setF(S.frac > 0 ? S.frac : 0.25); }
       else if (d.pxs) { S.px = rt(mk, S.px + Number(d.pxs) * tick(mk, S.px)); }
+      else if (d.obpx) { var _op = Number(d.obpx); if (_op > 0) { S.type = "lim"; S.px = rt(mk, _op); setF(S.frac > 0 ? S.frac : 0.25); } }
       else if (d.qs) { S.qty += Number(d.qs); S.frac = -1; }
       else if (d.f) { setF(Number(d.f)); }
       else if (d.tpsw) { S.tpOn = !S.tpOn; }
@@ -904,7 +926,7 @@
         g += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + y(k.h).toFixed(1) + '" y2="' + y(k.l).toFixed(1) + '" stroke="' + col + '" stroke-width="1"/>' +
              '<rect x="' + (x - bw / 2).toFixed(1) + '" y="' + Math.min(y(k.o), y(k.c)).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, Math.abs(y(k.o) - y(k.c))).toFixed(1) + '" fill="' + col + '"/>'; });
       var ma = ""; for (var i = 19; i < c.length; i++) { var sm = 0; for (var j = i - 19; j <= i; j++) sm += c[j].c; ma += (ma ? "L" : "M") + (P + i * sx + sx / 2).toFixed(1) + " " + y(sm / 20).toFixed(1); }
-      return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-label="일봉 차트">' + g + (ma ? '<path d="' + ma + '" fill="none" stroke="#E2C766" stroke-width="1.6" opacity=".9"/>' : "") + '</svg><div class="pvax"><span>' + pxS(isKr(sym) ? "kr" : "us", hi) + '</span><span>' + pxS(isKr(sym) ? "kr" : "us", lo) + "</span></div>";
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-label="일봉 차트">' + g + (ma ? '<path d="' + ma + '" fill="none" stroke="#E2C766" stroke-width="1.6" opacity=".9"/>' : "") + '</svg><div class="pvax"><span>' + pxS(mkOf(sym), hi) + '</span><span>' + pxS(mkOf(sym), lo) + "</span></div>";
     }
     var x = q(sym), sp = x && Array.isArray(x.spark) ? x.spark.filter(function (v) { return v > 0; }) : [];
     if (sp.length > 1) {   // 받기 전: 대시보드가 가진 23일 종가 선
@@ -916,7 +938,7 @@
   }
   function pvPaint() {
     var w = $("minePv"), sym = pvSym; if (!w || !sym) return;
-    var mk = isKr(sym) ? "kr" : "us", x = q(sym), p = priceOf(sym), c = dayPct(sym), sig = sigOf(sym), r = ranked(mk).filter(function (z) { return z.s === sym; })[0];
+    var mk = mkOf(sym), x = q(sym), p = priceOf(sym), c = dayPct(sym), sig = sigOf(sym), r = ranked(mk).filter(function (z) { return z.s === sym; })[0];
     var hp = has(mk) ? prof.pf[mk].pos[sym] : null, on = prof.watch.indexOf(sym) >= 0;
     var st = function (lb, v) { return '<div><span>' + lb + "</span><b>" + v + "</b></div>"; };
     var prev = x && x.prevClose > 0 ? x.prevClose : null;
@@ -961,7 +983,7 @@
   function redrawChart(sym) { try { if (typeof window.__luxDetailRedraw === "function" && detSym === sym) window.__luxDetailRedraw(); } catch (e) {} }
   function runOrders() {
     if (!prof.pf) return; var changed = [];
-    ["us", "kr"].forEach(function (mk) {
+    MKS.forEach(function (mk) {
       var a = prof.pf[mk]; if (!a) return;
       if (!mktOpen(mk)) return;   // [V33.771] 장이 모두 닫혀 있으면 예약·익절·손절을 체결하지 않는다(묵은 시세로 체결 방지)
       (a.ord || []).slice().forEach(function (o) {
@@ -987,7 +1009,7 @@
   }
   /* 차트에 그릴 선 — 익절(빨강)·손절(파랑)·예약 주문(검정/흰)·평단(회색) */
   function lines(sym) {
-    var mk = isKr(sym) ? "kr" : "us", a = prof.pf && prof.pf[mk], out = []; if (!a) return out;
+    var mk = mkOf(sym), a = prof.pf && prof.pf[mk], out = []; if (!a) return out;
     var h = a.pos[sym];
     if (h) { out.push({ p: h.avg, label: "평단 " + pxS(mk, h.avg), c: "#8C95A8", dash: "2 4" });
       if (h.tpPx) out.push({ p: h.tpPx, label: "익절 " + pxS(mk, h.tpPx), c: "#F04452" }); if (h.slPx) out.push({ p: h.slPx, label: "손절 " + pxS(mk, h.slPx), c: "#3182F6" }); }
@@ -1121,7 +1143,7 @@
     if (d.buy) { ev.stopPropagation(); sheet("B", d.buy); return; }
     if (d.sell) { ev.stopPropagation(); sheet("S", d.sell); return; }
     if (d.risk) { ev.stopPropagation(); sheet("R", d.risk); return; }
-    if (d.cancel) { ev.stopPropagation(); ["us", "kr"].forEach(function (m) { var aa = prof.pf && prof.pf[m]; if (aa && aa.ord) aa.ord = aa.ord.filter(function (o) { return o.id !== d.cancel; }); }); persist(); draw(); toast("예약 주문을 취소했어요"); if (detSym) redrawChart(detSym); return; }
+    if (d.cancel) { ev.stopPropagation(); MKS.forEach(function (m) { var aa = prof.pf && prof.pf[m]; if (aa && aa.ord) aa.ord = aa.ord.filter(function (o) { return o.id !== d.cancel; }); }); persist(); draw(); toast("예약 주문을 취소했어요"); if (detSym) redrawChart(detSym); return; }
     if (d.openAcct) { acct(d.openAcct); persist(); acMk = d.openAcct; tab = "acct"; draw(); return; }
     if (d.acmk) { acMk = d.acmk; draw(); return; }
     if (d.wf) { wFilter = d.wf; draw(); return; }
