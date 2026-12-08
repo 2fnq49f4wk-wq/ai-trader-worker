@@ -1,0 +1,91 @@
+/* [V33.943] ★AI 일본 · AI 중국 계좌★ — LUX-POSITION 의 '일본' · '중국' 탭.
+   · 서버(cron 5분 · 각 거래소 정규장만)가 R2 에 쓴 요약(data.lux-inv.com/pub/f/ai_jp.js · ai_cn.js · CDN 60초)만 읽는다 — 워커·D1 요청 0.
+   · 탭이 보일 때만 60초마다 다시 받는다. 보유 종목 현재가는 etc-live(10초 시세)가 있으면 그것으로 덧칠한다. */
+(function () {
+  "use strict";
+  var D = document, G = { jp: { flag: "🇯🇵", name: "AI 일본", city: "도쿄", hours: "09:00~11:30 · 12:30~15:30", sym: "¥" }, cn: { flag: "🇨🇳", name: "AI 중국", city: "상하이", hours: "09:30~11:30 · 13:00~15:00", sym: "CN¥" } };
+  var DATA = {}, AT = {}, timer = 0, cur = null;
+  function el(id) { return D.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function money(g, v) { if (!(isFinite(v))) return "—"; return g === "jp" ? "¥" + Math.round(v).toLocaleString("ko-KR") : "CN¥" + Number(v).toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function px(g, v) { return !(v > 0) ? "—" : g === "jp" ? "¥" + Math.round(v).toLocaleString("ko-KR") : "CN¥" + Number(v).toFixed(2); }
+  function pct(v) { if (v == null || !isFinite(v)) return "—"; return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%"; }
+  function cls(v) { return v > 0 ? "up" : v < 0 ? "dn" : ""; }
+  function when(t) { if (!t) return ""; var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function nameOf(s, nm) { var E = window.luxEtc, q = E && E.get ? E.get(s) : null; return (q && q.name) || nm || String(s).replace(/\.(T|SS)$/, ""); }
+  function css() {
+    if (el("asiaAiCss")) return; var st = D.createElement("style"); st.id = "asiaAiCss";
+    st.textContent = ".pz-asia{display:none;margin:10px 14px 16px}#page-positions:is([data-pz=jp],[data-pz=cn]) .pz-asia{display:block}" +
+      ".az-card{border:1px solid var(--bd,rgba(127,127,127,.22));border-radius:16px;padding:14px 16px;margin:0 0 12px;background:rgba(127,127,127,.05)}" +
+      ".az-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.az-h b{font-size:16px}.az-h .st{margin-left:auto;font-size:12px;padding:3px 8px;border-radius:99px;background:rgba(127,127,127,.12)}.az-h .st.on{background:rgba(34,160,90,.16);color:#22A05A}" +
+      ".az-big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin:8px 0 2px}.az-sub{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--t2,#98A2B3)}.az-sub b{color:var(--t1,inherit);font-variant-numeric:tabular-nums}" +
+      ".az .up{color:#D42F2F}.az .dn{color:#2160D8}.az-spark{display:block;width:100%;height:64px;margin:10px 0 0}" +
+      ".az-sec{font-size:12px;font-weight:600;color:var(--t2,#98A2B3);margin:0 0 8px;letter-spacing:.02em}" +
+      ".az-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--bd,rgba(127,127,127,.15));font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;width:100%;text-align:left;font-family:inherit}" +
+      ".az-row:first-of-type{border-top:0}.az-row .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.az-row .n small{display:block;color:var(--t2,#98A2B3);font-size:11px}.az-row .r{text-align:right}" +
+      ".az-tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--bd,rgba(127,127,127,.15));font-size:12.5px}.az-tr:first-of-type{border-top:0}.az-tr .sd{font-weight:700}.az-tr .sd.B{color:#D42F2F}.az-tr .sd.S{color:#2160D8}.az-tr .w{grid-column:2/-1;color:var(--t2,#98A2B3);font-size:11.5px}" +
+      ".az-chips{display:flex;gap:6px;flex-wrap:wrap}.az-chips span{font-size:12px;padding:4px 9px;border-radius:99px;background:rgba(127,127,127,.1)}.az-empty{font-size:13px;color:var(--t2,#98A2B3);padding:6px 0}" +
+      ".az details{font-size:12.5px;color:var(--t2,#98A2B3);line-height:1.6}.az summary{cursor:pointer;font-weight:600;color:var(--t1,inherit)}";
+    D.head.appendChild(st);
+  }
+  function spark(eqh, start) {
+    var a = (eqh || []).map(function (x) { return x[1]; }); if (a.length < 2) return "";
+    a.unshift(start); var mn = Math.min.apply(null, a), mx = Math.max.apply(null, a), r = mx - mn || 1, W = 300, H = 60;
+    var p = a.map(function (v, i) { return (i / (a.length - 1) * W).toFixed(1) + "," + (H - 4 - (v - mn) / r * (H - 8)).toFixed(1); }).join(" ");
+    var c = a[a.length - 1] >= start ? "#D42F2F" : "#2160D8";
+    return '<svg class="az-spark" viewBox="0 0 300 60" preserveAspectRatio="none" aria-label="총자산 흐름"><polyline fill="none" stroke="' + c + '" stroke-width="2" vector-effect="non-scaling-stroke" points="' + p + '"/></svg>';
+  }
+  function draw(g) {
+    var box = el("pzAsia"); if (!box) return; css();
+    var M = G[g], j = DATA[g];
+    if (!j) { box.innerHTML = '<div class="az"><div class="az-card"><div class="az-h"><span>' + M.flag + '</span><b>' + M.name + ' 계좌</b></div><div class="az-empty">' + (AT[g] === -1 ? "아직 첫 판단 전입니다 — " + M.city + " 정규장(" + M.hours + ") 동안 5분마다 판단합니다." : "불러오는 중…") + "</div></div></div>"; return; }
+    var E = window.luxEtc, eq = j.cash, pos = (j.pos || []).map(function (p) { var q = E && E.get ? E.get(p.s) : null, c = q && q.price > 0 ? q.price : p.c; eq += p.q * c; return { s: p.s, nm: nameOf(p.s, p.nm), q: p.q, px: p.px, c: c, pct: (c / p.px - 1) * 100, t: p.t }; });
+    var ret = (eq / j.start - 1) * 100, L = j.last || {};
+    var h = '<div class="az"><div class="az-card"><div class="az-h"><span aria-hidden="true">' + M.flag + '</span><b>' + M.name + ' 계좌</b><span class="st' + (j.open ? " on" : "") + '">' + (j.open ? "장중 · 5분마다 판단" : "장 마감") + '</span></div>' +
+      '<div class="az-big">' + money(g, eq) + '</div><div class="az-sub"><span>누적 <b class="' + cls(ret) + '">' + pct(ret) + '</b></span><span>오늘 <b class="' + cls(j.day) + '">' + pct(j.day) + '</b></span><span>현금 <b>' + money(g, j.cash) + '</b></span><span>보유 <b>' + pos.length + ' / ' + ((j.rule && j.rule.maxPos) || 5) + '</b></span><span>시작 <b>' + money(g, j.start) + "</b></span></div>" +
+      spark(j.eqh, j.start) + '<div class="az-sub" style="margin-top:6px;font-size:11.5px"><span>갱신 ' + when(j._pubAt) + "</span><span>가상 자금 · 실제 주문 아님</span></div></div>";
+    h += '<div class="az-card"><div class="az-sec">보유 종목</div>' + (pos.length ? pos.map(function (p) {
+      return '<button type="button" class="az-row" data-azs="' + esc(p.s) + '"><span class="n">' + esc(p.nm) + "<small>" + esc(p.s.replace(/\.(T|SS)$/, "")) + " · " + p.q.toLocaleString("ko-KR") + "주 · 평단 " + px(g, p.px) + '</small></span><span class="r">' + px(g, p.c) + '</span><span class="r ' + cls(p.pct) + '">' + pct(p.pct) + "</span></button>";
+    }).join("") : '<div class="az-empty">지금은 보유 종목이 없습니다.</div>') + "</div>";
+    var chips = [];
+    if (typeof L.idxDay === "number") chips.push((g === "jp" ? "닛케이" : "상해종합") + " 오늘 " + pct(L.idxDay));
+    if (L.idxM15 != null) chips.push("지수 15분 " + pct(L.idxM15));
+    if (L.frozen) chips.push("지수 멈춤 — 휴장·정지로 보고 쉼");
+    if (L.brake) chips.push("오늘 −2% 넘게 잃어 새 매수 중단");
+    if (j.open && L.inWin === false) chips.push("매수 시간 밖(장 시작 30분·점심 전후·마감 45분 전)");
+    if (L.skip) chips.push("호가 때문에 거름: " + nameOf(L.skip.s) + " (매수잔량 " + Math.round((L.skip.imb || 0) * 100) + "%)");
+    h += '<div class="az-card"><div class="az-sec">지금 AI 가 보는 것</div><div class="az-chips">' + (chips.length ? chips.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") : "<span>대기 중</span>") + "</div>" +
+      ((L.cand && L.cand.length) ? '<div style="margin-top:10px">' + L.cand.map(function (c) { return '<button type="button" class="az-row" data-azs="' + esc(c.s) + '"><span class="n">' + esc(nameOf(c.s)) + '<small>후보 · 점수 ' + c.sc + '</small></span><span class="r">15분 ' + pct(c.m15) + '</span><span class="r ' + cls(c.d) + '">' + pct(c.d) + "</span></button>"; }).join("") + "</div>" : "") + "</div>";
+    var hist = j.hist || [];
+    h += '<div class="az-card"><div class="az-sec">최근 매매</div>' + (hist.length ? hist.slice(0, 15).map(function (t) {
+      return '<div class="az-tr"><span class="sd ' + t.side + '">' + (t.side === "B" ? "매수" : "매도") + '</span><span>' + esc(nameOf(t.s, t.nm)) + " · " + Number(t.q).toLocaleString("ko-KR") + "주 · " + px(g, t.px) + '</span><span class="' + (t.pnl != null ? cls(t.pnl) : "") + '">' + (t.pnl != null ? pct(t.pnl) : when(t.t)) + '</span><span class="w">' + esc(t.why || "") + (t.pnl != null ? " · " + when(t.t) : "") + "</span></div>";
+    }).join("") : '<div class="az-empty">아직 매매 기록이 없습니다.</div>') + "</div>";
+    var R = j.rule || {};
+    h += '<div class="az-card"><details><summary>이 AI 가 사고파는 규칙</summary>' +
+      "지수 흐름이 나쁘지 않을 때(오늘 " + (R.idxDayMin != null ? R.idxDayMin : -0.8) + "% 이상 · 15분 " + (R.idxM15Min != null ? R.idxM15Min : -0.3) + "% 이상), 시가총액 상위 절반 중 오늘 +" + (R.dayMin || 1) + "~+5% · 15분 +" + (R.m15Min || 0.3) + "~+" + (R.m15Max || 2.5) + "% 오르고 5분 흐름도 오르는 종목을 점수순으로 한 번에 1종목, 100주 단위로 삽니다. " +
+      "최대 " + (R.maxPos || 5) + "종목 · 종목당 총자산의 " + Math.round((R.posFrac || 0.18) * 100) + "%. " + (g === "cn" ? "매수 직전 5단계 호가를 보고 매수 잔량이 40% 미만이거나 호가 간격이 0.25% 넘으면 거르고, 최우선 매도호가로 삽니다. 산 날엔 팔 수 없습니다(T+1). " : "") +
+      "손절 −3% · 익절 +6% · +3% 뒤 고점 대비 −2% · 7일 보유면 팝니다. 하루 −2% 넘게 잃으면 그날은 새로 사지 않습니다. 미국·한국 AI 와는 따로 움직이는 가상 계좌입니다.</details></div></div>";
+    box.innerHTML = h;
+    if (!box.__w) { box.__w = 1; box.addEventListener("click", function (e) { var b = e.target.closest("[data-azs]"); if (b && window.openStockDetail) window.openStockDetail(b.getAttribute("data-azs"), "etc"); }); }
+  }
+  function pull(g) {
+    if (D.hidden) return;
+    fetch("https://data.lux-inv.com/pub/f/ai_" + g + ".js", { mode: "cors", credentials: "omit", cache: "no-cache" }).then(function (r) { if (r.status === 404) { AT[g] = -1; return null; } return r.ok ? r.json() : null; }).then(function (j) { if (j && j.g === g) { DATA[g] = j; AT[g] = Date.now(); } if (cur === g) draw(g); })["catch"](function () { if (cur === g) draw(g); });
+  }
+  function sync() {
+    var pg = el("page-positions"), v = pg && pg.classList.contains("active") ? pg.getAttribute("data-pz") : null, g = v === "jp" || v === "cn" ? v : null;
+    if (g === cur) return;
+    if (cur && window.luxEtc) window.luxEtc.want(false, "asiaai");
+    cur = g; clearInterval(timer); timer = 0;
+    if (!g) return;
+    if (window.luxEtc) window.luxEtc.want(true, "asiaai", g);
+    draw(g); pull(g); timer = setInterval(function () { pull(g); }, 60000);
+  }
+  function boot() {
+    var pg = el("page-positions"); if (!pg || !window.MutationObserver) return;
+    new MutationObserver(sync).observe(pg, { attributes: true, attributeFilter: ["class", "data-pz"] }); sync();
+    window.addEventListener("lux:etc", function () { if (cur && DATA[cur]) draw(cur); });
+    D.addEventListener("visibilitychange", function () { if (!D.hidden && cur) pull(cur); });
+  }
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", boot); else boot();
+})();

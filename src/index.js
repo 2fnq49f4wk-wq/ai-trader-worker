@@ -3071,7 +3071,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.942";
+const _BUILD_VER = "V33.943";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -23887,6 +23887,140 @@ function jpSessionNow(d) {
   const j = new Date((d || new Date()).getTime() + 9 * 3600000), dw = j.getUTCDay(), m = j.getUTCHours() * 60 + j.getUTCMinutes();
   if (dw === 0 || dw === 6) return "CLOSED";
   return ((m >= 540 && m < 690) || (m >= 750 && m < 930)) ? "REGULAR" : "CLOSED";
+}
+/* ═══ [V33.943] ★아시아 AI — 일본·중국 각각 따로 사고판다★(사용자 12/8 "ai도 일본이랑 중국 주식 매수할 수 있게 · 각각 따로 · 클라우드플레어 비용 문제 나오면 안 된다")
+   · 미국·한국 AI(D1 positions·trades·학습 모델)와 완전히 분리된 가상 계좌 2개: 일본 ¥1,000만 · 중국 CN¥100만(100주 단위 · 수수료·인지세 반영).
+   · 비용: cron 5분마다 1번(각 거래소 정규장 동안만 · 장 밖이면 I/O 0) — 시세는 DO 가 이미 쓴 R2 사본(live_jp/live_cn)을 그대로 읽고,
+     사본이 4분 넘게 묵었으면(보는 사람이 없어 DO 가 쉼) 그때만 직접 받는다(중국 텐센트 5회 · 일본 야후 11회). D1 읽기·쓰기 0(야후 인증 캐시 제외).
+     상태는 R2 MODELS asia_ai/<g>.json 1개 · 화면용 요약은 R2 PUB pub/f/ai_<g>.js 1개(CDN 60초) → 보는 사람 수와 무관.
+   · 규칙(학습 아님 · 투명한 단기 추세 추종): 지수 흐름이 나쁘지 않을 때(당일 ≥ −0.8% · 15분 ≥ −0.3%),
+     시총 상위 절반 중 당일 +1.0~+5.0%(중국은 상한가 근처 회피 · < +7%) · 15분 +0.3~+2.5% · 5분 > 0 인 종목을 점수순으로 한 번에 1종목.
+     장 시작 30분·마감 45분 전부터는 새로 사지 않는다. 최대 5종목 · 종목당 총자산의 18%.
+     중국은 매수 직전 텐센트 5단계 호가를 본다 — 매수 잔량 비중 < 0.40 이거나 호가 간격 > 0.25% 면 이번엔 거른다 · 최우선 매도호가로 산다.
+   · 매도: 손절 −3% · 익절 +6% · +3% 뒤 고점 대비 −2% · 7일 보유. 중국은 T+1(산 날엔 못 판다).
+   · 하루 −2% 이상 잃으면 그날 새 매수 중단. 지수가 15분 동안 그대로면(휴장·정지) 거래하지 않는다. */
+const ASIA_AI = {
+  jp: { start: 10000000, cur: "JPY", tz: 9, open: 540, close: 930, lunch: [690, 750], buyFee: 0.0005, sellFee: 0.0005, slip: 0.0005, upMax: 5.0, key: LIVE_JP_KEY, idx: "^N225", t1: false },
+  cn: { start: 1000000, cur: "CNY", tz: 8, open: 570, close: 900, lunch: [690, 780], buyFee: 0.00025, sellFee: 0.00075, slip: 0.0003, upMax: 5.0, key: LIVE_CN_KEY, idx: CN_INDEX, t1: true }
+};
+const ASIA_AI_RULE = { maxPos: 5, posFrac: 0.18, lot: 100, dayMin: 1.0, m15Min: 0.3, m15Max: 2.5, idxDayMin: -0.8, idxM15Min: -0.3, cutLoss: 0.03, takeGain: 0.06, trailArm: 0.03, trail: 0.02, maxHeldD: 7, dayLossBrake: 0.02, obImbMin: 0.40, obSpreadMax: 0.25 };
+function asiaLocal(g, ts) { const c = new Date(ts + ASIA_AI[g].tz * 3600000); return { day: c.toISOString().slice(0, 10), m: c.getUTCHours() * 60 + c.getUTCMinutes(), dw: c.getUTCDay() }; }
+async function asiaQuotes(env, g) {
+  const A = ASIA_AI[g], PUB = env.PUB; let j = null;
+  try { const o = await PUB.get(A.key); j = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+  if (j && j.q && Date.now() - (j._pubAt || 0) < 4 * 60000) return j.q;
+  const t = Date.now(), q = (j && j.q) || {};
+  try {
+    if (g === "cn") {
+      const syms = [CN_INDEX].concat(CN_SSE500), sl = []; let got = 0;
+      for (let i = 0; i < syms.length; i += 100) sl.push(syms.slice(i, i + 100));
+      await Promise.all(sl.map(async function (slice) {
+        const r = await fetch("https://qt.gtimg.cn/q=" + slice.map(function (x) { return "sh" + x.replace(/\.SS$/, ""); }).join(","), { headers: { "User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/" }, signal: AbortSignal.timeout(6000) });
+        if (r.ok) got += tencentParseInto(await r.arrayBuffer(), q, t);
+      }));
+      if (got < 50) return null;
+    } else {
+      const auth = await getYahooAuth(env.DB), hdr = auth && auth.cookie ? { "Cookie": auth.cookie } : null, syms = ["^N225"].concat(JP_TOPIX500), sl = []; let got = 0;
+      for (let i = 0; i < syms.length; i += 50) sl.push(syms.slice(i, i + 50));
+      for (let i = 0; i < sl.length; i += 4) await Promise.all(sl.slice(i, i + 4).map(async function (slice) {
+        let u = "https://query1.finance.yahoo.com/v7/finance/quote?symbols=" + slice.map(encodeURIComponent).join(",");
+        if (auth && auth.crumb) u += "&crumb=" + encodeURIComponent(auth.crumb);
+        const jj = await yahooFetch(u, hdr), rows = (jj && jj.quoteResponse && jj.quoteResponse.result) || [];
+        for (const x of rows) { const px = x.regularMarketPrice; if (!(px > 0) || !x.symbol) continue; got++;
+          q[x.symbol] = [px, typeof x.regularMarketChangePercent === "number" ? +x.regularMarketChangePercent.toFixed(3) : null, x.regularMarketPreviousClose || null, x.marketCap || null, t, x.regularMarketVolume || 0, String(x.shortName || x.longName || "").slice(0, 40)]; }
+      }));
+      if (got < 50) return null;
+    }
+    await PUB.put(A.key, '{"_pubAt":' + t + ',"src":"' + (g === "cn" ? "tencent" : "yahoo") + '","q":' + JSON.stringify(q) + "}", { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=8, s-maxage=8" } });
+  } catch (e) { return null; }
+  return q;
+}
+function asiaEquity(S, q) { let eq = S.cash; for (const s in S.pos) { const p = S.pos[s], v = q[s]; eq += p.q * (v && v[0] > 0 ? v[0] : p.px); } return eq; }
+/* 한 번의 판단(순수 함수 — 게이트가 직접 돌린다): S = 계좌 상태 · q = 시세 사본 · now · ob(sym) = 호가(중국만 · 없으면 null) */
+async function asiaStep(g, S, q, now, ob) {
+  const A = ASIA_AI[g], R = ASIA_AI_RULE, L = asiaLocal(g, now), acts = [];
+  const iq = q[A.idx], ipx = iq && iq[0] > 0 ? iq[0] : null;
+  S.snap = (S.snap || []).filter(function (x) { return now - x.t < 40 * 60000 && x.day === L.day; });
+  const px = {}; for (const s in q) if (s !== A.idx && q[s] && q[s][0] > 0) px[s] = q[s][0];
+  S.snap.push({ t: now, day: L.day, i: ipx, p: px }); if (S.snap.length > 8) S.snap = S.snap.slice(-8);
+  const ago = function (min) { let b = null; for (const x of S.snap) if (now - x.t >= min * 60000 - 90000) b = x; return b; };
+  const s5 = ago(5), s15 = ago(15);
+  const frozen = !ipx || (s15 && s15.i === ipx && S.snap.filter(function (x) { return x.i === ipx; }).length >= 4);
+  if (S.dayKey !== L.day) { S.dayKey = L.day; S.day0 = asiaEquity(S, q); S.buysToday = 0; }
+  // 1) 매도
+  for (const s of Object.keys(S.pos)) {
+    const p = S.pos[s], v = q[s], c = v && v[0] > 0 ? v[0] : null; if (!c || frozen) continue;
+    p.pk = Math.max(p.pk || p.px, c);
+    if (A.t1 && p.day === L.day) continue;   // 중국 T+1
+    const r = c / p.px - 1, held = (now - p.t) / 86400000;
+    const why = r <= -R.cutLoss ? "손절 −3%" : r >= R.takeGain ? "익절 +6%" : (p.pk / p.px - 1 >= R.trailArm && c <= p.pk * (1 - R.trail)) ? "고점 대비 −2%" : held >= R.maxHeldD ? "보유 7일" : null;
+    if (!why) continue;
+    const fill = c * (1 - A.slip), gross = fill * p.q, fee = gross * A.sellFee;
+    S.cash += gross - fee; const pnl = (fill * (1 - A.sellFee)) / (p.px * (1 + A.buyFee)) - 1;
+    acts.push({ t: now, side: "S", s: s, nm: p.nm || "", q: p.q, px: +fill.toFixed(4), pnl: +(pnl * 100).toFixed(2), why: why });
+    delete S.pos[s];
+  }
+  // 2) 매수(한 번에 1종목)
+  const eq = asiaEquity(S, q), mins = L.m;
+  const inWin = mins >= A.open + 30 && mins < A.close - 45 && !(mins >= A.lunch[0] - 5 && mins < A.lunch[1] + 10);
+  const brake = S.day0 > 0 && eq / S.day0 - 1 <= -R.dayLossBrake;
+  const idxDay = iq && typeof iq[1] === "number" ? iq[1] : 0, idxM15 = s15 && s15.i > 0 && ipx ? (ipx / s15.i - 1) * 100 : null;
+  S.last = { t: now, eq: Math.round(eq), idxDay: idxDay, idxM15: idxM15 == null ? null : +idxM15.toFixed(2), frozen: !!frozen, brake: brake, inWin: inWin, cand: [] };
+  if (!frozen && inWin && !brake && Object.keys(S.pos).length < R.maxPos && s15 && s5 && idxDay >= R.idxDayMin && idxM15 != null && idxM15 >= R.idxM15Min) {
+    const mc = []; for (const s in q) if (s !== A.idx && q[s] && q[s][3] > 0) mc.push(q[s][3]); mc.sort(function (a, b) { return a - b; });
+    const med = mc.length ? mc[Math.floor(mc.length / 2)] : 0, cands = [];
+    for (const s in q) {
+      const v = q[s]; if (s === A.idx || S.pos[s] || !v || !(v[0] > 0) || !(v[3] >= med) || typeof v[1] !== "number") continue;
+      const p15 = s15.p[s], p5 = s5.p[s]; if (!p15 || !p5) continue;
+      const d = v[1], m15 = (v[0] / p15 - 1) * 100, m5 = (v[0] / p5 - 1) * 100;
+      if (d < R.dayMin || d > A.upMax || m15 < R.m15Min || m15 > R.m15Max || m5 <= 0) continue;
+      if ((S.cool || {})[s] > now) continue;
+      cands.push({ s: s, d: d, m15: m15, m5: m5, sc: m15 + 0.3 * d + 0.5 * m5 });
+    }
+    cands.sort(function (a, b) { return b.sc - a.sc; });
+    S.last.cand = cands.slice(0, 5).map(function (c) { return { s: c.s, d: +c.d.toFixed(2), m15: +c.m15.toFixed(2), sc: +c.sc.toFixed(2) }; });
+    for (const c of cands.slice(0, 3)) {
+      const v = q[c.s]; let buyPx = v[0] * (1 + A.slip), obNote = "";
+      if (g === "cn" && ob) {
+        let b = null; try { b = await ob(c.s); } catch (e) {}
+        const sg = b ? orderBookSignal(b) : null;
+        if (!sg) { obNote = "호가 없음"; }
+        else if ((sg.imb != null && sg.imb < R.obImbMin) || (sg.spread != null && sg.spread > R.obSpreadMax)) { S.cool = S.cool || {}; S.cool[c.s] = now + 30 * 60000; S.last.skip = { s: c.s, imb: sg.imb, spread: sg.spread }; continue; }
+        else { if (b.ask && b.ask[0] && b.ask[0][0] > 0) buyPx = b.ask[0][0]; obNote = "매수잔량 " + Math.round((sg.imb || 0) * 100) + "% · 간격 " + sg.spread + "%"; }
+      }
+      const budget = Math.min(S.cash, eq * R.posFrac), lots = Math.floor(budget / (buyPx * R.lot * (1 + A.buyFee)));
+      if (lots < 1) continue;
+      const qn = lots * R.lot, cost = buyPx * qn * (1 + A.buyFee);
+      S.cash -= cost; S.pos[c.s] = { q: qn, px: +buyPx.toFixed(4), t: now, day: L.day, pk: buyPx, nm: (v[6] || "").slice(0, 40) };
+      S.buysToday = (S.buysToday || 0) + 1;
+      acts.push({ t: now, side: "B", s: c.s, nm: (v[6] || "").slice(0, 40), q: qn, px: +buyPx.toFixed(4), why: "당일 " + c.d.toFixed(1) + "% · 15분 +" + c.m15.toFixed(2) + "%" + (obNote ? " · " + obNote : "") });
+      break;
+    }
+  }
+  if (S.cool) for (const k in S.cool) if (S.cool[k] < now) delete S.cool[k];
+  S.hist = acts.concat(S.hist || []).slice(0, 80);
+  return acts;
+}
+async function asiaAiRun(env) {
+  const now = Date.now(), M = env.MODELS, PUB = env.PUB; if (!M || !PUB) return;
+  for (const g of ["jp", "cn"]) {
+    const open = g === "jp" ? jpSessionNow(new Date(now)) !== "CLOSED" : cnSessionNow(new Date(now)) !== "CLOSED";
+    const L = asiaLocal(g, now), A = ASIA_AI[g];
+    const closeMark = !open && L.dw >= 1 && L.dw <= 5 && L.m >= A.close && L.m < A.close + 10;   // 마감 직후 한 번 — 하루 총자산 기록
+    if (!open && !closeMark) continue;
+    try {
+      let S = null; try { const o = await M.get("asia_ai/" + g + ".json"); S = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+      if (!S || !(S.start > 0)) S = { v: 1, start: A.start, cash: A.start, pos: {}, hist: [], eqh: [], t0: now };
+      const q = await asiaQuotes(env, g); if (!q) continue;
+      if (open) await asiaStep(g, S, q, now, g === "cn" ? function (s) { return fetchOrderBook(s, 2500); } : null);
+      const eq = asiaEquity(S, q);
+      if (closeMark) { if (S.closedDay === L.day) continue; S.closedDay = L.day; S.eqh = (S.eqh || []).filter(function (x) { return x[0] !== L.day; }).concat([[L.day, Math.round(eq)]]).slice(-400); S.snap = []; }
+      await M.put("asia_ai/" + g + ".json", JSON.stringify(S));
+      const pos = Object.keys(S.pos).map(function (s) { const p = S.pos[s], v = q[s], c = v && v[0] > 0 ? v[0] : p.px; return { s: s, nm: p.nm || (v && v[6]) || "", q: p.q, px: p.px, c: c, pct: +((c / p.px - 1) * 100).toFixed(2), t: p.t }; });
+      const pub = { _pubAt: now, g: g, cur: A.cur, start: S.start, eq: Math.round(eq * 100) / 100, cash: Math.round(S.cash * 100) / 100, ret: +((eq / S.start - 1) * 100).toFixed(2), day: S.day0 > 0 ? +((eq / S.day0 - 1) * 100).toFixed(2) : 0, t0: S.t0, pos: pos, hist: (S.hist || []).slice(0, 30), eqh: (S.eqh || []).slice(-120), last: S.last || null, rule: ASIA_AI_RULE, open: open };
+      await PUB.put("pub/f/ai_" + g + ".js", JSON.stringify(pub), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=60, s-maxage=60" } });
+    } catch (e) {}
+  }
 }
 const LIVE_KR_MS = 5000;
 const LIVE_US_MS = 10000;
@@ -59613,6 +59747,7 @@ export default {
     try { ctx.waitUntil(liveQuoteKick(env, ctx, __cronStart).catch(function () {})); } catch (e) {}
     try { if (new Date().getUTCMinutes() % 10 === 4) ctx.waitUntil(eqhDaily(env).catch(function () {})); } catch (e) {}   // [V33.854] AI 계좌 총자산 하루 기록(마감 뒤 한 번)   // [V33.848] 한국 5초 · 미국 10초 화면용 시세(DB 쓰기 없음)
     try { if (new Date().getUTCMinutes() % 10 === 6) ctx.waitUntil(propicksDaily(env).catch(function () {})); } catch (e) {}
+    try { if (new Date().getUTCMinutes() % 5 === 2) ctx.waitUntil(asiaAiRun(env).catch(function () {})); } catch (e) {}   // [V33.943] 아시아 AI(일본·중국 각각) — 장 밖이면 I/O 0
     try { if (new Date().getUTCMinutes() % 30 === 17) ctx.waitUntil(riskEngineRun(env).catch(function () {})); } catch (e) {}   // [V33.921] 리스크 엔진(알라딘식) 30분마다 1행   // [월간 포트폴리오 · 섀도] 마감 뒤 하루 한 번 평가(실전 장부 무관 · D1 쓰기 시장당 ≤1/일)
     __sleepAccumMs = 0;  // [실시간] invocation 시작마다 sleep 누적 초기화
     cycMemoReset();      // [V33.170] 사이클 상수 캐시 초기화 — warm isolate 의 옛 값을 물려받지 않는다
