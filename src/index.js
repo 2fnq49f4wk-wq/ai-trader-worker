@@ -3069,9 +3069,28 @@ async function applySignalTypeWeights(DB, cfg) {
 const ENTRY_ROUTES_ONLY = true;
 const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12/4) — 설명은 PERF_GATE 위 주석 · 되돌리려면 false
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
+/* [V33.946] ★AI 주식 비중이 미 12% · 한 4% 로 쪼그라든 것★(사용자 12/8 "주식 비율 10% 밖에 안 된다 · 패닉에 줄이지 말고 패닉에도 버티는 주식을 사라 · 성능 관문 때문이면 더 고쳐라")
+   실측(라이브 보유 17종 meta.szWhy): 급락관문 ×0.23~0.68 · 거시 ×0.40~0.93 · 변동성 ×0.5 · 매매법잠정 ×0.5 · 베이즈켈리 ×0.1 · 시간외 ×0.5 · OMNI ×0.5 · 넓은손절 ×0.3~0.7 가
+   ★곱해져★ 종목당 ×0.01~×0.25(총자산의 0.3~2%) — 그런데 trend 자리 10/8 은 이 자투리들이 다 차지해 'MAXPOS[trend]:58' 로 새 매수가 막혔다.
+   ① POS_MIN_W: 크기 배수 사슬을 다 지난 뒤 종목당 시장 자본의 3.5% 를 바닥으로(진 차선 — 베이즈 ×0.3 미만 — 과 단타·헤지·시험 차선·인버스 차선 제외).
+      바닥 뒤의 '진짜 위험 상한'(리스크 엔진 · 예산/현금 · ATR 갭 · 종목 비중)은 그대로 먼저 깎는다.
+   ② MAXPOS 자리: 시장 자본의 1.5% 미만 자투리 보유는 반 자리로 센다(자투리가 자리를 다 먹어 정상 크기 매수를 막지 않게).
+   ③ 패닉·급락·거시 위험회피 때 ★방어형(저변동 · 필수소비·헬스케어·유틸리티)★ 은 급락관문·거시 축소를 면제(바닥 ×0.85 · ×0.9) — 줄이는 대신 버티는 종목을 산다. */
+const POS_MIN_W = 0.035;
+const POS_SLOT_SMALL_W = 0.015;
+const DEFENSIVE_SYMS = new Set(["XLU", "XLP", "XLV", "USMV", "SPLV", "VIG", "SCHD", "GLD", "IAU", "TLT", "IEF", "KO", "PEP", "PG", "WMT", "COST", "CL", "KMB", "GIS", "MDLZ", "MO", "PM", "KDP", "HSY", "JNJ", "MRK", "ABBV", "LLY", "UNH", "PFE", "BMY", "AMGN", "GILD", "CAH", "MCK", "COR", "DGX", "LH", "DUK", "SO", "NEE", "D", "AEP", "XEL", "ED", "WEC", "SRE", "EXC", "VZ", "T", "TMUS", "MCD", "YUM", "WM", "RSG", "BRK-B", "CB", "TRV", "ALL", "AJG", "MMC", "AON",
+  "033780.KS", "015760.KS", "017670.KS", "030200.KS", "032640.KS", "097950.KS", "271560.KS", "004370.KS", "007310.KS", "000080.KS", "282330.KS", "139480.KS", "069960.KS", "036460.KS", "000810.KS", "005830.KS", "001450.KS", "128940.KS", "000100.KS", "185750.KS"]);
+function luxPanicResilient(symbol, closes, market, mcfg) {
+  if (DEFENSIVE_SYMS.has(symbol)) return "방어업종";
+  try { if (getSectorGroup(symbol, mcfg) === "HEALTH") return "헬스케어"; } catch (e) {}
+  const c = closes || []; if (c.length < 22) return null;
+  let s = 0, s2 = 0, n = 0; for (let i = c.length - 20; i < c.length; i++) { const r = c[i] / c[i - 1] - 1; if (!isFinite(r)) continue; s += r; s2 += r * r; n++; }
+  if (n < 15) return null; const sd = Math.sqrt(Math.max(0, s2 / n - (s / n) * (s / n))) * 100;
+  return sd <= (market === "kr" ? 1.7 : 1.4) ? "저변동 " + sd.toFixed(2) + "%" : null;
+}
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.945";
+const _BUILD_VER = "V33.946";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -21624,7 +21643,7 @@ function evaluateBuyBlocks(price, dayPct, dailyData, cfg, regime, signal, ctx) {
   //   scalp/snap은 자체 동시보유 캡(scanMax/snapMaxConcurrent)이 별도라 여기선 trend만 적용.
   if (ctx && ctx.strategy === "trend" && cfg.maxOpenPositions && ctx.openCounts && ctx.market) {
     const cap = cfg.maxOpenPositions[ctx.market];
-    const cur = ctx.openCounts.trend || 0;
+    const cur = typeof ctx.openCounts.trendSlots === "number" ? ctx.openCounts.trendSlots : (ctx.openCounts.trend || 0);   // [V33.946] 자투리는 반 자리
     if (typeof cap === "number" && cap > 0 && cur >= cap) {
       return "MAXPOS trend " + cur + "/" + cap;
     }
@@ -22225,6 +22244,13 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
     } catch (e) {}
   }
 
+  /* [V33.946] ① 종목당 최소 비중(POS_MIN_W) — 크기 배수 사슬을 다 지난 뒤 · 아래 위험 상한(리스크 엔진·예산·ATR 갭) 앞 */
+  if ((market === "us" || market === "kr") && strategy !== "hedge" && strategy !== "scalp" && !(signal && (signal.isInvLane || signal.probe || (typeof _regimeScalp === "function" && _regimeScalp(signal)))) && !(signal && signal.bayes && signal.bayes.k < 0.3) && price > 0) {
+    try {
+      const _capM = await mktRiskCapital(DB, cfg, market), _minQ = Math.floor(_capM * POS_MIN_W / price);
+      if (_minQ > qty) { _szNote(signal, "최소비중" + Math.round(POS_MIN_W * 1000) / 10 + "%", _minQ / Math.max(1, qty)); qty = _minQ; }
+    } catch (e) {}
+  }
   /* [V33.862] ★호가창 확인★(obBuyCheck 주석) — 모든 진입 관문·크기 배수를 지난 실제 매수 직전, 현금·위험 엔진 ★앞★
      (호가로 줄이거나 키운 수량이 아래 위험 엔진·예산 상한을 다시 지난다 · 미루면 D1 현금 계산도 안 한다).
      미룸 = 이번 사이클만 사지 않음(다음 사이클에 신호가 다시 판단) · 실패·원천 없음 = 중립으로 그냥 산다. */
@@ -27439,6 +27465,13 @@ async function runTradingCycle(env) {
         if (stratShare[st] != null) stratShare[st]++;
         stratShare.total++;
       }
+      /* [V33.946] ② 자투리(시장 자본 1.5% 미만) trend 보유는 반 자리 */
+      try {
+        let _inv = 0; const _nv = {}; for (const key in positions) { const p = positions[key]; const v = (Number(p.qty) || 0) * (Number(p.avg) || 0); _nv[key] = v; _inv += v; }
+        const _capS = Math.max(1, (Number(cash && cash[market]) || 0) + _inv);
+        stratShare.trendSlots = 0;
+        for (const key in positions) { const st = positions[key].strategy || (key.split("::")[1] || "trend"); if (st !== "trend") continue; stratShare.trendSlots += (_nv[key] / _capS < POS_SLOT_SMALL_W) ? 0.5 : 1; }
+      } catch (e) { stratShare.trendSlots = stratShare.trend; }
       const trendHeavy = stratShare.total >= 4 && (stratShare.trend / stratShare.total) >= 0.75;
       if (trendHeavy) await log(DB, "INFO", null, "[V62] " + market.toUpperCase() + " trend 편중 " + stratShare.trend + "/" + stratShare.total + " → trend×0.8, snap/scalp×1.1");
 
@@ -30140,6 +30173,8 @@ async function runTradingCycle(env) {
               const _floor = _spr.sizeScaleFloor != null ? _spr.sizeScaleFloor : 0.6;
               if (sizeScale < _floor) sizeScale = _floor;
             }
+            let _resil = null; try { if (!_symInverse && sizeScale < 1) _resil = luxPanicResilient(symbol, closes, market, mcfg); } catch (e) {}
+            if (_resil && sizeScale < 0.85) { sizeScale = 0.85; if (signal) signal.resil = _resil; }   // [V33.946] ③ 방어형은 급락관문 면제(바닥 ×0.85)
             _szNote(signal, "급락관문", sizeScale);   // [V33.794] 급락 관문(변동성·폭·DD 묶음) — 단타 하한 반영 뒤 값
             if (_symInverse && regime && (regime.regime === "BEAR" || (typeof regime.worstDayPct === "number" && regime.worstDayPct <= -1.0))) sizeScale = (mcfg.inversePanicBoost || 1.3);
             // [V33.45] ★시장 간 전이(리드-래그)★ — 미국 반도체가 무너진 다음날 한국 기술주를 사지 않는다.
@@ -30178,7 +30213,9 @@ async function runTradingCycle(env) {
             //   인버스 ETF는 risk-off가 호재라 면제(이미 부스트됨). 곱연산이라 크래시/패닉 축소와 안전하게 결합.
             if (mktCtx && typeof mktCtx.sizeScale === "number" && !_symInverse) {
               _szNote(signal, "국면", sizeScale / (_szPh0 || 1));   // [V33.794] 국면 위상 배수 + 신호 적합도
-              sizeScale *= mktCtx.sizeScale; _szNote(signal, "거시", mktCtx.sizeScale);
+              let _mcs = mktCtx.sizeScale;
+              if (_mcs < 0.9) { let _rs2 = signal && signal.resil; if (!_rs2) { try { _rs2 = luxPanicResilient(symbol, closes, market, mcfg); } catch (e) {} } if (_rs2) { _mcs = 0.9; if (signal) signal.resil = _rs2; } }   // [V33.946] ③ 방어형은 거시 위험회피 축소 면제(바닥 ×0.9)
+              sizeScale *= _mcs; _szNote(signal, "거시", _mcs);
             }
             // [섹터 뉴스] 섹터별 뉴스 감성에 따라 사이즈 소폭 조정 — 인버스 ETF 면제
             if (sectorSentiment && sectorSentiment.scales && !_symInverse) {
@@ -31000,6 +31037,7 @@ async function runTradingCycle(env) {
                 if (sec) sectorCounts[sec] = (sectorCounts[sec] || 0) + 1;
                 // [집중] 사이클 내 즉시 카운트 갱신 — maxOpenPositions 상한을 같은 사이클에서도 정확히 적용.
                 if (stratShare[strategy] != null) stratShare[strategy]++;
+                if (strategy === "trend" && typeof stratShare.trendSlots === "number") stratShare.trendSlots++;
                 stratShare.total++;
               } else {
                 incNobuy("buy_failed[" + strategy + "]");

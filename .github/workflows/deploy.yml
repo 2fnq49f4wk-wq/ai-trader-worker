@@ -400,6 +400,8 @@ jobs:
         run: node tools/check-offline.mjs
       - name: Asia AI check
         run: node tools/check-asia-ai.mjs
+      - name: Position floor check
+        run: node tools/check-pos-floor.mjs
       # [V33.365] ★성능이 안 나오던 실체★ — R2 스냅샷 분기는 offset 으로, D1 분기는 cursorTs 로
       #   페이지를 골랐다. 트레이너는 커서를 받으면 offset 을 안 보냈다(if/else). 수집 도중
       #   스냅샷이 done 으로 뒤집히면 이후 전 페이지가 파트0 만 돌려줬다 —
