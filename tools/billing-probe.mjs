@@ -62,6 +62,10 @@ const CLASS_A = /^(ListBuckets|PutBucket|ListObjects|PutObject|CopyObject|Comple
 for (const r of (a && a.r2OperationsAdaptiveGroups) || []) add(r.dimensions.date, CLASS_A.test(r.dimensions.actionType) ? "r2A" : (/^Delete/.test(r.dimensions.actionType) ? "r2Free" : "r2B"), r.sum.requests);
 a = await gql("r2size", A(`r2StorageAdaptiveGroups(limit: 100, filter: {date_geq: "${end}"}) { max { payloadSize objectCount } dimensions { date bucketName } }`));
 out("r2_size", ((a && a.r2StorageAdaptiveGroups) || []).map((r) => [r.dimensions.bucketName, r.max.payloadSize, r.max.objectCount]));
+/* [V33.941] R2 저장 단가 인상(2027-01-01 신규 · 기존 3/15까지 $0.015 → $0.0185 /GB-월 · 요청 단가 그대로) 대비 — 무료 10GB 의 80%(8GB)를 넘으면 경고(작업 실패 표시) */
+{ const _tot = ((a && a.r2StorageAdaptiveGroups) || []).reduce((t, r) => t + (Number(r.max && r.max.payloadSize) || 0), 0);
+  out("r2_total_gb", +(_tot / 1e9).toFixed(3));
+  if (_tot > 8e9) { out("r2_warn", "R2 저장 " + (_tot / 1e9).toFixed(2) + "GB > 8GB(무료 10GB 의 80%) — 오래된 분봉·스냅샷 정리 필요"); process.exitCode = 1; } }
 a = await gql("ai", A(`aiInferenceAdaptiveGroups(limit: 10000, filter: {date_geq: "${start}", date_leq: "${end}"}) { sum { totalNeurons } dimensions { date modelId } }`));
 const aiModels = {};
 for (const r of (a && a.aiInferenceAdaptiveGroups) || []) { add(r.dimensions.date, "neurons", r.sum.totalNeurons); aiModels[r.dimensions.modelId] = (aiModels[r.dimensions.modelId] || 0) + r.sum.totalNeurons; }

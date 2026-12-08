@@ -367,7 +367,7 @@
        첫 화면 = ① 지수 작게 한 줄(이름·값·%) ② 실시간 순위 하나(탭: 인기·급상승·급하락·거래대금) — 한 줄 = 순위·로고·이름·가격 %
        ③ 가상 1억 시작하기 · 나머지는 '더 많은 정보 보기' 안. */
     var mo = !!ezOpen.more;
-    var ixLine = function () { var L2 = [["^IXIC", "나스닥"], ["^GSPC", "S&P 500"], ["^KS11", "코스피"], ["^KQ11", "코스닥"]];
+    var ixLine = function () { var L2 = [["^IXIC", "나스닥"], ["^GSPC", "S&P 500"], ["^KS11", "코스피"], ["^KQ11", "코스닥"], ["^N225", "닛케이"], ["000001.SS", "상해종합"]];   // [V33.941] 닛케이·상해종합
       /* [V33.900] 사용자 "지수 한 줄을 아주 천천히 돌게 · 누르면 멈추고 떼면 다시" — 같은 줄을 두 번 이어 붙여 끝없이 흐르게(45초 한 바퀴) ·
          다시 그려도 위치가 이어지게 시작점을 시계로 맞춘다(animation-delay) · 누르는 동안 .hold(멈춤) */
       var one = L2.map(function (x) { var q = idx(x[0]); if (!q) return ""; return '<span><em>' + esc(x[1]) + "</em><b>" + num(PX(q), 2) + '</b><i class="' + cls(DP(q)) + '">' + pct(DP(q)) + "</i></span>"; }).join("");
@@ -427,6 +427,7 @@
       outlookCard() +
       '<div class="c" style="margin-top:12px"><div class="ch"><b>인기 종목 전체</b><span>누르면 차트·주문</span></div>' + (ST ? popular() : L) + "</div>" +
       '<div class="g g2"><div class="c"><div class="ch"><b>AI 관심 종목</b><span>매일 새로 계산</span></div>' + aiPicks() + '</div><div class="c"><div class="ch"><b>오늘의 급등·급락</b><span>전일 종가 대비</span></div>' + (ST ? movers() : L) + "</div></div>";
+    var _ezcX = (el.querySelector(".ezc") || {}).scrollLeft || 0;   /* [V33.941] 카테고리 줄 가로 위치를 지킨다 — 닛케이·상해를 눌러도 앞(전체·미국·한국·채권)으로 돌아가던 것 */
     el.innerHTML =
       '<div class="hd"><div><h1>오늘의 시장</h1><p>' + today() + '</p></div><button type="button" class="pro" data-pro="1">전문가 화면 →</button></div>' +
       (ST ? ixLine() : "") +
@@ -442,6 +443,7 @@
     if (H.classList.contains("lux-hero")) { if (!draw.__hw) { draw.__hw = 1; var mo = new MutationObserver(function () { if (H.classList.contains("lux-hero")) return; mo.disconnect(); draw.__hw = 0; setTimeout(drawMap, 60); }); mo.observe(H, { attributes: true, attributeFilter: ["class"] }); } }
     else drawMap();
     if (window.scrollY !== keep) try { window.scrollTo(0, keep); } catch (e) {}
+    try { var _ezc = el.querySelector(".ezc"); if (_ezc) { _ezc.scrollLeft = _ezcX; var _on = _ezc.querySelector(".on"); if (_on && (_on.offsetLeft < _ezc.scrollLeft || _on.offsetLeft + _on.offsetWidth > _ezc.scrollLeft + _ezc.clientWidth)) _ezc.scrollLeft = Math.max(0, _on.offsetLeft - 12); } } catch (e) {}
   }
   function onClick(e) {
     var tc = e.target.closest("[data-rkc]"); if (tc) { rkCat = tc.getAttribute("data-rkc"); rkAll = false; draw(); return; }

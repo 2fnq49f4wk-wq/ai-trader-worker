@@ -3071,7 +3071,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.940";
+const _BUILD_VER = "V33.941";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -26967,11 +26967,12 @@ async function runTradingCycle(env) {
       const _jpo = jpSessionNow(_n0) !== "CLOSED", _cno = cnSessionNow(_n0) !== "CLOSED";
       for (const idx of ASIA_INDICES) {
         const on = idx === "^N225" ? _jpo : _cno;
-        if (!(on && _m5)) continue;
+        if (!(on && _m5) && globalThis.__asiaIdxSeed) continue;   // [V33.941] 격리가 처음 돌 때는 장 밖이어도 한 번(첫날·주말 빈칸 방지 · 지수 2건)
         indexJobs.push(fetchIndexDaily(idx).then(function (d) { return saveIndex(DB, idx, idx === "^N225" ? "jp" : "cn", d); }).catch(function () {}));
       }
     } catch (e) {}
     await Promise.allSettled(indexJobs);
+    globalThis.__asiaIdxSeed = 1;
 
     const regimes = {
       us: await analyzeMarketRegime(DB, "us"),
