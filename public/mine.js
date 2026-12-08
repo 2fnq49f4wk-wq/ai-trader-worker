@@ -771,6 +771,8 @@
     bar.innerHTML = '<div class="mdb"><div class="l"><span class="nm">내 모의계좌 · ' + esc(nm(sym)) + '</span><span class="sb">' + (hq ? "보유 " + hq.toLocaleString() + "주" + (hp && hp.tpPx ? " · 익절 " + pxS(mk, hp.tpPx) + " · 손절 " + pxS(mk, hp.slPx) : "") : "보유 없음") + (no ? " · 예약 " + no + "건" : "") + (has(mk) ? " · 주문 가능 " + fmt(mk, prof.pf[mk].cash) : " · 첫 주문 때 가상 " + fmt(mk, START[mk]) + " 계좌가 열립니다") + "</span></div>" +
       '<button type="button" class="wbtn2" data-dwatch="1">' + (on ? "관찰중" : "관찰") + '</button>' + (hq ? '<button type="button" class="wbtn2" data-drisk="1">TP/SL</button><button type="button" class="sell" data-dsell="1">매도</button>' : "") + '<button type="button" class="buy" data-dbuy="1">매수</button></div>';
   }
+  /* [V33.943] 일본·중국 종목 상세: 시세(etc-live)가 늦게 오면 막대의 이름이 종목 코드로 남았다 → 시세가 오면 막대만 다시 */
+  window.addEventListener("lux:etc", function () { try { if (detSym && /\.(T|SS)$/.test(detSym) && $("page-detail") && $("page-detail").classList.contains("active")) detail(detSym); } catch (e) {} });
   function draw() {
     if (detSym && $("page-detail") && $("page-detail").classList.contains("active")) detail(detSym);
     var root = $("mineRoot"), pg = $("page-mine");
