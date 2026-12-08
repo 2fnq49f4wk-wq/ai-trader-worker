@@ -22,7 +22,7 @@
 </script>
 <script>/* [UI1] 첫 방문 배너 판정 */
 (function(){try{var q=location.search,f=/[?&]intro=hero(&|$)/.test(q);if(!f&&(/[?&]intro=0(&|$)/.test(q)||localStorage.getItem("lux-hero-seen")||localStorage.getItem("lux-auth")||/bot|crawl|spider|slurp|lighthouse|pagespeed|preview|headless|facebookexternalhit|kakaotalk-scrap/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone))return;
-localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.938";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.938";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
+localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.939";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.939";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>/* [V33.740] ★첫 그림부터 축소 보기★(사용자 11/2 "로딩할 때 처음에 옛날 화면이 보인다") — 휴대폰은 늘 대시보드로 시작하므로, 첫 그림 전에 PC 폭 뷰포트로 바꿔 둔다
    (종전엔 스크립트가 다 돈 뒤 showPage 에서 바꿔 휴대폰 배치가 한 번 보였다). 폭은 지난번 잰 높이(localStorage lux-dz-vh)로 같은 식. */
@@ -340,20 +340,20 @@ window.luxGuard=function(id){if(id==='dashboard'||id==='detail')return true;try{
 window.__luxAct=Date.now();['pointerdown','keydown','touchstart','wheel'].forEach(function(e){addEventListener(e,function(){window.__luxAct=Date.now();},{passive:true,capture:true});});
 window.luxIdle=function(){return document.hidden||Date.now()-window.__luxAct>600000;};
 </script>
-<meta name="lux-build" content="V33.938">
-<script src="/net-status.js?v=33.938" defer></script><script src="/i18n.js?v=33.938" defer></script><script src="/etc-live.js?v=33.938" defer></script>
-<script src="/outlook.js?v=33.938" defer></script>
-<script src="/advisor.js?v=33.938" defer></script>
-<script src="/luxmini.js?v=33.938" defer></script>
-<script src="/luxmini-view.js?v=33.938" defer></script>
-<script src="/ovn-live.js?v=33.938" defer></script>
-<script src="/mine.js?v=33.938" defer></script>
-<script src="/easy-dash.js?v=33.938" defer></script>
-<script src="/lux-motion.js?v=33.938" defer></script>
-<script src="/stock-analysis.js?v=33.938" defer></script>
-<script src="/stock-info.js?v=33.938" defer></script>
-<script src="/detail-v3.js?v=33.938" defer></script><script src="/orderbook.js?v=33.938" defer></script>
-<script src="/neural-observatory.js?v=33.938" defer></script>
+<meta name="lux-build" content="V33.939">
+<script src="/net-status.js?v=33.939" defer></script><script src="/i18n.js?v=33.939" defer></script><script src="/etc-live.js?v=33.939" defer></script>
+<script src="/outlook.js?v=33.939" defer></script>
+<script src="/advisor.js?v=33.939" defer></script>
+<script src="/luxmini.js?v=33.939" defer></script>
+<script src="/luxmini-view.js?v=33.939" defer></script>
+<script src="/ovn-live.js?v=33.939" defer></script>
+<script src="/mine.js?v=33.939" defer></script>
+<script src="/easy-dash.js?v=33.939" defer></script>
+<script src="/lux-motion.js?v=33.939" defer></script>
+<script src="/stock-analysis.js?v=33.939" defer></script>
+<script src="/stock-info.js?v=33.939" defer></script>
+<script src="/detail-v3.js?v=33.939" defer></script><script src="/orderbook.js?v=33.939" defer></script>
+<script src="/neural-observatory.js?v=33.939" defer></script>
 
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="application-name" content="LUX">
@@ -9315,19 +9315,19 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
   #page-detail .detail-main .detail-chart{height:46vh !important;min-height:300px !important}
 }
 </style>
-<link rel="stylesheet" href="/brain-console.css?v=33.938">
-<link rel="stylesheet" href="/workspace-layout.css?v=33.938">
-<link rel="stylesheet" href="/detail-v3.css?v=33.938">
-<link rel="stylesheet" href="/detail-v3b.css?v=33.938">
-<link rel="stylesheet" href="/detail-v3c.css?v=33.938"><link rel="stylesheet" href="/detail-v3d.css?v=33.938">
-<link rel="stylesheet" href="/neural-observatory.css?v=33.938">
-<link rel="stylesheet" href="/model-evidence.css?v=33.938">
+<link rel="stylesheet" href="/brain-console.css?v=33.939">
+<link rel="stylesheet" href="/workspace-layout.css?v=33.939">
+<link rel="stylesheet" href="/detail-v3.css?v=33.939">
+<link rel="stylesheet" href="/detail-v3b.css?v=33.939">
+<link rel="stylesheet" href="/detail-v3c.css?v=33.939"><link rel="stylesheet" href="/detail-v3d.css?v=33.939">
+<link rel="stylesheet" href="/neural-observatory.css?v=33.939">
+<link rel="stylesheet" href="/model-evidence.css?v=33.939">
 <!-- [V33.526] 리퀴드 메탈 테마(다크 기본 테마 전용 · 라이트는 그대로) — 맨 뒤에 둔다 -->
-<link rel="stylesheet" href="/liquid-metal.css?v=33.938">
-<link rel="stylesheet" href="/lux-polish.css?v=33.938">
-<link rel="stylesheet" href="/lux-glass.css?v=33.938">
-<link rel="stylesheet" href="/lux-navy.css?v=33.938">
-<link rel="stylesheet" href="/lux-glass2.css?v=33.938"><link rel="stylesheet" href="/lux-detail.css?v=33.938"><link rel="stylesheet" href="/lux-admin.css?v=33.938"><link rel="stylesheet" href="/lux-liquid.css?v=33.938"><script src="/lux-liquid.js?v=33.938" defer></script><script src="/lux-admin.js?v=33.938" defer></script><script src="/lux-topbar.js?v=33.938"></script>
+<link rel="stylesheet" href="/liquid-metal.css?v=33.939">
+<link rel="stylesheet" href="/lux-polish.css?v=33.939">
+<link rel="stylesheet" href="/lux-glass.css?v=33.939">
+<link rel="stylesheet" href="/lux-navy.css?v=33.939">
+<link rel="stylesheet" href="/lux-glass2.css?v=33.939"><link rel="stylesheet" href="/lux-detail.css?v=33.939"><link rel="stylesheet" href="/lux-admin.css?v=33.939"><link rel="stylesheet" href="/lux-liquid.css?v=33.939"><script src="/lux-liquid.js?v=33.939" defer></script><script src="/lux-admin.js?v=33.939" defer></script><script src="/lux-topbar.js?v=33.939"></script>
 <script>
 /* [V33.621] 디자인 지킴이 — 브라우저는 앞의 시트를 다 받기(또는 실패하기) 전엔 이 스크립트를 돌리지 않는다. 여기서 시트마다 실제로 읽혔는지 보고,
    못 읽힌 것은 캐시를 우회해 한 번 더 받는다(최대 2번 · 각 4초). 다 오거나 시간이 다 되면 본문을 드러낸다. */
@@ -10896,7 +10896,9 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     return host.__fvSize || null;
   }
   /* [V33.919] 기타 MAP 칸 이름 — 첫 단어가 흔한 말(Tokyo·Mitsubishi·Japan…)이면 둘째 단어 첫 글자를 붙여 가린다(Tokyo E · Tokyo G) */
-  function fvEtcLabel(q) { var w = String(q.name || q.symbol).split(/[ ,.]+/); return (/^(tokyo|japan|nippon|mitsubishi|mitsui|sumitomo|daiichi|daiwa|nomura|tokio|osaka|kansai|chubu|kyushu|central|east|west|hitachi|shin-etsu|nissan|toyota|fuji|ms&ad)$/i.test(w[0]) && w[1] ? w[0].slice(0, 8) + ' ' + w[1].charAt(0) : w[0].slice(0, 10)); }
+  function fvEtcLabel(q) { var w = String(q.name || q.symbol).split(/[ ,.&()]+/).filter(Boolean);   // [V33.938] 닛케이·상해 공용 — 흔한 첫 단어(Tokyo·China·Bank…)면 뒤 단어로 가린다(China Petrol · Tokyo Electro)
+    if (w.length > 1 && /^(tokyo|japan|nippon|mitsubishi|mitsui|sumitomo|daiichi|daiwa|nomura|tokio|osaka|kansai|chubu|kyushu|central|east|west|hitachi|shin-etsu|nissan|toyota|fuji|ms|china|chinese|shanghai|beijing|shenzhen|guangdong|guangzhou|jiangsu|zhejiang|shandong|sichuan|anhui|fujian|henan|hubei|hunan|inner|industrial|agricultural|bank|the|new|great|ping)$/i.test(w[0])) { var i = 1; while (i < w.length - 1 && /^(the|of|and|bk|co|ltd)$/i.test(w[i])) i++; return w[0].slice(0, 6) + ' ' + w[i].slice(0, 7); }
+    return w[0].slice(0, 10); }
   function renderFvHeatmapInto(host) {
     if (!host) return;
     // [V72] 핀치/드래그 도중 10초 폴링 재렌더가 카메라를 커밋해 화면이 튀던 문제 — 제스처 끝난 뒤로 미룸
@@ -14175,6 +14177,10 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
       var _po = (typeof q.ovnPct === 'number') ? q.ovnPct : 0, _ao = extAgeTxt(q.ovnTs);
       add(extSessLabel('us', 'day'), num(q.ovn) + '  ' + (_po >= 0 ? '+' : '') + _po.toFixed(2) + '%' + (_ao ? ' · ' + _ao : ''), pc(_po));
     }
+    /* [V33.938] 닛케이·상해 종목은 서버 지표가 없다 — 차트 일봉(이미 받은 것 · 추가 요청 0)으로 RSI·이동평균·ATR·볼린저·수익률·평균거래를 계산해 채운다 */
+    if (/\.(T|SS)$/.test(st.symbol || '') && detailState.interval === '1d' && Array.isArray(detailState.lastCandles) && detailState.lastCandles.length >= 21) {
+      try { var _ta = etcTaFrom(detailState.lastCandles); q = Object.assign({}, q); ['rsi','ma','maShort','atr','bbUpper','bbLower','return5','return20','return60','ret1y','avgVol20'].forEach(function(k){ if (q[k] == null && _ta[k] != null) q[k] = _ta[k]; }); } catch (e) {}
+    }
     add('RSI(14)', q.rsi != null ? q.rsi.toFixed(1) : '—');
     add('이동평균(장기)', num(q.ma));
     add('이동평균(단기)', num(q.dailyMaShort != null ? q.dailyMaShort : q.maShort));
@@ -14223,6 +14229,19 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
      서버는 일봉 캐시만 읽어 계산하므로 외부 fetch 가 0 이고, 스캔 화면과 ★같은 함수★ 를
      쓰므로 두 화면 숫자가 어긋나지 않는다. 실패해도 null 로 확정해 무한 재조회를 막는다. */
   var DTX = { cache: {}, inflight: {} };
+  function etcTaFrom(cs) {
+    var C = cs.map(function(x){ return +x.c; }).filter(function(v){ return v > 0; }), n = C.length, o = {};
+    var sma = function(k){ if (n < k) return null; var s0 = 0; for (var i = n - k; i < n; i++) s0 += C[i]; return s0 / k; };
+    o.maShort = sma(20); o.ma = sma(60) || sma(50);
+    if (n >= 15) { var g = 0, l = 0; for (var i = n - 14; i < n; i++) { var d = C[i] - C[i - 1]; if (d > 0) g += d; else l -= d; } o.rsi = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+    if (n >= 20) { var m = sma(20), v = 0; for (var j = n - 20; j < n; j++) v += (C[j] - m) * (C[j] - m); var sd = Math.sqrt(v / 20); o.bbUpper = m + 2 * sd; o.bbLower = m - 2 * sd; }
+    var tr = []; for (var k = Math.max(1, cs.length - 14); k < cs.length; k++) { var h = +cs[k].h, lo = +cs[k].l, pc = +cs[k - 1].c; if (h > 0 && lo > 0 && pc > 0) tr.push(Math.max(h - lo, Math.abs(h - pc), Math.abs(lo - pc))); }
+    if (tr.length) o.atr = tr.reduce(function(a, b){ return a + b; }, 0) / tr.length;
+    var ret = function(k){ return n > k ? (C[n - 1] / C[n - 1 - k] - 1) * 100 : null; };
+    o.return5 = ret(5); o.return20 = ret(20); o.return60 = ret(60); o.ret1y = ret(250);
+    var V = cs.slice(-20).map(function(x){ return +x.v || 0; }); if (V.length >= 10) o.avgVol20 = V.reduce(function(a, b){ return a + b; }, 0) / V.length;
+    return o;
+  }
   function loadDetailTaExtra(sym) {
     if (!sym || DTX.inflight[sym]) return;
     DTX.inflight[sym] = 1;
@@ -14456,6 +14475,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
           st.__tfAutoSwapped = 1; loadDetailChart('60m'); return;
         }
         detailState.lastCandles = d.candles;
+        if (/\.(T|SS)$/.test(st.symbol || '')) { try { renderDetailHeaderData(); } catch (e) {} }   // [V33.938] 일봉으로 지표 채우기
         detailState.selIdx = null;   // [V33.7] 종목/기간이 바뀌면 캔들 선택 해제
         detailState.view = { count: Math.min(150, d.candles.length), off: 0 };  // [V90] 새 데이터 → 뷰 초기화
         renderDetailChartFromCache();
@@ -22454,8 +22474,8 @@ setTimeout(function(){
   window.addEventListener('load', function(){ setTimeout(function(){ try{ boot(); }catch(e){} }, 0); });
 })();
 </script>
-<script src="/model-evidence.js?v=33.938"></script>
-<script src="/workspace-ui.js?v=33.938"></script>
+<script src="/model-evidence.js?v=33.939"></script>
+<script src="/workspace-ui.js?v=33.939"></script>
 <script>
 /* [V33.722] 설정창 경고·오류 로그 — 누를 때만 /api/logs?warn=1 */
 window.__luxWarnLogs = function () {
