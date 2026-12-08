@@ -3090,7 +3090,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.948";
+const _BUILD_VER = "V33.949";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -22264,6 +22264,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
     try {
       const _capM = await mktRiskCapital(DB, cfg, market), _minQ = Math.floor(_capM * POS_MIN_W / price);
       if (_minQ > qty) { _szNote(signal, "최소비중" + Math.round(POS_MIN_W * 1000) / 10 + "%", _minQ / Math.max(1, qty)); qty = _minQ; }
+      if (signal) signal._minQ = _minQ;   // [V33.949] 뒤의 '넓은손절'(1R 맞춤 축소)이 이 바닥 아래로 깎지 않게(DOC 12/8: 3.5% → ×0.72 = 2.5%)
     } catch (e) {}
   }
   /* [V33.862] ★호가창 확인★(obBuyCheck 주석) — 모든 진입 관문·크기 배수를 지난 실제 매수 직전, 현금·위험 엔진 ★앞★
@@ -22346,7 +22347,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
       if (_new < _old && price - _old > 0 && price - _new > 0) {
         /* [V33.925] 수량은 이미 손절폭 하한(SIZE_STOP_FLOOR_PCT)으로 정해졌다 — 종전 식은 하한 없는 좁은 손절과 비교해 두 번 줄였다(美 PFE ×0.66 → 맞는 값 ×1.0 · 韓 ×0.37 → ×0.46) */
         const _fl = price * SIZE_STOP_FLOOR_PCT / 100;
-        const _q2 = Math.max(1, Math.floor(qty * Math.max(price - _old, _fl) / Math.max(price - _new, _fl)));
+        const _q2 = Math.min(qty, Math.max(1, Math.floor(qty * Math.max(price - _old, _fl) / Math.max(price - _new, _fl)), (signal && signal._minQ) || 0));
         if (_q2 < qty) { _szNote(signal, "넓은손절", _q2 / qty); qty = _q2; }
         _omqStop = _new;
       }
@@ -26896,8 +26897,13 @@ async function runAltSleeveCycle(env, key, shared) {
       let riskPct = (rbs.riskPerTrade != null ? rbs.riskPerTrade : 0.6) * (best.weight || 1.0);
       riskPct = Math.max(rbs.minRisk != null ? rbs.minRisk : 0.3, Math.min(rbs.maxRisk != null ? rbs.maxRisk : 1.2, riskPct));
       const cashCap = cash[key] * _cashUseFrac(cfg);   // [V33.109] 설정(cashReservePct) 반영
-      const maxBudget = cash[key] * 0.25;
-      const rawBudget = cash[key] * (riskPct / 100) / (stopDistPct / 100);
+      /* [V33.949] ★크기 기준 = 남은 현금 → 슬리브 총자산★ — 종전엔 매수할 때마다 '남은 현금의 25%' 라 25% → 18.75% → 14%… 로 줄어
+         채권(미 4종·한 3종)은 1−0.75³ = 58% 이상 못 샀다(실측 12/8: 미 채권 투자 58% · 현금 42% · 한 채권 현금 49%).
+         채권 = 동일 비중 목표(총자산 ÷ 종목 수 · 저변동 ETF 라 손절폭 기준 위험 크기가 맞지 않다) · 원자재 = 위험 크기를 총자산 기준으로 · 종목당 상한 20%. */
+      let _slvEq = cash[key]; for (const _pk in positions) { const _pp = positions[_pk]; _slvEq += (Number(_pp.qty) || 0) * (Number(_pp.avg) || 0); }
+      const _isBond = key === "bdus" || key === "bdkr";
+      const maxBudget = _isBond ? _slvEq / Math.max(1, sleeve.syms.length) : _slvEq * 0.20;
+      const rawBudget = _isBond ? maxBudget : _slvEq * (riskPct / 100) / (stopDistPct / 100);
       let budget = Math.min(rawBudget, maxBudget, cashCap);
       const feeRate = sleeve.isKRW ? (cfg.feeKR || 0) : (cfg.feeUS || 0.0001);
       let qty = Math.floor(budget / (price * (1 + feeRate)));
@@ -32217,7 +32223,7 @@ const MICRO_CACHE_TTL = { "/api/risk": 120000,
   "/api/whatif": 300000, "/api/stock-report": 300000, "/api/report/monthly": 300000, "/api/r2-status": 60000,
   "/api/llm/instruction": 60000, "/api/daily-stats": 30000,
   /* [V33.615] 두뇌 모델 구조창(Brain Studio)이 부르는 매매법 AI · OMNI-Q 요약 */
-  "/api/omni-status": 60000, "/api/playbook": 30000
+  "/api/omni-status": 60000, "/api/playbook": 30000, "/api/ai-positions": 120000, "/api/crowd": 20000   /* [V33.949] ai-positions = 보유마다 ML 추론(외부 연타 방지) · 종목 상세마다 D1 읽기(투자심리) — 사람 수만큼 곱해지던 것 */
 };
 const MICRO_CACHE_MAX = 300;
 const __microCache = new Map();
@@ -32266,7 +32272,7 @@ async function microCachePut(request, response) {
    보안 경로는 그대로다 — 남용 한도·읽기문을 통과한 요청만 여기에 온다. 200·JSON 만 담는다. */
 const __mcInflight = new Map();
 const __mcR2At = new Map();
-const MC_NO_R2 = { "/api/logs": 1, "/api/chart": 1 };   // 로그는 5초짜리 · 차트는 종목마다 키가 갈라져 R2 쓰기만 늘린다
+const MC_NO_R2 = { "/api/logs": 1, "/api/chart": 1, "/api/crowd": 1 };   // 로그는 5초짜리 · 차트는 종목마다 키가 갈라져 R2 쓰기만 늘린다
 /* 느리게 바뀌는 자료는 낡은 사본을 더 오래 준다(뒤에서 곧 갱신) — 운영 탐침(04:54Z): /api/macro 는 getState 한 줄인데 크론이 D1 을 쥔 분 경계에
    첫 요청이 30초 끊김. 조용한 시간(10분+) 뒤 첫 방문자도 R2 사본을 즉시 받게 한다. 화면은 다음 폴링에서 새 값을 받는다. */
 const MC_STALE_MAX = { "/api/macro": 1800000, "/api/econ": 21600000, "/api/econ-impact": 21600000, "/api/earnings": 21600000,
@@ -36034,7 +36040,12 @@ async function handleRequest(request, env, ctx, _inner) {
       if (!sym || sym.length > 16 || !/^[A-Za-z0-9.^=\-]+$/.test(sym)) {
         return Response.json({ error: "bad symbol" }, { status: 400, headers: cors });
       }
-      return Response.json(await crowdGet(env.DB, sym), { headers: cors });
+      /* [V33.949] ★종목 상세마다 ML 추론(4초 · 모델 D1 읽기)★ 이 사람 수만큼 돌던 것(부하 측정 12/8: 동시 40건 p50 6.6초) —
+         AI 의견은 종목별로 30분 공유 사본(swrJson) · 투표 수만 매번 1행 읽기(그것도 /api/crowd 마이크로 캐시 20초) */
+      const _votes = (await getState(env.DB, "crowd:" + sym, null)) || { buy: 0, sell: 0 };
+      let _ai = null;
+      try { const _resp = await swrJson("crowdai:" + sym, 30 * 60000, 6 * 3600000, async function () { const r = await crowdGet(env.DB, sym); return { ai: r.ai || null }; }); const _j = await _resp.json(); _ai = _j && _j.ai || null; } catch (e) {}
+      return Response.json({ symbol: sym, votes: { buy: _votes.buy || 0, sell: _votes.sell || 0 }, ai: _ai }, { headers: cors });
     }
     // ── [V5] AI 픽: 위원회가 직전 사이클에 평가한 종목별 승률예측 상위 ──
     // [V9.6] 뉴스·여론 기반 "내일 오를 종목" 예측 결과(온라인학습 로지스틱 + 재무 저가중 하방가드)

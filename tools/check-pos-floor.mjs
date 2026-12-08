@@ -14,4 +14,7 @@ const DEF = new Set(); const getSectorGroup = () => "TECH";
 const fn = new Function("DEFENSIVE_SYMS", "getSectorGroup", S.slice(a, b) + "; return luxPanicResilient;")(new Set(["KO"]), getSectorGroup);
 const calm = Array.from({ length: 30 }, (_, i) => 100 * (1 + 0.003 * Math.sin(i))), wild = Array.from({ length: 30 }, (_, i) => 100 * (1 + 0.05 * (i % 2)));
 ok(fn("KO", [], "us", {}) && /저변동/.test(fn("ZZZ", calm, "us", {})) && fn("ZZZ", wild, "us", {}) === null, "방어형 판정: 방어 목록 · 저변동 예 · 고변동 아니오");
+ok(/Math\.min\(qty, Math\.max\(1, Math\.floor\(qty \* Math\.max\(price - _old, _fl\) \/ Math\.max\(price - _new, _fl\)\), \(signal && signal\._minQ\) \|\| 0\)\)/.test(S), "[V33.949] 넓은손절 축소도 최소 비중 아래로 안 깎음");
+ok(/const _isBond = key === "bdus" \|\| key === "bdkr";/.test(S) && /let _slvEq = cash\[key\];/.test(S) && !/const maxBudget = cash\[key\] \* 0\.25;/.test(S), "[V33.949] 채권·원자재 크기 = 슬리브 총자산 기준(남은 현금 25% 복리 축소 없음)");
+ok(/"\/api\/crowd": 20000/.test(S) && /swrJson\("crowdai:" \+ sym, 30 \* 60000/.test(S) && /"\/api\/ai-positions": 120000/.test(S), "[V33.949] 종목 상세 AI 의견 = 종목별 30분 공유(요청마다 ML 추론 안 함)");
 console.log(f ? "\n비중 바닥 계약 위반 " + f + "건" : "✓ 비중 바닥 계약 통과"); process.exit(f ? 1 : 0);
