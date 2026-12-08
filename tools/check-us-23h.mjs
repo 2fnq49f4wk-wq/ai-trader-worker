@@ -106,7 +106,7 @@ console.log("\n④ ★한 주의 가장자리★ — 일요일 저녁은 열리�
 
 console.log("\n⑥ ★나이트 세션은 가볍게★ [V33.917] — 5분 수집 · 30초 실시간 · D1 몰아쓰기");
 chk(/const EXT_SWEEP_NIGHT_MS = 300000;/.test(S) && /m === "us" && usNightNow\(_now\) \? EXT_SWEEP_NIGHT_MS : EXT_SWEEP_MS/.test(S), "나이트 세션 시간외 수집 5분", "★나이트 수집 스로틀이 없다★");
-chk(/usNightNow\(\) && !r\.jpOn \? 30000 : LIVE_US_MS/.test(S), "나이트 세션 실시간 루프 30초", "★나이트 실시간 스로틀이 없다★");
+chk(/usNightNow\(\) && !r\.jpOn && !r\.cnOn \? 30000 : LIVE_US_MS/.test(S), "나이트 세션 실시간 루프 30초", "★나이트 실시간 스로틀이 없다★");
 chk(/\["prevClose", "mstate"\]\.map/.test(S), "D1: 프리·애프터·야간 값은 110초 몰아쓰기(세션 전환만 즉시)", "★시간외 값이 매번 D1 에 쓰인다★");
 console.log("\n⑤ ★유지보수 중단이 진짜 구멍인가★ · ★한국은 안 건드렸는가★");
 {

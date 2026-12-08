@@ -10,7 +10,7 @@ const jb = tb.slice(tb.indexOf("[V33.914] 일본"), tb.indexOf("if (changed) { t
 ok(jb.length > 200 && /PUB\.put\(LIVE_JP_KEY/.test(jb), "일본 시세 = 별도 R2 사본(pub/f/live_jp.js)");
 ok(!/DB\.|setState\(|getState\(|INSERT|UPDATE /.test(jb.replace(/getYahooAuth\(env\.DB\)/, "")), "일본 수집 경로에 D1 쓰기·읽기 없음(인증 캐시 제외)");
 ok(!/live\[/.test(jb), "일본 값은 화면용 live.js 에 섞지 않는다");
-ok(/if \(market === "jp" \|\| \/\\\.T\$\/\.test\(String\(symbol/.test(s), "executeBuy 입구에서 일본 매수 거부");
+ok(/if \(market === "jp" \|\| market === "cn" \|\| \/\\\.\(T\|SS\)\$\/\.test\(String\(symbol/.test(s), "executeBuy 입구에서 일본·중국 매수 거부");
 ok(!/JP_TOPIX500/.test(s.slice(s.indexOf("async function runTradingCycle("), s.indexOf("async function runTradingCycle(") + 200000)), "거래 사이클이 일본 유니버스를 쓰지 않는다");
 // [V33.915] 화면 노출(사용자 12/4) — '기타 주식' · 실시간 시세·회사 정보만 · AI 없음
 const files = readdirSync("public").filter(f => /\.(js|html)$/.test(f));
@@ -19,14 +19,14 @@ ok(readers.length === 1 && readers[0] === "etc-live.js", "일본 사본은 etc-l
 const si = readFileSync("public/stock-info.js", "utf8");
 ok(/function tabsFor\(\) \{ return isEtc\(sym\) \? TABS\.filter\(function \(t\) \{ return t\[0\] !== "ai"/.test(si), "종목 상세: 기타 주식은 AI 분석 탭 없음");
 const ez = readFileSync("public/easy-dash.js", "utf8");
-ok(/\["etc", "🌏", "기타 주식"\]/.test(ez) && !/일본/.test(ez.slice(ez.indexOf('["etc"'), ez.indexOf('["etc"') + 40)), "초보 화면 이름표 = '기타 주식'");
+ok(/\["jp", "🇯🇵", "닛케이"\], \["cn", "🇨🇳", "상해"\]/.test(ez), "[V33.936] 초보 화면 이름표 = '닛케이' · '상해'");
 ok(/const LIVEQ_NAME = "live\d+"/.test(s) && !/idFromName\("live"\)/.test(s), "실시간 루프 객체 이름 상수(코드 바뀌면 올림 — 옛 코드 고착 방지)");
 // [V33.917] 지도·종목 상세에도 안정적으로(사용자 12/5)
 const ih = readFileSync("public/index.html", "utf8"), dc = readFileSync("public/lux-detail.css", "utf8"), el = readFileSync("public/etc-live.js", "utf8");
-ok(/data-market="etc"/.test(ih) && /if \(fvHeatMarket === 'etc'\) quotes = window\.luxEtc/.test(ih), "지도 '기타' — etc-live 시세로 그린다");
-ok(/var isEtc = \/\\\.T\$\/\.test\(symbol\)/.test(ih) && /if \(!isEtc\) try \{ if \(window\.luxMine/.test(ih) && /if \(!isEtc\) loadDetailCrowd\(\)/.test(ih), "종목 상세: 기타 주식은 모의 매매 막대·투자심리(AI 의견) 없음");
+ok(/data-market="jp"/.test(ih) && /data-market="cn"/.test(ih) && /if \(fvIsEtcM\(fvHeatMarket\)\) quotes = window\.luxEtc \? window\.luxEtc\.list\(fvHeatMarket\)/.test(ih), "[V33.936] 지도 닛케이·상해 — etc-live 시세로 그린다");
+ok(/var isEtc = \/\\\.\(T\|SS\)\$\/\.test\(symbol\)/.test(ih) && /if \(!isEtc\) try \{ if \(window\.luxMine/.test(ih) && /if \(!isEtc\) loadDetailCrowd\(\)/.test(ih), "종목 상세: 기타 주식은 모의 매매 막대·투자심리(AI 의견) 없음");
 ok(/#page-detail\.lux-etc #mineDetailBar,#page-detail\.lux-etc #detailOB,#page-detail\.lux-etc #detailReportBtn/.test(dc), "종목 상세: 매매 막대·호가·AI 리포트 숨김(CSS)");
-ok(/want: function \(on, key\)/.test(el) && /var SECN = /.test(el), "etc-live: 화면마다 따로 원함(key) · 업종 14묶음");
+ok(/want: function \(on, key, region\)/.test(el) && /SECN: /.test(el) && /live_cn\.js/.test(el), "etc-live: 화면마다 따로 원함(key·지역) · 업종 14묶음 · 일본·중국");
 // [V33.919] 지도 값 같으면 다시 안 짓기(폰 렉) · 폰 전문가 시장 버튼 크기
 ok(/if \(host\.__fvSig === _sig && host\.__fvSvg\) return;/.test(ih) && /getAttribute\('data-theme'\)/.test(ih.slice(ih.indexOf("var _sig ="), ih.indexOf("var _sig =") + 300)), "지도: 값·테마·크기가 같으면 다시 짓지 않는다(테마 바뀌면 다시)");
 ok(/html\.lux-dz \.fv-mvseg button\{min-height:34px/.test(readFileSync("public/lux-liquid.css", "utf8")), "폰 전문가(1/3 축소 보기) 시장 버튼 2배(V33.920 사용자 작게)");

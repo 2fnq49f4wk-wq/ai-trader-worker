@@ -380,12 +380,12 @@
       /* [V33.896] 카테고리 버튼(사용자 "미국장·한국장·채권·ETF 따로 볼 수 있게") — 고른 묶음 안에서 탭 순위 */
       var all = ((ST && ST.watchlist) || []).filter(function (x) { return typeof DP(x) === "number" && PX(x) > 0 && !LEV.test(x.name || "") && LEVS.indexOf(x.symbol) < 0; }), pool;
       /* [V33.915] 기타 주식 = 실시간 시세만(AI 판단 없음 · etc-live.js · CDN) */
-      if (window.luxEtc) window.luxEtc.want(rkCat === "etc" && H.classList.contains("lux-easy"), "ez");
-      if (rkCat === "etc") { var el = window.luxEtc ? window.luxEtc.list() : []; if (!el.length) return tabs0() + '<div class="ld">기타 주식 시세 불러오는 중…</div>'; all = el.filter(function (x) { return typeof DP(x) === "number" && PX(x) > 0; }); }
+      if (window.luxEtc) window.luxEtc.want((rkCat === "jp" || rkCat === "cn") && H.classList.contains("lux-easy"), "ez", rkCat);   // [V33.936] 기타 → 닛케이·상해
+      if (rkCat === "jp" || rkCat === "cn") { var el = window.luxEtc ? window.luxEtc.list(rkCat) : []; if (!el.length) return tabs0() + '<div class="ld">' + (rkCat === "cn" ? "상해" : "닛케이") + ' 시세 불러오는 중…</div>'; all = el.filter(function (x) { return typeof DP(x) === "number" && PX(x) > 0; }); }
       if (rkCat === "bond") { if (!BD) { bdGet(); return '<div class="ld">채권 불러오는 중…</div>'; } pool = BD; }
       else if (rkCat === "etf") pool = all.filter(function (x) { return x.isEtf; });
-      else pool = all.filter(function (x) { return !x.isEtf && x.mcap > 0 && (rkCat === "all" || x.market === rkCat); });
-      var amt = function (x) { return (x.vol || 0) * PX(x) * (x.market === "kr" || isKr(x.symbol) ? 1 : x.market === "etc" ? 9.3 : 1350); };
+      else pool = all.filter(function (x) { return !x.isEtf && x.mcap > 0 && (rkCat === "all" || x.market === rkCat || (x.market === "etc" && x.region === rkCat)); });
+      var amt = function (x) { return (x.vol || 0) * PX(x) * (x.market === "kr" || isKr(x.symbol) ? 1 : x.market === "etc" ? (window.luxEtc ? window.luxEtc.krwPer(x.region) : 9.3) : 1350); };
       var big = rkCat === "etf" || rkCat === "bond" ? pool.slice().sort(function (a, b) { return amt(b) - amt(a); }) : pool.slice().sort(function (a, b) { return b.mcap - a.mcap; }).slice(0, 300), list;
       /* [V33.900] 거래량(주식 수) · AI 매수/매도(우리 AI 의 최근 거래 · /api/trades 캐시 60초 · 누를 때만 받음) */
       /* [V33.902] 사용자 "AI 매수 말고 실제 매수·매도 거래량 순위" — 종목별 매수/매도 체결량을 따로 주는 무료 원천이 없어(네이버 순매수 순위 페이지 종료),
@@ -407,7 +407,7 @@
         return ' <em class="ago">' + (rkTab === "amt" ? "" : (x.vol >= 1e6 ? (x.vol / 1e6).toFixed(1) + "백만주" : Math.round(x.vol / 1000).toLocaleString() + "천주")) + (r != null ? (rkTab === "amt" ? "" : " · ") + "평소 " + r.toFixed(1) + "배" : "") + "</em>"; };
       if (!list.length) return tabs + '<div class="ld">불러오는 중…</div>';
       return tabs + '<ol class="ezr">' + list.map(function (x, k) { var mk = /^bd/.test(x.market || "") ? (x.market === "bdkr" ? "kr" : "us") : (x.market || (isKr(x.symbol) ? "kr" : "us"));
-        return '<li data-sym="' + esc(x.symbol) + '"><span class="n">' + (k + 1) + "</span>" + logo(x.symbol, x.name) + '<span class="t"><b>' + esc(x.name || x.symbol) + '</b><span>' + (x.ago ? '<em class="ago">' + agoTxt(x.ago) + '</em> ' : '') + (mk === "kr" ? Math.round(PX(x)).toLocaleString() + "원" : mk === "etc" ? "¥" + Math.round(PX(x)).toLocaleString() : "$" + num(PX(x), 2)) + ' <i class="' + cls(DP(x)) + '">' + pct(DP(x)) + "</i>" + volTxt(x) + "</span></span></li>"; }).join("") + "</ol>" +
+        return '<li data-sym="' + esc(x.symbol) + '"><span class="n">' + (k + 1) + "</span>" + logo(x.symbol, x.name) + '<span class="t"><b>' + esc(x.name || x.symbol) + '</b><span>' + (x.ago ? '<em class="ago">' + agoTxt(x.ago) + '</em> ' : '') + (mk === "kr" ? Math.round(PX(x)).toLocaleString() + "원" : mk === "etc" ? (window.luxEtc ? window.luxEtc.fmtPx(x.symbol, PX(x)) : "¥" + Math.round(PX(x)).toLocaleString()) : "$" + num(PX(x), 2)) + ' <i class="' + cls(DP(x)) + '">' + pct(DP(x)) + "</i>" + volTxt(x) + "</span></span></li>"; }).join("") + "</ol>" +
         (list.length >= 10 || rkAll ? '<button type="button" class="ezmore-b sm" data-rkall="1">' + (rkAll ? "접기" : "20위까지 보기") + "</button>" : "");
     };
     var moodCard = function () {
@@ -419,7 +419,7 @@
           '<div class="ezmd-bar"><i style="width:' + (up / n * 100).toFixed(1) + '%"></i></div><div class="ezmd-n"><span>오른 종목 ' + up + "</span><span>내린 종목 " + dn + "</span></div></div>"; };
       return '<div class="c ezmood"><div class="ch"><b>오늘의 시장</b><span>' + today() + "</span></div>" + one("us") + one("kr") + "</div>";
     };
-    var cats = function () { return '<div class="ezc">' + [["all", "✨", "전체"], ["us", "🇺🇸", "해외주식"], ["kr", "🇰🇷", "국내주식"], ["bond", "🏦", "채권"], ["etf", "📦", "ETF"], ["etc", "🌏", "기타 주식"]].map(function (c) { return '<button type="button" data-rkc="' + c[0] + '" class="' + (rkCat === c[0] ? "on" : "") + '"><span>' + c[1] + "</span>" + c[2] + "</button>"; }).join("") + "</div>"; };
+    var cats = function () { return '<div class="ezc">' + [["all", "✨", "전체"], ["us", "🇺🇸", "해외주식"], ["kr", "🇰🇷", "국내주식"], ["bond", "🏦", "채권"], ["etf", "📦", "ETF"], ["jp", "🇯🇵", "닛케이"], ["cn", "🇨🇳", "상해"]].map(function (c) { return '<button type="button" data-rkc="' + c[0] + '" class="' + (rkCat === c[0] ? "on" : "") + '"><span>' + c[1] + "</span>" + c[2] + "</button>"; }).join("") + "</div>"; };
     var more =
       (ST ? ixTiles() + '<div class="br">' + breadth("us") + breadth("kr") + "</div>" : "") +
       '<div class="g g32">' + mapHtml() +
@@ -469,7 +469,7 @@
     load();
   }, 30000);
   D.addEventListener("visibilitychange", function () { if (!D.hidden && H.classList.contains("lux-easy")) load(); });
-  window.addEventListener("lux:etc", function () { if (H.classList.contains("lux-easy") && rkCat === "etc") draw(); });   // [V33.915]
+  window.addEventListener("lux:etc", function () { if (H.classList.contains("lux-easy") && (rkCat === "jp" || rkCat === "cn")) draw(); });   // [V33.915]
   var _qT = 0; window.addEventListener("lux:quotes", function () { if (!H.classList.contains("lux-easy") || Date.now() - _qT < 5000) return; var pg = D.querySelector(".page.active"); if (!pg || pg.id !== "page-dashboard" || !ST) return; _qT = Date.now();   // [V33.780] 데이마켓 실시간
     var m = {}; (window.__lastQuotesArr || []).forEach(function (x) { m[x.symbol] = x; }); (ST.watchlist || []).forEach(function (x, i) { var y = m[x.symbol]; if (y && y.dispSess === "day") ST.watchlist[i] = y; }); draw(); });
 

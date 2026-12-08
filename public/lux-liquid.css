@@ -148,3 +148,10 @@ html{touch-action:manipulation}
 table:has(#econBody) th,table:has(#impactBody) th{white-space:nowrap}
 #econBody td:first-child,#impactBody td:first-child{max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap;min-width:64px}
 #econBody td.econ-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+/* [V33.936] 시장 버튼 다시 설계(사용자 12/8 "기타를 상해종합이랑 닛케이로 · 버튼 다시 설계 · 크기 줄여라") — 미국·한국·닛케이·상해 4칸 분할 알약
+   국기는 작게(.85em) · 글자 11px · 높이 22px(폰 전문가 1180 폭 축소 화면은 26px · 실제 화면 ~9px 글자) · 고른 칸만 진하게 */
+.fv-mvseg{gap:1px!important;padding:2px!important;border-radius:999px!important}
+.fv-mvseg button{min-height:22px!important;padding:1px 7px!important;font-size:11px!important;font-weight:650!important;border-radius:999px!important;letter-spacing:0!important;line-height:1.2!important;display:inline-flex;align-items:center;gap:3px}
+html.lux-dz .fv-mvseg button{min-height:26px!important;font-size:12.5px!important;padding:2px 8px!important}
+@media (max-width:900px){.fv-mvseg button{min-height:22px!important;padding:1px 6px!important;font-size:10.5px!important}}
+.fv-mvseg button.on,.fv-mvseg .fv-mkt[style*="background"]{box-shadow:0 1px 3px rgba(0,0,0,.18)}

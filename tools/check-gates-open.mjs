@@ -11,7 +11,7 @@ ok(!/\bGATES_OPEN\b/.test(s.slice(f + 60)), "나머지 코드는 깃발로만 �
 ok(/const RISKENG = \{\s*enabled: true/.test(s), "RISKENG(주문·노출 상한) 켜짐");
 ok(/blockNew/.test(s) && /DD_L2/.test(s), "급락 관문 차단(DD_L2·일일 손실) 코드 존재");
 ok(/const KR_RISK = \{/.test(s) && /turnoverCapX: 3/.test(s) && /riskBudgetPct: 0\.5/.test(s), "한국 회전 상한 3배 · ATR 갭 0.5% 유지");
-ok(/if \(market === "jp" \|\| \/\\\.T\$\/\.test\(String\(symbol/.test(s), "기타(일본) 주식 매수 거부 유지");
+ok(/if \(market === "jp" \|\| market === "cn" \|\| \/\\\.\(T\|SS\)\$\/\.test\(String\(symbol/.test(s), "기타(일본·중국) 주식 매수 거부 유지");
 ok(/const ENTRY_ROUTES_ONLY = true;/.test(s), "퇴역 경로는 닫힌 채(ENTRY_ROUTES_ONLY)");
 ok(/sizeScale < 0\.25\) \{ _szNote\(signal, "바닥0\.25"/.test(s), "크기 배수 바닥 0.25(자투리 방지) — 메모로 남김");
 ok(/raw: L\[k\]\.post\.kellyMult/.test(s), "베이즈 원래 배수는 기록(raw)");
