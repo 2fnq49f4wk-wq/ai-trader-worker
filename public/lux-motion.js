@@ -101,7 +101,9 @@
       st.setProperty("--tp-w", ic.offsetWidth + "px"); st.setProperty("--tp-h", ic.offsetHeight + "px");
       H.classList.add("lux-tpill-on");
     }
-    function setI(t) { var i = tabs().indexOf(t); if (i < 0) return; tb.style.setProperty("--tp-i", i); p.classList.add("on"); }
+    var lastW = -1;
+    /* [V33.935] 아이폰 사파리에서 초보↔전문(화면 폭 393↔1180) 전환 뒤 resize 가 늦거나 빠져 표시가 옛 치수로 남았다(탭 사이에 걸침) — 탭바 폭이 바뀌었으면 옮기기 전에 다시 잰다 */
+    function setI(t) { var i = tabs().indexOf(t); if (i < 0) return; if (tb.offsetWidth !== lastW) { lastW = tb.offsetWidth; measure(); } tb.style.setProperty("--tp-i", i); p.classList.add("on"); }
     /* [V33.860] 로그인 전에 MY·AI 원리를 누르면 화면은 그대로고 가입 창만 뜨는데(index.html luxGuard), 표시는 먼저 그 탭으로 가 있어
        파란 표시(MY)와 실제 화면(종목)이 어긋난 채 남았다 → luxGuard 와 같은 조건(대시보드·종목 말고는 lux-auth 필요)이면 표시를 옮기지 않는다. */
     function blocked(t) { var id = t.getAttribute("data-page"); if (!id || id === "dashboard" || id === "detail") return false; try { return !localStorage.getItem("lux-auth"); } catch (e) { return false; } }
@@ -115,7 +117,11 @@
     new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) if (ms[i].target !== p) { var a = $(".m-tab.active", tb); if (a) setI(a); return; } })
       .observe(tb, { subtree: true, attributes: true, attributeFilter: ["class"] });
     var rt = 0; addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { requestAnimationFrame(measure); }, 400); }, { passive: true });
-    p.style.transition = "none"; measure(); var a0 = $(".m-tab.active", tb); if (a0) setI(a0);
+    // [V33.935] 탭바 자체 크기 변화(화면 폭 전환·글꼴 로드·탭 추가)를 직접 감시 — resize 이벤트에 기대지 않는다
+    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(function () { requestAnimationFrame(function () { lastW = tb.offsetWidth; measure(); var a = $(".m-tab.active", tb); if (a) setI(a); }); }, 120); }); ro.observe(tb); var t0 = tabs()[0]; if (t0) ro.observe(t0); }
+    addEventListener("pageshow", function () { requestAnimationFrame(function () { lastW = tb.offsetWidth; measure(); var a = $(".m-tab.active", tb); if (a) setI(a); }); });
+    D.addEventListener("visibilitychange", function () { if (!D.hidden) requestAnimationFrame(function () { if (tb.offsetWidth !== lastW) { lastW = tb.offsetWidth; measure(); } var a = $(".m-tab.active", tb); if (a) setI(a); }); });
+    p.style.transition = "none"; lastW = tb.offsetWidth; measure(); var a0 = $(".m-tab.active", tb); if (a0) setI(a0);
     requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.transition = ""; }); });
   }
 

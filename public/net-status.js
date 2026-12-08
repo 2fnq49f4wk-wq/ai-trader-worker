@@ -102,7 +102,7 @@
     } catch (e) {}
   }
   addEventListener("resize", function () { if (bar && bar.classList.contains("on")) placeBar(); }, { passive: true });
-  var LOADRX = /^(로딩\s*중?[.…]*|로딩…|지수 로딩 중[.…]*|뉴스 로딩 중[.…]*|불러오는 중[.…]*|확인 중[.…]*|loading[.…]*|섹터 뉴스 대기 중[.…]*)$/i;
+  var LOADRX = /^(로딩\s*중?[.…]*|로딩…|지수 로딩 중[.…]*|뉴스 로딩 중[.…]*|불러오는 중[.…]*|확인 중[.…]*|loading[.…]*|섹터 뉴스 대기 중[.…]*|오프라인 — 연결되면 불러옵니다)$/i;
   function swapLoading(root) {
     var els = (root || D).querySelectorAll(".empty,.loading,[class*='load'],div,span,p,td");
     for (var i = 0; i < els.length; i++) {
@@ -135,11 +135,43 @@
       // 화면 데이터 다시 받기 — 이 파일 밖 함수가 있으면 그것, 없으면(첫 화면이 오프라인으로 떠서 데이터가 하나도 없으면) 새로고침
       try {
         if (!window.__lastDataReceived && dur > 1500) { setTimeout(function () { location.reload(); }, 900); return; }
-        if (typeof window.__luxRefreshAll === "function") window.__luxRefreshAll();
+        if (typeof window.__luxHeal === "function") window.__luxHeal(); else if (typeof window.__luxRefreshAll === "function") window.__luxRefreshAll();
+        heals = 0; healAt = Date.now();
         window.dispatchEvent(new CustomEvent("lux:online"));
       } catch (e2) {}
     }
   }
+  /* [V33.935] ★'로딩 중'에 멈춘 칸 자가 복구★ — 사용자 12/8(5G · 전문가): 접속 중 연결이 잠깐 흔들리면 지수·TOP MOVERS·위기 게이지·이슈·한국장 정지·시장심리 칸이
+     한 번 실패한 채 '로딩 중'으로 남았다(위기 3분·이슈 4분 뒤에야 재시도). 온라인이고 화면이 보이는데 같은 칸이 15초 넘게 '로딩 중'이면 그 칸들을 다시 불러온다(30초에 한 번).
+     세 번 해도 안 되면 '불러오지 못했습니다 · 누르면 다시'로 바꾼다. 요청은 멈춘 칸이 있을 때만. */
+  var stuckSeen = new WeakMap(), healAt = 0, heals = 0;
+  function stuckList() {
+    var out = [], els = D.querySelectorAll(".page.active .empty, .page.active [id$='Body'], .page.active [id$='Badge'], #intelRiskScore, .page.active td.empty");
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i]; if (e.children.length > 1) continue;
+      var t = (e.textContent || "").trim(); if (!t || t.length > 24 || !LOADRX.test(t)) continue;
+      var r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) continue;
+      out.push(e);
+    }
+    return out;
+  }
+  function healTick() {
+    if (D.hidden || navigator.onLine === false || H.classList.contains("lux-offline")) return;
+    var now = Date.now(), ls = stuckList(), old = [];
+    for (var i = 0; i < ls.length; i++) { var e = ls[i], s0 = stuckSeen.get(e); if (!s0) stuckSeen.set(e, now); else if (now - s0 > 15000) old.push(e); }
+    if (!old.length) { if (!ls.length) heals = 0; return; }
+    if (heals >= 3) {
+      for (var j = 0; j < old.length; j++) { var x = old[j]; if (x.__luxFail) continue; x.__luxFail = 1; x.innerHTML = "불러오지 못했습니다 · <a data-luxheal='1' style='text-decoration:underline;cursor:pointer'>다시 시도</a> · <a data-luxdiag='1' style='text-decoration:underline;cursor:pointer'>연결 진단</a>"; }
+      return;
+    }
+    if (now - healAt < 30000) return;
+    healAt = now; heals++;
+    try { note("자가 복구 " + heals + "회 · 멈춘 칸 " + old.length); } catch (e) {}
+    try { if (typeof window.__luxHeal === "function") window.__luxHeal(); } catch (e) {}
+  }
+  setInterval(healTick, 5000);
+  D.addEventListener("visibilitychange", function () { if (!D.hidden) { healAt = 0; setTimeout(healTick, 3000); } });
+  D.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-luxheal]"); if (!a) return; e.preventDefault(); heals = 0; healAt = 0; try { window.__luxHeal && window.__luxHeal(); } catch (e2) {} var c = a.parentNode; if (c) c.textContent = "다시 불러오는 중…"; });
   addEventListener("offline", function () { setOffline(true); });
   addEventListener("online", function () { setOffline(false); });
   function boot() { if (navigator.onLine === false) setOffline(true); }

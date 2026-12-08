@@ -9,12 +9,13 @@ const SW = R("sw.js"), NS = R("net-status.js"), H = R("index.html");
 let fails = 0;
 const chk = (c, m) => { if (c) console.log("  ok   " + m); else { fails++; console.log("  FAIL " + m); } };
 chk(/const OFFLINE_HTML = /.test(SW) && /new Response\(OFFLINE_HTML/.test(SW) && /ignoreSearch: true/.test(SW) && /rt\.put\('\/', r\)/.test(SW), "① 서비스워커: 안내 화면 · 첫 화면 사본 · 쿼리 무시");
+chk(/function healTick\(\)/.test(NS) && /window\.__luxHeal\(\)/.test(NS) && /window\.__luxHeal = function/.test(H), "④ '로딩 중' 멈춘 칸 자가 복구(__luxHeal)");
 chk(/<script src="\/net-status\.js\?v=[\d.]+" defer><\/script>/.test(H), "② net-status.js 가 실린다");
 chk(/window\.luxErrHtml\(String\(msg\)\)/.test(H) && /window\.__luxRefreshAll = /.test(H) && /data-luxdiag="1"/.test(H), "② 토스트 설명 · 다시 연결 새로고침 · 메뉴 연결 진단");
 // ③ 설명표 실제 실행
 const win = { addEventListener() {}, location: { search: "", pathname: "/" }, navigator: { onLine: true }, CustomEvent: function () {} };
 const doc = { documentElement: { classList: { add() {}, remove() {}, contains() { return false; } } }, readyState: "complete", head: { appendChild() {} }, createElement() { return { setAttribute() {}, appendChild() {}, addEventListener() {}, classList: { add() {}, remove() {} } }; }, addEventListener() {}, querySelectorAll() { return []; } };
-const ctx = { window: win, document: doc, navigator: win.navigator, location: win.location, addEventListener() {}, setTimeout, clearTimeout, performance: { now: () => 0 } };
+const ctx = { window: win, document: doc, navigator: win.navigator, location: win.location, addEventListener() {}, setTimeout, clearTimeout, setInterval: () => 0, WeakMap, performance: { now: () => 0 } };
 win.window = win; vm.createContext(ctx);
 try { vm.runInContext(NS, ctx); } catch (e) { console.log("run err", e.message); }
 const ex = win.luxErrExplain;
