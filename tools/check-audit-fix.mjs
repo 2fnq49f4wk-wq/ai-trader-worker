@@ -29,7 +29,7 @@ chk(M.marketSessionNow("us", D("2026-12-25T13:00:00Z")) === "CLOSED" && M.market
 chk(M.marketSessionNow("us", D("2026-12-28T13:00:00Z")) === "PRE" && M.marketSessionNow("us", D("2026-12-29T03:00:00Z")) === "POST", "⑦ 평일 장전·밤 세션은 그대로");
 chk(M.usOvernightNow(D("2026-12-08T01:30:00Z")) === false && M.usOvernightNow(D("2026-12-08T02:30:00Z")) === true, "⑦ 23시간 장 밤 = 21:00 ET 부터(20~21시 쉼엔 야간 수집 안 함)");
 chk(/market === "us" && usNightNow\(\) && Date\.now\(\) - _num\(__extTurn\[market\], 0\) < EXT_SWEEP_NIGHT_MS/.test(S) && /_usNightSkip = usOn && usNightNow\(n0\) && t - \(st\.usAt \|\| 0\) < 29000/.test(S), "⑦ 밤 절약이 사이클·DO 둘 다 걸린다");
-chk(/LIVEQ_NAME = "live6"/.test(S), "⑦ DO 코드 바뀜 → 인스턴스 이름 갱신");
+chk(/LIVEQ_NAME = "live7"/.test(S), "⑦ DO 코드 바뀜 → 인스턴스 이름 갱신");
 chk(/if \(marketSessionNow\(mk, new Date\(\)\) === "REGULAR"\) continue;\n      const p = mk === "us" \? getUSEt\(new Date\(\)\) : getKST\(new Date\(\)\), after = p\.totalMin >= 16 \* 60 \+ 30/.test(S), "⑦ 총자산 하루 기록: 정규장만 아니면(23시간 장 쉼 1시간에 묶이지 않음)");
 chk((S.match(/\[V33\.925\] (★이미 보유한 종목을 또 사면|보유 중 추가 매수 금지)/g) || []).length === 2, "⑦ 원자재·대체 슬리브 보유 중 재매수 금지(포지션 덮어쓰기 유령 수량)");
 chk(/pos\.meta\.realPnl = _rpS \+ pnl; pos\.meta\.realCost = _rcS \+ costBasis;/.test(S) && /mlLogSample\(DB, market, symbol, strategy, pos\.meta\.entryFeatures, entryPnlPct/.test(S) && /mlUpdateEventExpectancy\(DB, pos\.meta\.mlEvKeys, posPnlPct\)/.test(S), "⑦ 분할 매도: 학습 라벨 = 포지션 전체 수익률");

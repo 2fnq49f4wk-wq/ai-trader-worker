@@ -12,6 +12,13 @@
 
 ## Current handoff
 
+### V33.940 (2026-12-08) 닛케이·상해 지수 · 텐센트 실시간 · 상해 호가창
+- 지수: ASIA_INDICES(^N225 · 000001.SS · 표시 전용 — 국면 목록 아님) 각 거래소 정규장 5분마다 saveIndex(jp/cn) · /api/state·/api/indices 에 포함 · 전문가 지수 카드 8칸 · 종목 상세 지수 줄 8칸 · 상해 종합은 '^' 없는 지수(luxIsIdx)
+- 텐센트(qt.gtimg.cn) 실시간 우선: 100종×5 요청/10초(야후 50×11 보다 적다) · 실패면 10분 야후 대체 · live_cn.js src=tencent|yahoo · 이름은 etc-live CN_NM(야후 shortName 고정본)
+- 상해 호가창: fetchOrderBook .SS = 텐센트 5단계 · 상세에서 보임(lux-cn) · AI 매수 호가 판정도 같은 경로
+- Cloudflare 12/1 변경(Workers Logs 관측 과금 · Workers AI 모델 단가) — 우리 observability 미설정·AI 사용 0 → 영향 없음
+- LIVEQ_NAME live7
+
 ### V33.939 (2026-12-08) 닛케이·상해 상세 지표(RSI·이동평균·ATR·볼린저·수익률·평균거래)를 차트 일봉으로 계산(etcTaFrom · 추가 요청 0) · 지도 칸 이름 흔한 첫 단어 건너뜀(China Petrole · Tokyo Electro) · 상세 칩 '닛케이'/'상해'(잘림)
 
 ### V33.938 (2026-12-08) 상해 시가총액 빈칸 14종(마오타이 등 · 야후 v7 미제공) → etc-live CN_SH(발행주식 수 백만 주 · 시나) × 현재가 · 라이브 live_cn.js 501종 확인

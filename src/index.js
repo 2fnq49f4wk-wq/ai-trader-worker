@@ -2412,6 +2412,8 @@ const MCAP_RANK = {
 
 const US_INDICES = ["^IXIC", "^DJI", "^GSPC", "^RUT"];   // [V12.28] 러셀2000 추가(종목상세 지수 뷰)
 const KR_INDICES = ["^KS11", "^KQ11"];
+/* [V33.940] 표시 전용 아시아 지수(닛케이 225 · 상해 종합) — 국면·매매 판단 목록(US/KR_INDICES)에는 넣지 않는다. 각 거래소 정규장에서 5분마다(지수 2건 · 가볍다) */
+const ASIA_INDICES = ["^N225", "000001.SS"];
 
 // === [COMMODITY] 원자재 거래 대상 ===
 //   야후 파이낸스 선물 심볼 사용. 가격은 전부 USD 기준.
@@ -3069,7 +3071,7 @@ const GATES_OPEN = true;   // [V33.916] 과거 성적 관문 열기(사용자 12
 globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 읽는다(검사 도구가 잘라 실행할 때는 깃발이 없어 옛 닫힌 규칙을 검사한다)
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.939";
+const _BUILD_VER = "V33.940";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -8547,6 +8549,21 @@ async function fetchOrderBook(symbol, toMs) {   // [V33.862] toMs — 매수 직
     const bid = lv(j.buyInfos || j.buyInfo).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 10);
     const sum = function (a) { return a.reduce(function (t, x) { return t + x[1]; }, 0); };
     return { s: symbol, mkt: "kr", ts: now, src: "naver", ask: ask, bid: bid, totAsk: _obNum(j.totalSell) || sum(ask), totBid: _obNum(j.totalBuy) || sum(bid), prevClose: _obNum(j.lastClosePrice), last: _obNum(pd0.closePrice), lastPct: (_obNum(pd0.closePrice) > 0 && _obNum(j.lastClosePrice) > 0) ? +((_obNum(pd0.closePrice) / _obNum(j.lastClosePrice) - 1) * 100).toFixed(2) : (pd0.fluctuationsRatio != null ? Math.abs(_obNum(pd0.fluctuationsRatio)) * (/FALL|하락/.test(JSON.stringify(pd0.compareToPreviousPrice || "")) ? -1 : 1) : null),   /* [V33.930] 네이버 등락률은 이미 부호가 있어 하락에 −1 을 또 곱해 +5.02% 로 보였다 → 체결가÷전일 종가 */ lastAt: pd0.localTradedAt || null, vol: _obNum(pd0.accumulatedTradingVolume), trades: [] };
+  }
+  /* [V33.940] 상해(.SS) — 텐센트 5단계 호가 · 실시간 체결가(사용자 12/8 "호가창 데이터도 실시간으로 · 매수에서도 호가창") */
+  if (/\.SS$/.test(symbol)) {
+    try { __fetchBudget.used++; } catch (e) {}
+    const r = await fetch("https://qt.gtimg.cn/q=sh" + symbol.replace(/\.SS$/, ""), { headers: { "User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/" }, signal: AbortSignal.timeout(toMs || 5000) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const b = new Uint8Array(await r.arrayBuffer()); let txt = ""; for (let i = 0; i < b.length; i += 8192) txt += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    const m = txt.match(/="([^"]*)"/); if (!m) throw new Error("no data");
+    const f = m[1].split("~"), bid = [], ask = [];
+    for (let k = 9; k <= 17; k += 2) { const p = +f[k], q = +f[k + 1]; if (p > 0) bid.push([p, q * 100]); }
+    for (let k = 19; k <= 27; k += 2) { const p = +f[k], q = +f[k + 1]; if (p > 0) ask.push([p, q * 100]); }
+    const sum = function (a) { return a.reduce(function (t, x) { return t + x[1]; }, 0); };
+    const last = +f[3], pc = +f[4];
+    return { s: symbol, mkt: "cn", ts: now, src: "tencent", ask: ask, bid: bid, totAsk: sum(ask), totBid: sum(bid), prevClose: pc > 0 ? pc : null, last: last > 0 ? last : null,
+      lastPct: last > 0 && pc > 0 ? +((last / pc - 1) * 100).toFixed(2) : null, lastAt: f[30] || null, vol: (+f[6] || 0) * 100, trades: [] };
   }
   const H = { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/" };
   const ns = encodeURIComponent(nasdaqSym(symbol));
@@ -23733,7 +23750,7 @@ async function buildStatePayload(env) {
         }
       }
       // [V12.128] 지수도 종목당 1쿼리씩 순차로 읽던 것을 단일 IN 쿼리로 — D1 왕복 N→1.
-      const __idxSyms = US_INDICES.concat(KR_INDICES);
+      const __idxSyms = US_INDICES.concat(KR_INDICES, ASIA_INDICES);
       const __IDX = await getStates(env.DB, __idxSyms.map(function (s) { return "index:" + s; }));
       const indices = [];
       for (const sym of __idxSyms) {
@@ -23825,6 +23842,22 @@ const CN_SSE500 = ["601398", "601939", "601288", "688825", "601988", "601857", "
 const CN_INDEX = "000001.SS";
 const LIVE_CN_KEY = "pub/f/live_cn.js";
 /* 상하이증권거래소 정규장(CST=UTC+8 평일 09:30~11:30 · 13:00~15:00) — 휴장일은 야후가 같은 값을 준다(쓰기만 늘어남 · 비용 미미) */
+/* [V33.940] 텐센트 시세 한 묶음 → 같은 모양 [가격, 등락%, 전일 종가, 시총, 시각, 거래량, 이름, 호가[매수5·매도5]] 로 채운다(순수 · 바이트만 봄 · GBK 이름은 안 읽는다).
+   필드(~ 구분): 3 현재가 · 4 전일 종가 · 6 거래량(손=100주) · 9~18 매수1~5(가격·수량) · 19~28 매도1~5 · 32 등락% · 45 총시총(억 위안) */
+function tencentParseInto(buf, out, ts) {
+  const b = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+  let n = 0;
+  for (const line of s.split(";")) {
+    const m = line.match(/v_sh(\d{6})="([^"]*)"/); if (!m) continue;
+    const f = m[2].split("~"), px = +f[3], pc = +f[4]; if (!(px > 0)) continue;
+    const sym = m[1] + ".SS", prev = out[sym];
+    out[sym] = [px, (typeof +f[32] === "number" && isFinite(+f[32])) ? +f[32] : (pc > 0 ? +((px / pc - 1) * 100).toFixed(3) : null), pc > 0 ? pc : null,
+      +f[45] > 0 ? Math.round(+f[45] * 1e8) : (prev ? prev[3] : null), ts, (+f[6] || 0) * 100, prev && prev[6] ? prev[6] : ""];   // 호가는 사본에 안 싣는다(용량) — 종목 상세·AI 매수가 /api/orderbook 으로 따로
+    n++;
+  }
+  return n;
+}
 function cnSessionNow(d) {
   const c = new Date((d || new Date()).getTime() + 8 * 3600000), dw = c.getUTCDay(), m = c.getUTCHours() * 60 + c.getUTCMinutes();
   if (dw === 0 || dw === 6) return "CLOSED";
@@ -23912,7 +23945,28 @@ async function liveQuoteTick(env, live, wantUs, st) {
   /* [V33.936] 중국(상해 종합 + 시총 상위 500) — 일본과 같은 길(별도 R2 사본만) */
   const cnOn = cnSessionNow(n0) !== "CLOSED";
   const cnSeed = !cnOn && !st.cnSeeded;   // 장이 닫혀 있어도 이 DO 가 처음 돌 때 한 번은 마지막 종가로 사본을 채운다(첫날·장 전·주말에 '상해' 가 빈칸이지 않게)
-  if ((cnOn || cnSeed) && wantUs && !((st.cnDeadUntil || 0) > t)) {
+  /* [V33.940] ★텐센트 실시간 우선★(사용자 12/8 "텐센트 시세 안 막히는지 테스트하고 안 막히면 실시간 적용") — qt.gtimg.cn 은 100종씩 · 지연 없음 · 5단계 호가 포함.
+     야후(50종×11 · 15분 지연)보다 요청도 적다(5회/10초). 실패(막힘·형식 이상)하면 이번 차례는 야후로, 10분 뒤 텐센트를 다시 시도한다. 원천은 사본의 src 로 남긴다. */
+  if ((cnOn || cnSeed) && wantUs && !((st.cnTcDeadUntil || 0) > t)) {
+    try {
+      const cl = st.cn || (st.cn = {}), syms = [CN_INDEX].concat(CN_SSE500), sl = [];
+      for (let i = 0; i < syms.length; i += 100) sl.push(syms.slice(i, i + 100));
+      let got = 0;
+      const one = async function (slice) {
+        const r = await fetch("https://qt.gtimg.cn/q=" + slice.map(function (x) { return "sh" + x.replace(/\.SS$/, ""); }).join(","), { headers: { "User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/" }, signal: AbortSignal.timeout(6000) });
+        if (!r.ok) return 0;
+        const n = tencentParseInto(await r.arrayBuffer(), cl, t);
+        got += n; return n;
+      };
+      const first = await one(sl[0]);
+      if (first >= 50) {
+        await Promise.all(sl.slice(1).map(one));
+        await PUB.put(LIVE_CN_KEY, '{"_pubAt":' + Date.now() + ',"src":"tencent","q":' + JSON.stringify(cl) + "}", { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=8, s-maxage=8" } });
+        st.cnWrites = (st.cnWrites || 0) + 1; st.cnN = got; st.cnSeeded = true; st.cnSrc = "tencent"; st.cnTcOk = (st.cnTcOk || 0) + 1;
+      } else { st.cnTcDeadUntil = t + 10 * 60000; st.cnTcFail = (st.cnTcFail || 0) + 1; }
+    } catch (e) { st.cnTcDeadUntil = t + 10 * 60000; st.cnTcFail = (st.cnTcFail || 0) + 1; }
+  }
+  if ((cnOn || cnSeed) && wantUs && (st.cnTcDeadUntil || 0) > t && !((st.cnDeadUntil || 0) > t)) {
     try {
       if (!st.auth) st.auth = await getYahooAuth(env.DB);
       const auth = st.auth, hdr = auth && auth.cookie ? { "Cookie": auth.cookie } : null, syms = [CN_INDEX].concat(CN_SSE500), cl = st.cn || (st.cn = {}), sl = [];
@@ -23930,7 +23984,7 @@ async function liveQuoteTick(env, live, wantUs, st) {
       if (!first) st.cnDeadUntil = t + 5 * 60000;
       else {
         for (let i = 1; i < sl.length; i += 4) await Promise.all(sl.slice(i, i + 4).map(one));
-        await PUB.put(LIVE_CN_KEY, '{"_pubAt":' + Date.now() + ',"q":' + JSON.stringify(cl) + "}", { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=8, s-maxage=8" } });
+        await PUB.put(LIVE_CN_KEY, '{"_pubAt":' + Date.now() + ',"src":"yahoo","q":' + JSON.stringify(cl) + "}", { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=8, s-maxage=8" } });
         st.cnWrites = (st.cnWrites || 0) + 1; st.cnN = Object.keys(cl).length; st.cnSeeded = true;
       }
     } catch (e) { st.cnDeadUntil = t + 5 * 60000; }
@@ -23941,7 +23995,7 @@ async function liveQuoteTick(env, live, wantUs, st) {
 const LIVEQ_LEASE_MS = 150000;
 /* [V33.915] ★배포해도 실시간 루프가 옛 코드로 계속 돌았다★ — 알람이 5초마다 이어져 객체가 쉬지 않으니 재시작되지 않았다(V33.914 일본 수집이 안 붙음).
    루프 코드를 바꿀 때마다 이름을 올리면 새 객체가 새 코드로 시작하고, 옛 객체는 신호가 끊긴 뒤 150초에 스스로 멈춘다. */
-const LIVEQ_NAME = "live6";
+const LIVEQ_NAME = "live7";
 export class LiveQuotes {
   constructor(state, env) { this.state = state; this.env = env; this.live = {}; this.st = {}; this.n = 0; this.until = 0; }
   async fetch(req) {   // cron 의 '계속 돌아라' 신호 · /stat 은 상태
@@ -26908,6 +26962,15 @@ async function runTradingCycle(env) {
         );
       }
     }
+    try {
+      const _n0 = new Date(), _m5 = _n0.getUTCMinutes() % 5 === 0;
+      const _jpo = jpSessionNow(_n0) !== "CLOSED", _cno = cnSessionNow(_n0) !== "CLOSED";
+      for (const idx of ASIA_INDICES) {
+        const on = idx === "^N225" ? _jpo : _cno;
+        if (!(on && _m5)) continue;
+        indexJobs.push(fetchIndexDaily(idx).then(function (d) { return saveIndex(DB, idx, idx === "^N225" ? "jp" : "cn", d); }).catch(function () {}));
+      }
+    } catch (e) {}
     await Promise.allSettled(indexJobs);
 
     const regimes = {
@@ -36432,7 +36495,7 @@ async function handleRequest(request, env, ctx, _inner) {
     if (path === "/api/indices") {
       // [V12.131] 지수는 종목당 1쿼리 순차였다 — 단일 IN 쿼리 + SWR(가격은 cron이 갱신).
       return await swrJson("indices", 15000, 600000, async function () {
-        const syms = US_INDICES.concat(KR_INDICES);
+        const syms = US_INDICES.concat(KR_INDICES, ASIA_INDICES);
         const m = await getStates(env.DB, syms.map(function (s) { return "index:" + s; }));
         const out = [];
         for (const sym of syms) if (m["index:" + sym]) out.push(Object.assign({ symbol: sym }, m["index:" + sym]));
