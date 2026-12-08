@@ -23,6 +23,9 @@ for (let d = 0; d < 520; d++) { const rx = rnd() * 0.02; px *= 1 + rx; py *= 1 +
 const R = T.shockModel(y, [x], [["spx", 5]], 5);
 ok(R && Math.abs(R.all.b[0] - 2) < 0.15 && R.all.r2 > 0.9, "회귀 β≈2 찾음(" + (R && R.all.b[0].toFixed(3)) + " · R² " + (R && R.all.r2.toFixed(2)) + ")");
 ok(R && R.final > 7 && R.final < 13 && R.lo90 < R.final && R.hi90 > R.final, "S&P +5% → 약 +10% · 범위가 예상을 감싼다(" + (R && R.final.toFixed(2)) + ")");
+const z = { m: {} }; let pz = 80; for (let d = 0; d < 520; d++) { pz *= 1 + rnd() * 0.03; z.m[20000 + d] = pz; }
+const RW = T.shockModel(z, [x], [["spx", 5]], 21);
+ok(RW && RW.weak && Math.abs(RW.final - RW.all.a) < Math.abs(RW.all.b[0] * 5) + 0.01 && R && !R.weak, "[V33.949] 관계없는 변수 = 약함 표시 · β 축소(설명력 " + (RW && (RW.all.r2 * 100).toFixed(1)) + "%)");
 const B = T.basketSeries([{ s: "A", w: 1, h: y }, { s: "B", w: 1, h: y }]); const R2 = B && T.shockModel(B, [x], [["spx", 5]], 5);
 ok(R2 && Math.abs(R2.all.b[0] - R.all.b[0]) < 0.05, "바구니(같은 종목 둘) = 같은 β");
 const BH = T.buyHold([{ s: "A", w: 1, h: y }], x, 12, 1000000, false), BD = T.buyHold([{ s: "A", w: 1, h: y }], x, 12, 1000000, true);

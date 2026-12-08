@@ -80,7 +80,11 @@
     var beta = solve(A, b); if (!beta) return null;
     var my = y.reduce(function (s, v) { return s + v; }, 0) / n, sse = 0, sst = 0;
     for (var t2 = 0; t2 < n; t2++) { var f = beta[0]; for (var q = 0; q < k; q++) f += beta[q + 1] * X[t2][q]; sse += (y[t2] - f) * (y[t2] - f); sst += (y[t2] - my) * (y[t2] - my); }
-    return { a: beta[0], b: beta.slice(1), sd: Math.sqrt(sse / Math.max(1, n - K)), r2: sst > 0 ? 1 - sse / sst : 0, n: n };
+    /* [V33.949] β 의 표준오차·t — 겹친 표본(간격 H/3)이라 실효 표본은 약 1/3 → 오차를 √3 배로 보수적으로.
+       약한 β 는 0 쪽으로 줄인다(축소 b×t²/(t²+4) · t=2 면 절반) — R² 1% 인 변수가 '+7.5%' 같은 그럴듯한 숫자를 만들던 것 */
+    var sd = Math.sqrt(sse / Math.max(1, n - K)), se = [], tt = [], bs = [];
+    for (var j3 = 1; j3 < K; j3++) { var e = []; for (var i3 = 0; i3 < K; i3++) e.push(i3 === j3 ? 1 : 0); var col = solve(A, e); var v3 = col ? Math.abs(col[j3]) : Infinity; var s3 = sd * Math.sqrt(v3) * Math.sqrt(3); se.push(s3); var t3 = s3 > 0 && isFinite(s3) ? beta[j3] / s3 : 0; tt.push(t3); bs.push(beta[j3] * (t3 * t3) / (t3 * t3 + 4)); }
+    return { a: beta[0], b: beta.slice(1), bs: bs, t: tt, se: se, sd: sd, r2: sst > 0 ? 1 - sse / sst : 0, n: n, my: my };
   }
   function qtl(a, p) { if (!a.length) return null; var s = a.slice().sort(function (x, y) { return x - y; }), i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); }
   /* 날짜를 맞춘 표: 공통 거래일만(변수는 직전 값으로 채움 — 미국·한국 휴장일이 다르다) */
@@ -110,11 +114,11 @@
     }
     var shock = facs.map(function (f) { return f[1]; });
     var all = ols(X, Y); if (!all) return null;
-    var est = all.a + all.b.reduce(function (s, b, q) { return s + b * shock[q]; }, 0);
+    var est = all.a + all.bs.reduce(function (s, b, q) { return s + b * shock[q]; }, 0);
     // 비대칭: 충격과 같은 방향으로 움직였던 표본만(첫 변수 기준)
     var sg = shock[0] >= 0 ? 1 : -1, Xs = [], Ys = [];
     for (var t = 0; t < X.length; t++) if (X[t][0] * sg > 0) { Xs.push(X[t]); Ys.push(Y[t]); }
-    var asym = ols(Xs, Ys), estA = asym ? asym.a + asym.b.reduce(function (s, b, q) { return s + b * shock[q]; }, 0) : null;
+    var asym = ols(Xs, Ys), estA = asym ? asym.a + asym.bs.reduce(function (s, b, q) { return s + b * shock[q]; }, 0) : null;
     // 과거 비슷한 때: 모든 변수가 충격의 0.6~1.6배(같은 방향) · 겹침을 줄이려 H 간격 이상 떨어진 것만
     var an = [], lastD = -1e9;
     for (var t2 = 0; t2 < X.length; t2++) {
@@ -126,7 +130,7 @@
     var wA = an.length >= 8 ? 0.5 : an.length >= 4 ? 0.25 : 0;
     var final = (1 - wA) * (estA != null && asym.n >= 25 ? (est + estA) / 2 : est) + wA * (aMed != null ? aMed : est);
     return { est: est, estA: estA, all: all, asym: asym, an: an, aMed: aMed, aLo: qtl(ay, 0.1), aHi: qtl(ay, 0.9), aUp: an.length ? an.filter(function (x) { return x.y > 0; }).length / an.length : null,
-      final: final, lo68: final - all.sd, hi68: final + all.sd, lo90: final - 1.645 * all.sd, hi90: final + 1.645 * all.sd, n: X.length, span: [al.days[0], al.days[n - 1]] };
+      final: final, weak: all.r2 < 0.05 || all.t.every(function (x) { return Math.abs(x) < 2; }), lo68: final - all.sd, hi68: final + all.sd, lo90: final - 1.645 * all.sd, hi90: final + 1.645 * all.sd, n: X.length, span: [al.days[0], al.days[n - 1]] };
   }
   /* 바구니 수익률 줄(매일 다시 맞춘 비중 · 통화는 각자 수익률로 — 원화로 본 손익이 아니다) */
   function basketSeries(items) {
@@ -239,7 +243,9 @@
         '<div class="kpis"><div class="kpi"><span>회귀(민감도)</span><b class="' + cls(M.est) + '">' + pct(M.est) + "</b><small>설명력 R² " + (M.all.r2 * 100).toFixed(0) + "% · 표본 " + M.n + "</small></div>" +
         '<div class="kpi"><span>같은 방향일 때만</span><b class="' + cls(M.estA) + '">' + pct(M.estA) + "</b><small>" + (M.asym ? "표본 " + M.asym.n + " · 오를 때·내릴 때 민감도 차이" : "표본 부족") + "</small></div>" +
         '<div class="kpi"><span>과거 비슷한 때</span><b class="' + cls(M.aMed) + '">' + (M.an.length ? pct(M.aMed) : "—") + "</b><small>" + (M.an.length ? M.an.length + "번 · 오른 비율 " + Math.round(M.aUp * 100) + "% · 10~90% " + pct(M.aLo) + " ~ " + pct(M.aHi) : "2년 안에 이만큼 움직인 때가 없음") + "</small></div>" +
-        '<div class="kpi"><span>민감도 β</span><b>' + R.facs.map(function (f, q) { return (M.all.b[q] >= 0 ? "+" : "") + M.all.b[q].toFixed(2); }).join(" / ") + "</b><small>" + R.facs.map(function (f) { var F = FAC[f[0]]; return F.n + " 1" + (F.u === "pp" ? "%p" : "%") + "당 %"; }).join(" · ") + "</small></div></div>";
+        '<div class="kpi"><span>민감도 β (t)</span><b>' + R.facs.map(function (f, q) { return (M.all.b[q] >= 0 ? "+" : "") + M.all.b[q].toFixed(2) + '<small style="display:inline;font-size:11px"> (' + M.all.t[q].toFixed(1) + ")</small>"; }).join(" / ") + "</b><small>" + R.facs.map(function (f) { var F = FAC[f[0]]; return F.n + " 1" + (F.u === "pp" ? "%p" : "%") + "당 %"; }).join(" · ") + " · |t|<2 면 약해서 0 쪽으로 줄여 씀</small></div></div>" +
+        (M.weak ? '<div class="note" style="padding:10px 12px;border-radius:12px;background:rgba(212,47,47,.08)">⚠ 이 변수로는 ' + esc(R.who) + '의 움직임이 거의 설명되지 않습니다(설명력 ' + (M.all.r2 * 100).toFixed(0) + '%) — 예상치는 대부분 \'평소 흐름\'이고, 범위가 넓은 것이 정직한 답입니다. 다른 변수(지수·VIX 등)를 함께 넣어 보세요.</div>' : "") +
+        '<div class="note">평소 흐름(변수가 그대로일 때 ' + esc(R.hzName) + ' 평균) ' + pct(M.all.a) + ' · 변수 효과 ' + pct(M.final - M.all.a) + '</div>';
       if (M.an.length) h += '<div><div class="note" style="margin-bottom:6px">가장 비슷했던 때(그 뒤 ' + esc(R.hzName) + " 결과)</div><div class=\"ep\">" + M.an.slice().sort(function (a, b) { return a.dist - b.dist; }).slice(0, 6).map(function (a) { return '<span>' + new Date(a.d * 86400000).toISOString().slice(0, 10) + ' <b class="' + cls(a.y) + '">' + pct(a.y) + "</b></span>"; }).join("") + "</div></div>";
       if (R.rows.length > 1) h += '<div><div class="note" style="margin-bottom:4px">종목별(각자 회귀 · 큰 영향 순)</div><div class="tbl">' + R.rows.map(function (r) { return '<div class="tr"><span class="n">' + esc(r.n) + "<small>" + esc(r.s) + " · β " + r.b + " · R² " + r.r2 + '%</small></span><span class="r ' + cls(r.v) + '">' + pct(r.v) + '</span><span class="r" style="color:var(--t2);font-size:11.5px">' + r.w + "%</span></div>"; }).join("") + "</div></div>";
       h += '<div class="note">기간 ' + new Date(M.span[0] * 86400000).toISOString().slice(0, 10) + " ~ " + new Date(M.span[1] * 86400000).toISOString().slice(0, 10) + " · " + esc(R.hzName) + " 수익률을 겹치게 잘라 회귀 · 최종 = 회귀" + (M.an.length >= 8 ? "·과거 비슷한 때 반반" : M.an.length >= 4 ? " 75% + 과거 비슷한 때 25%" : "") + " · 통화는 각 종목 자국 통화 기준</div>";
