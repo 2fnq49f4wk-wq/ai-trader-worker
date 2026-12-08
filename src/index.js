@@ -3090,7 +3090,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.947";
+const _BUILD_VER = "V33.948";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -9105,7 +9105,22 @@ function luxProfileClean(b) {
       (o.pf || (o.pf = {}))[mk] = { start: start, cash: cash, pos: pos, hist: hist, t0: num(a.t0, 0, 1e14) || 0, ord: ord };
     }
   }
+  o.wi = luxWiClean(b.wi);   // [V33.948] What-if 연구실 — 내 바구니·저장 시나리오(모양만 검사 · 바구니 20 · 시나리오 8)
   return o;
+}
+const LUX_WI_FAC = ["rate", "rate5", "spx", "ndx", "kospi", "vix", "oil", "gold", "usdkrw", "dxy", "copper", "btc"];
+function luxWiClean(w) {
+  if (!w || typeof w !== "object") return null;
+  const n = function (v, lo, hi) { v = Number(v); return isFinite(v) && v >= lo && v <= hi ? v : null; };
+  const bask = function (a) { return (Array.isArray(a) ? a : []).filter(function (x) { return Array.isArray(x) && /^[A-Z0-9.^=\-]{1,16}$/.test(String(x[0] || "")) && n(x[1], 0, 1e6) != null; }).slice(0, 20).map(function (x) { return [String(x[0]), Number(x[1])]; }); };
+  const out = { basket: bask(w.basket), saved: [] };
+  for (const sc of (Array.isArray(w.saved) ? w.saved : []).slice(0, 8)) {
+    if (!sc || typeof sc !== "object" || !sc.v || typeof sc.v !== "object") continue; const v = sc.v;
+    const fac = (Array.isArray(v.fac) ? v.fac : []).filter(function (f) { return Array.isArray(f) && LUX_WI_FAC.indexOf(f[0]) >= 0 && n(f[1], -1000, 1000) != null; }).slice(0, 3).map(function (f) { return [f[0], Number(f[1])]; });
+    out.saved.push({ n: String(sc.n || "").slice(0, 40), v: { mode: v.mode === "buy" ? "buy" : "shock", src: ["acct", "watch", "mine"].indexOf(v.src) >= 0 ? v.src : "mine", fac: fac.length ? fac : [["rate", 1]],
+      hz: [1, 5, 21, 63].indexOf(Number(v.hz)) >= 0 ? Number(v.hz) : 21, buyAgo: n(v.buyAgo, 1, 24) || 12, amt: n(v.amt, 1, 1e13) || 1000000, dca: v.dca === true, basket: v.basket ? bask(v.basket) : null } });
+  }
+  return out.basket.length || out.saved.length ? out : null;
 }
 async function luxProfileApi(DB, uid, request) {
   /* [V33.753] ★표 만들기를 요청마다 하지 않는다★ — 실측(x-lux-d1): 새 아이솔레이트마다 CREATE TABLE/INDEX IF NOT EXISTS 3번(행 0 · D1 왕복 3번)이
@@ -33781,6 +33796,21 @@ async function handleRequest(request, env, ctx, _inner) {
     //   이미 D1에 있는 daily: 캐시(320봉)만 읽음(추가 fetch 없음). 방법론: 종목 일수익률을
     //   팩터 일변화율에 OLS 회귀(최근 ≤120영업일)한 역사적 베타 × 시나리오 충격 = 예상 등락.
     //   베타는 6시간 캐시. R²(설명력)를 함께 반환해 신뢰도 표시. 과거 민감도 기반 근사이며 예측 보장 아님.
+    /* [V33.948] ★What-if 연구실 일봉 사본★(사용자 12/8 "what if 를 정교하게 · MY 로 · 모든 주식·ETF · 다수가 써도 CPU·비용·느려짐 없게")
+       계산은 전부 화면(public/whatif-lab.js)이 한다. 서버는 종목별 2년 일봉 종가만 압축해 swrJson(메모리·엣지·R2 · 6시간)으로 —
+       같은 종목은 사람이 몇 명이든 6시간에 한 번만 만든다. 화면은 받은 것을 기기에 6시간 둔다(다시 열어도 요청 0). */
+    if (path === "/api/wi-hist") {
+      const sym = String(url.searchParams.get("s") || "").trim().toUpperCase();
+      if (!sym || sym.length > 16 || !/^[A-Z0-9.^=\-]+$/.test(sym)) return Response.json({ error: "bad symbol" }, { status: 400, headers: cors });
+      return await swrJson("wih:" + sym, 6 * 3600000, 48 * 3600000, async function () {
+        let j = null;
+        try { const r = await handleRequest(new Request(url.origin + "/api/chart?symbol=" + encodeURIComponent(sym) + "&interval=1d&range=2y"), env, ctx, true); j = await r.json(); } catch (e) { j = null; }
+        const cs = ((j && j.candles) || []).filter(function (c) { return c && c.c > 0 && c.t > 0; });
+        if (cs.length < 30) return { s: sym, ok: false, n: cs.length };
+        const d0 = Math.floor(cs[0].t / 86400);
+        return { s: sym, ok: true, d0: d0, d: cs.map(function (c) { return Math.floor(c.t / 86400) - d0; }), c: cs.map(function (c) { return +(+c.c).toPrecision(6); }), at: Date.now() };
+      });
+    }
     if (path === "/api/whatif") {
       // [V32.69] 성능: 동일 시나리오 응답 5분 인메모리 캐시(반복 조회·토글 즉시 응답)
       try {

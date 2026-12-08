@@ -780,14 +780,15 @@
     css();
     if (!prof.done) tab = "me";
     if (tab === "watch" || tab === "acct") { var _go = tab === "watch" ? "mjWatch" : "mjAcct"; tab = "home"; setTimeout(function () { var e = document.getElementById(_go); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }   // [V33.847] 관심·계좌는 홈 한 페이지 안으로
-    var T = { home: "홈", rank: "순위", me: "내 정보" };
+    var T = { home: "홈", whatif: "What-if", rank: "순위", me: "내 정보" };   // [V33.948] What-if 연구실(public/whatif-lab.js)
     var keep = ($("mineSearch") || {}).value || "";
     var html = '<nav class="tabs" aria-label="MY 메뉴">' + Object.keys(T).map(function (k) { return '<button type="button" data-tab="' + k + '" class="' + (k === tab ? "on" : "") + '" aria-current="' + (k === tab ? "page" : "false") + '">' + T[k] + "</button>"; }).join("") + "</nav>" +
       (isAuth() || isDirty() ? '<div class="syncbar">' + syncHtml() + "</div>" : "") +
-      (tab === "home" ? home() : tab === "watch" ? watch() : tab === "acct" ? acctTab() : tab === "rank" ? rankTab() : me()) +
+      (tab === "home" ? home() : tab === "whatif" ? '<div id="wiLab"></div>' : tab === "watch" ? watch() : tab === "acct" ? acctTab() : tab === "rank" ? rankTab() : me()) +
       '<p class="note" style="text-align:center;margin-top:10px">모의투자 · 가상 자금 · 투자 권유가 아닙니다' + (pbTs ? " · AI 판정 " + new Date(pbTs).toLocaleTimeString() : "") + "</p>";
     if (root.__h === html) return;   // [V33.741] 1분 갱신 등에서 바뀐 게 없으면 다시 그리지 않음(스크롤·포커스 유지 · 레이아웃 0회)
-    root.__h = html; root.innerHTML = html; root.classList.toggle('mwide', tab === 'home');
+    root.__h = html; root.innerHTML = html; root.classList.toggle('mwide', tab === 'home' || tab === 'whatif');
+    if (tab === "whatif") { try { if (window.luxWI) window.luxWI.mount($("wiLab")); else { var _wl = $("wiLab"); if (_wl) _wl.innerHTML = '<div class="empty">What-if 연구실을 불러오는 중…</div>'; setTimeout(function () { if (window.luxWI && $("wiLab")) window.luxWI.mount($("wiLab")); }, 1200); } } catch (e) {} }
     var s = $("mineSearch"); if (s) { s.value = keep; s.oninput = function () { found(s.value); }; if (keep) found(keep); }
   }
   function found(t) {
@@ -1210,6 +1211,11 @@
   setTimeout(consentBanner, 1200);
   setInterval(function () { if (!document.hidden) runOrders(); }, 15000);
   setTimeout(runOrders, 4000);
-  window.luxMine = { draw: draw, detail: detail, ask: ask, lines: lines };
+  window.luxMine = { draw: draw, detail: detail, ask: ask, lines: lines,
+    /* [V33.948] What-if 연구실이 쓰는 것 — 내 계좌·관심종목 읽기 · 바구니·저장 시나리오를 내 프로필(1행)에 */
+    pf: function () { return prof.pf || null; }, watch: function () { return (prof.watch || []).slice(); },
+    wiLoad: function () { return prof.wi || null; },
+    wiSave: function (o) { if (!isAuth()) return; prof.wi = { basket: (o.basket || []).slice(0, 20), saved: (o.saved || []).slice(0, 8) }; persist(); },
+    goTab: function (t) { tab = t; setTimeout(draw, 0); } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
