@@ -22,7 +22,7 @@
 </script>
 <script>/* [UI1] 첫 방문 배너 판정 */
 (function(){try{var q=location.search,f=/[?&]intro=hero(&|$)/.test(q);if(!f&&(/[?&]intro=0(&|$)/.test(q)||localStorage.getItem("lux-hero-seen")||localStorage.getItem("lux-auth")||/bot|crawl|spider|slurp|lighthouse|pagespeed|preview|headless|facebookexternalhit|kakaotalk-scrap/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone))return;
-localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.950";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.950";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
+localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.951";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.951";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>/* [V33.740] ★첫 그림부터 축소 보기★(사용자 11/2 "로딩할 때 처음에 옛날 화면이 보인다") — 휴대폰은 늘 대시보드로 시작하므로, 첫 그림 전에 PC 폭 뷰포트로 바꿔 둔다
    (종전엔 스크립트가 다 돈 뒤 showPage 에서 바꿔 휴대폰 배치가 한 번 보였다). 폭은 지난번 잰 높이(localStorage lux-dz-vh)로 같은 식. */
@@ -340,20 +340,20 @@ window.luxGuard=function(id){if(id==='dashboard'||id==='detail')return true;try{
 window.__luxAct=Date.now();['pointerdown','keydown','touchstart','wheel'].forEach(function(e){addEventListener(e,function(){window.__luxAct=Date.now();},{passive:true,capture:true});});
 window.luxIdle=function(){return document.hidden||Date.now()-window.__luxAct>600000;};
 </script>
-<meta name="lux-build" content="V33.950">
-<script src="/net-status.js?v=33.950" defer></script><script src="/i18n.js?v=33.950" defer></script><script src="/etc-live.js?v=33.950" defer></script><script src="/asia-ai.js?v=33.950" defer></script><script src="/whatif-lab.js?v=33.950" defer></script>
-<script src="/outlook.js?v=33.950" defer></script>
-<script src="/advisor.js?v=33.950" defer></script>
-<script src="/luxmini.js?v=33.950" defer></script>
-<script src="/luxmini-view.js?v=33.950" defer></script>
-<script src="/ovn-live.js?v=33.950" defer></script>
-<script src="/mine.js?v=33.950" defer></script>
-<script src="/easy-dash.js?v=33.950" defer></script>
-<script src="/lux-motion.js?v=33.950" defer></script>
-<script src="/stock-analysis.js?v=33.950" defer></script>
-<script src="/stock-info.js?v=33.950" defer></script>
-<script src="/detail-v3.js?v=33.950" defer></script><script src="/orderbook.js?v=33.950" defer></script>
-<script src="/neural-observatory.js?v=33.950" defer></script>
+<meta name="lux-build" content="V33.951">
+<script src="/net-status.js?v=33.951" defer></script><script src="/i18n.js?v=33.951" defer></script><script src="/etc-live.js?v=33.951" defer></script><script src="/asia-ai.js?v=33.951" defer></script><script src="/whatif-lab.js?v=33.951" defer></script>
+<script src="/outlook.js?v=33.951" defer></script>
+<script src="/advisor.js?v=33.951" defer></script>
+<script src="/luxmini.js?v=33.951" defer></script>
+<script src="/luxmini-view.js?v=33.951" defer></script>
+<script src="/ovn-live.js?v=33.951" defer></script>
+<script src="/mine.js?v=33.951" defer></script>
+<script src="/easy-dash.js?v=33.951" defer></script>
+<script src="/lux-motion.js?v=33.951" defer></script>
+<script src="/stock-analysis.js?v=33.951" defer></script>
+<script src="/stock-info.js?v=33.951" defer></script>
+<script src="/detail-v3.js?v=33.951" defer></script><script src="/orderbook.js?v=33.951" defer></script>
+<script src="/neural-observatory.js?v=33.951" defer></script>
 
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="application-name" content="LUX">
@@ -2945,7 +2945,7 @@ html[data-theme="light"] .db-sort-btn.active{color:#fff;}
 .db-idx .d{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;font-family:'IBM Plex Mono',monospace;}
 .db-idx .d.pos{color:var(--pos);} .db-idx .d.neg{color:var(--neg);}
 .db-idx svg{flex:0 0 auto;opacity:.9;}
-.detail-browse{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.detail-browse{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}@media(min-width:1500px){.detail-browse{grid-template-columns:repeat(4,minmax(0,1fr));}}
 .detail-browse .db-col{background:var(--s1);border:1px solid var(--bd);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;}
 .detail-browse .db-head{font-size:11px;font-weight:700;color:var(--t1);padding:9px 12px;border-bottom:1px solid var(--bd);
   background:var(--s2);letter-spacing:.5px;position:sticky;top:0;z-index:1;}
@@ -4227,7 +4227,7 @@ window.luxDz=function(id){try{var de=document.documentElement,m=document.querySe
 /* [V33.834] 폭 전환 순간 가림 — 아래 메뉴로 화면을 바꿀 때 보기 폭(PC 축소 ↔ 폰)이 바뀌며 한쪽으로 찌그러졌다 돌아오던 것을 안 보이게 */
 /* [V33.834] 0.16초 고정 → ★폭이 실제로 바뀐 것(resize)을 확인한 뒤 두 프레임 더★ 가린다(최대 0.5초). 아이폰은 보기 폭 전환이 0.16초보다 길어 좁은 옛 배치·찌그러짐이 비쳤다. */
 /* [V33.835] 가림을 html 클래스(lux-dzsw) 대신 .content 의 opacity 인라인으로 — html 클래스를 켜고 끌 때마다 문서 전체(1만2천 요소) 스타일 재계산이 두 번 더 돌았다. 회색 뼈대 칸(#luxDzSpin)도 안 그린다(사용자 11/11 아이폰 사진). */
-/* [V33.950] 아래 메뉴바도 함께 가린다(사용자 12/8 "대시보드에서 다른 메뉴로 가면 아래 메뉴바가 잠깐 찌그러져 겹쳐 보인다") — 폭이 바뀌는 동안 탭바가 옛 배율로 그려지고 표시(알약)가 옛 치수에서 미끄러졌다.
+/* [V33.951] 아래 메뉴바도 함께 가린다(사용자 12/8 "대시보드에서 다른 메뉴로 가면 아래 메뉴바가 잠깐 찌그러져 겹쳐 보인다") — 폭이 바뀌는 동안 탭바가 옛 배율로 그려지고 표시(알약)가 옛 치수에서 미끄러졌다.
    끝나면 lux:dzdone 을 보내 표시를 애니메이션 없이 다시 잰 뒤 보인다. */
 window.__luxDzSw=function(){try{var c=document.querySelector('main.content')||document.querySelector('.content');if(!c)return;var tbb=document.querySelector('.mobile-tabbar,.m-tabbar,nav.m-tabs')||(document.querySelector('.m-tab')||{}).parentElement;c.style.transition='none';c.style.opacity='0';if(tbb){tbb.style.transition='none';tbb.style.opacity='0';}clearTimeout(window.__luxDzSwT);if(window.__luxDzSwR)removeEventListener('resize',window.__luxDzSwR);var fin=function(){removeEventListener('resize',window.__luxDzSwR);clearTimeout(window.__luxDzSwT);try{window.dispatchEvent(new Event('lux:dzdone'));}catch(e){}requestAnimationFrame(function(){requestAnimationFrame(function(){c.style.transition='opacity .2s ease-out';c.style.opacity='';if(tbb){tbb.style.transition='opacity .18s ease-out';tbb.style.opacity='';}});});};window.__luxDzSwR=function(){clearTimeout(window.__luxDzSwT);window.__luxDzSwT=setTimeout(fin,0);};addEventListener('resize',window.__luxDzSwR,{passive:true});window.__luxDzSwT=setTimeout(fin,420);}catch(e){}};
 window.__luxDzOverlay=function(){try{return !!document.querySelector('#luxGate,#mineSheet,.modal.show,.cmdk-overlay.show');}catch(e){return false;}};
@@ -4789,21 +4789,7 @@ window.LUX_NV = {
             </div>
           </div>
           <div class="fv-panel">
-            <div class="fv-panel-head"><span class="fv-mkt-title">S&amp;P 500 MAP</span> <span class="fv-panel-sub" id="fvHeatSub">엔진 실시간 시세</span>
-              <span style="margin-left:auto;display:flex;gap:3px;align-items:center;">
-<span class="fv-mvseg fv-mkseg" role="group" aria-label="지도 시장"><button type="button" class="fv-mkt" data-market="us">🇺🇸 미국</button><button type="button" class="fv-mkt" data-market="kr">🇰🇷 한국</button><button type="button" class="fv-mkt" data-market="jp">🇯🇵 닛케이</button><button type="button" class="fv-mkt" data-market="cn">🇨🇳 상해</button></span>
-                <span style="width:1px;height:14px;background:var(--bd,#333);margin:0 2px;"></span>
-                <button class="llm-btn fv-hm" data-metric="1d" style="font-size:9px;padding:2px 7px;" title="정규장 등락률 — 전일 종가 대비(지수·TOP MOVERS 와 같은 기준)">정규장</button>
-                <button class="llm-btn fv-hm" data-metric="ext" style="font-size:9px;padding:2px 7px;" title="시간외(프리·애프터) 등락률 — 정규장 종가 대비">시간외</button>
-                <button class="llm-btn fv-hm" data-metric="1w" style="font-size:9px;padding:2px 7px;">1W</button>
-                <button class="llm-btn fv-hm" data-metric="1m" style="font-size:9px;padding:2px 7px;">1M</button>
-                <button class="llm-btn fv-hm" data-metric="3m" style="font-size:9px;padding:2px 7px;">3M</button>
-                <button class="llm-btn fv-hm" data-metric="1y" style="font-size:9px;padding:2px 7px;">1Y</button>
-                <button class="llm-btn fv-hm" data-metric="vol" style="font-size:9px;padding:2px 7px;">VOL</button>
-                <button class="llm-btn fv-hm" data-metric="rsi" style="font-size:9px;padding:2px 7px;">RSI</button>
-                <select class="fv-sec-sel" style="font-size:9px;padding:2px 4px;background:var(--bg2,#161b22);color:var(--t1,#ddd);border:1px solid var(--bd,#333);border-radius:3px;"><option value="">전체</option></select>
-                <button class="llm-btn" id="btnFvHeatRefresh">↻</button>
-              </span>
+            <div class="fv-panel-head fv-hm-head"><span class="fv-mkt-title">S&amp;P 500 MAP</span> <span class="fv-panel-sub" id="fvHeatSub">엔진 실시간 시세</span><button class="llm-btn" id="btnFvHeatRefresh" aria-label="지도 새로고침">↻</button><div class="fv-hm-ctl"><span class="fv-mvseg fv-mkseg" role="group" aria-label="지도 시장"><button type="button" class="fv-mkt" data-market="us">🇺🇸 미국</button><button type="button" class="fv-mkt" data-market="kr">🇰🇷 한국</button><button type="button" class="fv-mkt" data-market="jp">🇯🇵 닛케이</button><button type="button" class="fv-mkt" data-market="cn">🇨🇳 상해</button></span><span class="fv-hm-mets" role="group" aria-label="지도 기준"><button class="llm-btn fv-hm" data-metric="1d" title="정규장 등락률 — 전일 종가 대비(지수·TOP MOVERS 와 같은 기준)">정규장</button><button class="llm-btn fv-hm" data-metric="ext" title="시간외(프리·애프터) 등락률 — 정규장 종가 대비">시간외</button><button class="llm-btn fv-hm" data-metric="1w">1W</button><button class="llm-btn fv-hm" data-metric="1m">1M</button><button class="llm-btn fv-hm" data-metric="3m">3M</button><button class="llm-btn fv-hm" data-metric="1y">1Y</button><button class="llm-btn fv-hm" data-metric="vol">VOL</button><button class="llm-btn fv-hm" data-metric="rsi">RSI</button><select class="fv-sec-sel"><option value="">전체</option></select></span></div>
             </div>
             <!-- [V33.244] 무버스 표와 높이를 맞춘다 — 어긋나면 짧은 쪽 아래가 죽은 여백이 된다.
                  [V33.244] 414 → 330 으로 함께 축소(사용자 요청). -->
@@ -5346,6 +5332,8 @@ window.LUX_NV = {
             <span class="db-mk-switch" id="dbMkSwitch" role="group" aria-label="시장 전환">
               <button type="button" class="db-mk-opt active" data-mk="kr" aria-pressed="true">국장</button>
               <button type="button" class="db-mk-opt" data-mk="us" aria-pressed="false">미장</button>
+              <button type="button" class="db-mk-opt" data-mk="jp" aria-pressed="false">일본</button>
+              <button type="button" class="db-mk-opt" data-mk="cn" aria-pressed="false">중국</button>
             </span>
           </div>
           <div class="detail-browse">
@@ -5356,6 +5344,14 @@ window.LUX_NV = {
             <div class="db-col" data-mk="us">
               <div class="db-head">🇺🇸 미국주식</div>
               <div class="db-list" id="detailBrowseUS"><div class="empty">대기 중...</div></div>
+            </div>
+            <div class="db-col" data-mk="jp">
+              <div class="db-head">🇯🇵 일본주식 · 닛케이</div>
+              <div class="db-list" id="detailBrowseJP"><div class="empty">불러오는 중...</div></div>
+            </div>
+            <div class="db-col" data-mk="cn">
+              <div class="db-head">🇨🇳 중국주식 · 상해</div>
+              <div class="db-list" id="detailBrowseCN"><div class="empty">불러오는 중...</div></div>
             </div>
           </div>
         </div>
@@ -9305,19 +9301,19 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
   #page-detail .detail-main .detail-chart{height:46vh !important;min-height:300px !important}
 }
 </style>
-<link rel="stylesheet" href="/brain-console.css?v=33.950">
-<link rel="stylesheet" href="/workspace-layout.css?v=33.950">
-<link rel="stylesheet" href="/detail-v3.css?v=33.950">
-<link rel="stylesheet" href="/detail-v3b.css?v=33.950">
-<link rel="stylesheet" href="/detail-v3c.css?v=33.950"><link rel="stylesheet" href="/detail-v3d.css?v=33.950">
-<link rel="stylesheet" href="/neural-observatory.css?v=33.950">
-<link rel="stylesheet" href="/model-evidence.css?v=33.950">
+<link rel="stylesheet" href="/brain-console.css?v=33.951">
+<link rel="stylesheet" href="/workspace-layout.css?v=33.951">
+<link rel="stylesheet" href="/detail-v3.css?v=33.951">
+<link rel="stylesheet" href="/detail-v3b.css?v=33.951">
+<link rel="stylesheet" href="/detail-v3c.css?v=33.951"><link rel="stylesheet" href="/detail-v3d.css?v=33.951">
+<link rel="stylesheet" href="/neural-observatory.css?v=33.951">
+<link rel="stylesheet" href="/model-evidence.css?v=33.951">
 <!-- [V33.526] 리퀴드 메탈 테마(다크 기본 테마 전용 · 라이트는 그대로) — 맨 뒤에 둔다 -->
-<link rel="stylesheet" href="/liquid-metal.css?v=33.950">
-<link rel="stylesheet" href="/lux-polish.css?v=33.950">
-<link rel="stylesheet" href="/lux-glass.css?v=33.950">
-<link rel="stylesheet" href="/lux-navy.css?v=33.950">
-<link rel="stylesheet" href="/lux-glass2.css?v=33.950"><link rel="stylesheet" href="/lux-detail.css?v=33.950"><link rel="stylesheet" href="/lux-admin.css?v=33.950"><link rel="stylesheet" href="/lux-liquid.css?v=33.950"><script src="/lux-liquid.js?v=33.950" defer></script><script src="/lux-admin.js?v=33.950" defer></script><script src="/lux-topbar.js?v=33.950"></script>
+<link rel="stylesheet" href="/liquid-metal.css?v=33.951">
+<link rel="stylesheet" href="/lux-polish.css?v=33.951">
+<link rel="stylesheet" href="/lux-glass.css?v=33.951">
+<link rel="stylesheet" href="/lux-navy.css?v=33.951">
+<link rel="stylesheet" href="/lux-glass2.css?v=33.951"><link rel="stylesheet" href="/lux-detail.css?v=33.951"><link rel="stylesheet" href="/lux-admin.css?v=33.951"><link rel="stylesheet" href="/lux-liquid.css?v=33.951"><script src="/lux-liquid.js?v=33.951" defer></script><script src="/lux-admin.js?v=33.951" defer></script><script src="/lux-topbar.js?v=33.951"></script>
 <script>
 /* [V33.621] 디자인 지킴이 — 브라우저는 앞의 시트를 다 받기(또는 실패하기) 전엔 이 스크립트를 돌리지 않는다. 여기서 시트마다 실제로 읽혔는지 보고,
    못 읽힌 것은 캐시를 우회해 한 번 더 받는다(최대 2번 · 각 4초). 다 오거나 시간이 다 되면 본문을 드러낸다. */
@@ -11372,7 +11368,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
      각 계좌 숫자는 위 칩으로. 화면 계산만(서버 0) · 렌더는 한 장면에 한 번으로 모은다. */
   var PZB = window.__pzBook || (window.__pzBook = {}), PZB_META = { us: ['미국 주식', '美', 'usd', '#7FA6FF'], kr: ['한국 주식', '韓', 'krw', '#FF8C7A'], bdus: ['미국 채권', '美債', 'usd', '#5FC8E8'], bdkr: ['한국 채권', '韓債', 'krw', '#B9A6FF'], cm: ['원자재', '原', 'usd', '#E2C766'] };
   function pzBookSet(k, v) { PZB[k] = v; if (window.__pzAllQ) window.__pzAllQ(); if ((k === 'cm' || k === 'bdus' || k === 'bdkr') && window.__pzAltQ) window.__pzAltQ(); }
-  /* [V33.950] ★대체(원자재·채권)도 미국·한국처럼 원그래프 카드★(사용자 12/8 "대체도 원그래프 비슷한 거로 보기 편하게 · 폰에서 잘린다 · 스크롤하면 글씨가 겹친다")
+  /* [V33.951] ★대체(원자재·채권)도 미국·한국처럼 원그래프 카드★(사용자 12/8 "대체도 원그래프 비슷한 거로 보기 편하게 · 폰에서 잘린다 · 스크롤하면 글씨가 겹친다")
      종전 대체 화면은 PC 표(가로 640px)·4칸 요약을 그대로 써 폰에서 오른쪽이 잘리고, 패널 머리글이 붙어 다니며 아래 글씨와 겹쳤다.
      이제 #pzAltViz 카드 3장(원자재 · 미국 채권 · 한국 채권)만 보이고 옛 표들은 이 탭에서 숨긴다. 값은 이미 받은 장부(__pzBook) — 요청 0. */
   var _pzAltRaf = 0; window.__pzAltQ = function () { if (!_pzAltRaf) _pzAltRaf = requestAnimationFrame(function () { _pzAltRaf = 0; try { pzAltRender(); } catch (e) { console.error('[pzAlt]', e); } }); };
@@ -11699,7 +11695,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
           '<span class="pz-v r">' + (val != null ? sym + fmtMoney(val) : '-') + '</span>' +
           '<span class="pz-p ' + c + '"><span>' + (pnl != null ? (pnl >= 0 ? '+' : '-') + sym + fmtMoney(Math.abs(pnl)) : '-') + '</span><span>' + (pct != null ? (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%' : '-') + '</span>' + bar + '</span>' +
           '<span class="pz-h">' + (hd == null ? '-' : hd === 0 ? '오늘' : hd + '일') + '</span>' +
-          '</div>';   // [V33.950] 청산 버튼 없앰(사용자 12/8 "ai 에서 청산 버튼 없애라") — AI 가 스스로 판다
+          '</div>';   // [V33.951] 청산 버튼 없앰(사용자 12/8 "ai 에서 청산 버튼 없애라") — AI 가 스스로 판다
       });
       return html + '</div>';
     }
@@ -11720,7 +11716,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
         if (t) {
           var v = t.getAttribute('data-pz'), pg = $('page-positions');
           pg.setAttribute('data-pz', v);
-          if (v === 'alt' && window.__pzAltQ) window.__pzAltQ();   // [V33.950]
+          if (v === 'alt' && window.__pzAltQ) window.__pzAltQ();   // [V33.951]
           [].forEach.call(document.querySelectorAll('#pzTabs [data-pz]'), function(x){ x.setAttribute('aria-selected', x === t ? 'true' : 'false'); });
         }
       });
@@ -11814,7 +11810,8 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
           var dotCls = isPos ? 'pos' : isNeg ? 'neg' : 'neu';
           /* [V33.901] 인베스팅닷컴식 한 줄(사용자 11/29) — 왼쪽 사진(없으면 출처 첫 글자 타일) · 굵은 헤드라인 · 두 줄 요약 · 출처·시간·분위기 */
           var host = link ? _newsHost(link) : '', img = item.img && /^https:\/\//.test(item.img) ? item.img : '';
-          var th = img ? '<img class="nw-th" src="' + escapeHtml(img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.className=\'nw-th nw-ph\';this.removeAttribute(\'src\')">' : '<span class="nw-th nw-ph s-' + grp + '">' + escapeHtml((host || grp).slice(0, 1).toUpperCase()) + '</span>';
+          if (!window.__nwNoImg) window.__nwNoImg = function (el) { try { var sp = document.createElement('span'); sp.className = 'nw-th nw-ph nw-noimg'; sp.textContent = 'No image'; el.parentNode.replaceChild(sp, el); } catch (e) {} };
+          var th = img ? '<img class="nw-th" src="' + escapeHtml(img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="window.__nwNoImg&&window.__nwNoImg(this)">' : '<span class="nw-th nw-ph nw-noimg">No image</span>';   // [V33.951] 사진 없는 뉴스 = 'No image'(사용자 12/8)
           html += (link ? '<a class="news-item nw" href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer">' : '<div class="news-item nw">') + th +
             '<span class="nw-tx"><span class="news-title">' + escapeHtml(title) + '</span>' + (item.desc ? '<span class="nw-ds">' + escapeHtml(item.desc) + '</span>' : '') +
               '<span class="news-pub"><span class="news-dot ' + dotCls + '"></span>' + (host ? '<span class="news-src">' + escapeHtml(host) + '</span>' : '') + escapeHtml(pub) + '</span></span>' +
@@ -14033,6 +14030,29 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     }
     fill('kr', 'detailBrowseKR');
     fill('us', 'detailBrowseUS');
+    /* [V33.951] 일본·중국 목록(사용자 12/8 "종목상세에서 일본이랑 중국 주식도 목록") — etc-live 10초 사본(CDN · 워커 요청 0) · 목록이 보이는 동안만 받는다 */
+    try {
+      var E = window.luxEtc; if (!E) return;
+      E.want(true, 'dbrowse', 'all');
+      ['jp', 'cn'].forEach(function (g) {
+        var box = $(g === 'jp' ? 'detailBrowseJP' : 'detailBrowseCN'); if (!box) return;
+        var items = E.list(g).slice();
+        if (detailBrowseSort === 'recent') { var rl = luxRecent.get(g), qm = {}; items.forEach(function (q) { qm[q.symbol] = q; }); items = rl.map(function (sy) { return qm[sy]; }).filter(Boolean); }
+        else if (detailBrowseSort === 'vol') items.sort(function (a, b) { return (b.vol || 0) * (b.price || 0) - (a.vol || 0) * (a.price || 0); });
+        else if (detailBrowseSort === 'up') items.sort(function (a, b) { return (b.dayPct || 0) - (a.dayPct || 0); });
+        else if (detailBrowseSort === 'down') items.sort(function (a, b) { return (a.dayPct || 0) - (b.dayPct || 0); });
+        else items.sort(function (a, b) { return (b.mcap || 0) - (a.mcap || 0); });
+        var capN = (window.__dbShowEtc || {})[g] || 30, shown = items.slice(0, capN), more = items.length - shown.length;
+        var html = !items.length ? '<div class="empty">' + (detailBrowseSort === 'recent' ? '최근 본 종목이 없어요' : '불러오는 중...') + '</div>' :
+          '<div class="watchlist">' + shown.map(function (q) { var c = q.dayPct > 0 ? 'pos' : q.dayPct < 0 ? 'neg' : '';
+            return '<div class="wl-card" data-symbol="' + escapeHtml(q.symbol) + '" data-market="' + g + '"><div class="wl-name">' + escapeHtml(q.name || q.symbol) + '</div><div class="wl-sym">' + escapeHtml(q.symbol) + '</div>' +
+              '<div class="wl-price">' + E.fmtPx(q.symbol, q.price) + '</div><div class="wl-day ' + c + '">' + (q.dayPct >= 0 ? '+' : '') + fmtNum(q.dayPct || 0, 2) + '%</div><div class="wl-meta">' + escapeHtml(q.sector || '') + ' · ' + E.fmtMcap(q.symbol, q.mcap) + '</div></div>'; }).join('') + '</div>' +
+          (more > 0 ? '<button class="wl-loadmore db-etcmore" data-g="' + g + '">더 보기 (' + more + ')</button>' : '');
+        if (box.__dbHtml === html) return; box.__dbHtml = html; box.innerHTML = html;
+        var lm = box.querySelector('.db-etcmore'); if (lm) lm.addEventListener('click', function () { var o = window.__dbShowEtc || (window.__dbShowEtc = {}); o[g] = (o[g] || 30) + 30; renderDetailBrowse(); });
+      });
+      if (!window.__dbEtcW) { window.__dbEtcW = 1; window.addEventListener('lux:etc', function () { var em = $('detailEmpty'), pg = $('page-detail'); if (em && em.style.display !== 'none' && pg && pg.classList.contains('active')) renderDetailBrowse(); }); }
+    } catch (e) {}
   }
   function showDetailBrowse() {
     detailState.symbol = null;
@@ -14056,7 +14076,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     /* [V33.917] 기타 주식(.T) = 실시간 시세·차트·회사 정보만 — 모의 매매 막대·호가·AI 리포트·투자심리(AI 의견)는 숨긴다(lux-detail.css #page-detail.lux-etc) */
     var isEtc = /\.(T|SS)$/.test(symbol) || symbol === '^N225'; try { var _pd = $('page-detail'); if (_pd) _pd.classList.toggle('lux-etc', isEtc); } catch (e) {}
     try { var _pdi = $('page-detail'); if (_pdi) _pdi.classList.toggle('lux-idx', isEtc && luxIsIdx(symbol)); } catch (e) {}
-    if (!(isEtc && luxIsIdx(symbol))) try { if (window.luxMine && window.luxMine.detail) window.luxMine.detail(symbol); } catch (e) {}   // [V33.725] 모의 매매 막대 · [V33.950] 일본·중국 종목도
+    if (!(isEtc && luxIsIdx(symbol))) try { if (window.luxMine && window.luxMine.detail) window.luxMine.detail(symbol); } catch (e) {}   // [V33.725] 모의 매매 막대 · [V33.951] 일본·중국 종목도
     try { if (window.luxInfo && window.luxInfo.open) window.luxInfo.open(symbol); } catch (e) {}
     try { var _pd2 = $('page-detail'); if (_pd2) _pd2.classList.toggle('lux-cn', /\.SS$/.test(symbol) && !luxIsIdx(symbol)); } catch (e) {}
     if (!isEtc || (/\.SS$/.test(symbol) && !luxIsIdx(symbol))) try { if (window.luxOB) window.luxOB.open(symbol); } catch (e) {}   // [V33.940] 상해 = 텐센트 5단계 호가   // [V33.838] 호가·체결 창   // [V33.731] 밸류에이션·KPI·재무제표·실적·IR·내부자 탭
@@ -14135,7 +14155,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     var q = (typeof lastQuotes !== 'undefined' && lastQuotes[st.symbol]) ? lastQuotes[st.symbol] : { symbol: st.symbol };
     if (window.luxEtc && /\.(T|SS)$/.test(st.symbol || '')) { window.luxEtc.want(true, 'det', window.luxEtc.region(st.symbol)); q = window.luxEtc.get(st.symbol) || q; }   // [V33.917] 기타 주식 시세
     // [V12.28] 지수는 lastQuotes에 없음 — /api/indices 캐시(__idxMap)에서 시세 합성
-    /* [V33.950] 지수 상세를 목록(지수 줄)을 거치지 않고 열면 __idxMap 이 비어 가격이 '—' 였다 → 상태 묶음(/api/state indices) · 닛케이/상해는 etc-live 시세로 보충 */
+    /* [V33.951] 지수 상세를 목록(지수 줄)을 거치지 않고 열면 __idxMap 이 비어 가격이 '—' 였다 → 상태 묶음(/api/state indices) · 닛케이/상해는 etc-live 시세로 보충 */
     var _ixf = null;
     if (st.symbol && luxIsIdx(st.symbol) && !(window.__idxMap && window.__idxMap[st.symbol])) {
       try { ((window.__lastState && window.__lastState.indices) || []).forEach(function (x) { if (x && x.symbol === st.symbol && x.price > 0) _ixf = x; }); } catch (e) {}
@@ -17227,7 +17247,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     });
     var saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) {}
-    apply(saved === 'us' ? 'us' : 'kr');
+    apply(saved === 'us' || saved === 'jp' || saved === 'cn' ? saved : 'kr');
   })();
 
   // ── [V33.126] AI픽·뉴스픽 접기 ─────────────────────────────────────────────
@@ -17801,7 +17821,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     // [Codex V33.315] Keep sidebar markup/styles and saved news links; route both entries to one workspace.
     var marketTab = id === 'news' ? 'news' : (id === 'fx' ? 'fx' : 'all');
     if(id === 'news' || id === 'fx') id = 'macro';
-    if(id === 'whatif'){ id = 'mine'; try{ if(window.luxMine && window.luxMine.goTab) window.luxMine.goTab('whatif'); }catch(e){} }   // [V33.950] What-if 는 MY 의 'What-if' 탭으로
+    if(id === 'whatif'){ id = 'mine'; try{ if(window.luxMine && window.luxMine.goTab) window.luxMine.goTab('whatif'); }catch(e){} }   // [V33.951] What-if 는 MY 의 'What-if' 탭으로
     if(id === 'macro') {
       var marketPage=document.getElementById('page-macro');
       if(marketPage) marketPage.setAttribute('data-market-view',marketTab);
@@ -22085,7 +22105,7 @@ setTimeout(function(){
     var sub = $id('nlvScanSub');
     if(sub){
       var prog = (scan.total != null) ? ((scan.scanned != null ? scan.scanned : picks.length) + ' / ' + scan.total + '종목') : (picks.length + '종목 확인');
-      if(d.src === 'omniq') prog = 'OMNI-Q 채점 ' + (scan.scanned || 0) + '종목 → 후보 ' + picks.length;   // [V33.950]
+      if(d.src === 'omniq') prog = 'OMNI-Q 채점 ' + (scan.scanned || 0) + '종목 → 후보 ' + picks.length;   // [V33.951]
       sub.textContent = prog + (scan.ts ? ' · ' + (d.src === 'omniq' ? '채점 ' : '최근 스캔 ') + ago(scan.ts) + (d.src === 'omniq' ? ' 전' : '') : '');
     }
     if(!picks.length){
@@ -22117,7 +22137,7 @@ setTimeout(function(){
         if(!isNaN(i)){ SCAN.idx = i; scanHighlight(); }   // 클릭한 종목을 바로 히어로에 띄운다
         if(typeof window.openStockDetail === 'function') window.openStockDetail(c.getAttribute('data-sym'));
       });
-      /* [V33.950] 폰: 터치는 pointerenter 뒤 leave 가 빠지는 일이 있어(아이폰 사파리 · 가로 밀기 취소) 순회가 영영 멈춰 '회전 안 함' 으로 보였다 → 멈춤은 마우스만 · 터치는 8초만 쉰다 */
+      /* [V33.951] 폰: 터치는 pointerenter 뒤 leave 가 빠지는 일이 있어(아이폰 사파리 · 가로 밀기 취소) 순회가 영영 멈춰 '회전 안 함' 으로 보였다 → 멈춤은 마우스만 · 터치는 8초만 쉰다 */
       rail.addEventListener('pointerenter', function(e){ if(e.pointerType === 'mouse') SCAN.hover = true; else { SCAN.hover = false; SCAN.touchUntil = Date.now() + 8000; } });
       rail.addEventListener('pointerleave', function(){ SCAN.hover = false; });
     }
@@ -22500,8 +22520,8 @@ setTimeout(function(){
   window.addEventListener('load', function(){ setTimeout(function(){ try{ boot(); }catch(e){} }, 0); });
 })();
 </script>
-<script src="/model-evidence.js?v=33.950"></script>
-<script src="/workspace-ui.js?v=33.950"></script>
+<script src="/model-evidence.js?v=33.951"></script>
+<script src="/workspace-ui.js?v=33.951"></script>
 <script>
 /* [V33.722] 설정창 경고·오류 로그 — 누를 때만 /api/logs?warn=1 */
 window.__luxWarnLogs = function () {

@@ -646,3 +646,27 @@ html.lux-dz:not([data-theme="light"]) body :is(.fv-panel,.idx-card,.fv-idx,.fv-b
 .pza-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px;min-width:0}.pza-l li{display:grid;grid-template-columns:9px minmax(0,1fr) auto auto;gap:6px;align-items:center}
 .pza-l i{width:9px;height:9px;border-radius:3px}.pza-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pza-l em{font-style:normal;font-variant-numeric:tabular-nums;font-size:11px}.pza-l b{font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
 @media (max-width:760px){.pza-card{-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* [V33.951] MAP 머리줄(사용자 12/8 "폰 MAP 기간 버튼 줄이 다르다 · 한 줄로 · 정규장/시간외 줄 맞춤 · 국가 바꾸면 버튼 위치가 달라진다 → 고정 · 글씨 잘리면 안 됨")
+   제목·갱신 시각은 윗줄(길이가 달라도 아래 버튼은 안 움직임) · 국가 버튼은 항상 왼쪽 · 기준 버튼 8개+섹터+는 한 묶음으로 한 줄(좁으면 묶음째 다음 줄) */
+.fv-hm-head{flex-wrap:wrap;row-gap:6px}
+.fv-hm-head .fv-mkt-title{white-space:nowrap;flex:none}
+.fv-hm-head .fv-panel-sub{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-hm-head #btnFvHeatRefresh{flex:none;margin-left:auto}
+.fv-hm-ctl{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;min-width:0}
+.fv-hm-ctl .fv-mkseg{flex:none}
+.fv-hm-mets{display:flex;flex-wrap:nowrap;gap:3px;align-items:center;flex:1 1 340px;min-width:0}
+.fv-hm-mets .fv-hm{flex:1 1 0;min-width:0;white-space:nowrap;font-size:10px!important;padding:3px 2px!important;text-align:center;line-height:1.25}
+.fv-hm-mets .fv-hm[data-metric="1d"],.fv-hm-mets .fv-hm[data-metric="ext"]{flex:1.35 1 0}
+.fv-hm-mets .fv-sec-sel{flex:none;max-width:76px;font-size:10px;padding:2px 3px;background:var(--bg2,#161b22);color:var(--t1,#ddd);border:1px solid var(--bd,#333);border-radius:4px}
+html.lux-dz .fv-hm-mets .fv-hm{font-size:12px!important;padding:4px 2px!important}
+html.lux-dz .fv-hm-mets .fv-sec-sel{font-size:12px;max-width:90px}
+
+/* [V33.951] 폰 전문가 지수 칸: 숫자가 칸 밖으로 — 칸 폭에 맞춰 글씨 크기(컨테이너 단위) */
+html.lux-dz .fv-idx{container-type:inline-size;min-width:0;overflow:hidden}
+html.lux-dz .fv-idx-price{font-size:min(23px,14.5cqi)!important;white-space:nowrap}
+html.lux-dz .fv-idx-top{min-width:0}
+html.lux-dz .fv-idx-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:min(15px,9.5cqi)!important}
+html.lux-dz .fv-idx-chg{flex:none;font-size:min(15px,9cqi)!important}
+/* [V33.951] 뉴스 사진 없음 — 'No image' 칸(깨진 사진도 같은 칸으로) */
+.nw-th.nw-noimg{display:grid!important;place-items:center;font-size:10.5px!important;font-weight:600!important;letter-spacing:.04em;color:var(--t3,#7D8799)!important;background:repeating-linear-gradient(135deg,rgba(127,127,127,.10) 0 6px,rgba(127,127,127,.04) 6px 12px)!important;border:1px dashed rgba(127,127,127,.35);text-transform:uppercase;text-align:center;line-height:1.2}

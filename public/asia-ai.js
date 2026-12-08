@@ -24,6 +24,7 @@
       ".az-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--bd,rgba(127,127,127,.15));font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;width:100%;text-align:left;font-family:inherit}" +
       ".az-row:first-of-type{border-top:0}.az-row .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.az-row .n small{display:block;color:var(--t2,#98A2B3);font-size:11px}.az-row .r{text-align:right}" +
       ".az-tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--bd,rgba(127,127,127,.15));font-size:12.5px}.az-tr:first-of-type{border-top:0}.az-tr .sd{font-weight:700}.az-tr .sd.B{color:#D42F2F}.az-tr .sd.S{color:#2160D8}.az-tr .w{grid-column:2/-1;color:var(--t2,#98A2B3);font-size:11.5px}" +
+      ".az-alloc{height:10px;border-radius:99px;background:rgba(127,127,127,.18);overflow:hidden;margin-top:10px}.az-alloc i{display:block;height:100%;background:linear-gradient(90deg,#2563EB,#7C3AED);border-radius:99px}" +
       ".az-chips{display:flex;gap:6px;flex-wrap:wrap}.az-chips span{font-size:12px;padding:4px 9px;border-radius:99px;background:rgba(127,127,127,.1)}.az-empty{font-size:13px;color:var(--t2,#98A2B3);padding:6px 0}" +
       ".az details{font-size:12.5px;color:var(--t2,#98A2B3);line-height:1.6}.az summary{cursor:pointer;font-weight:600;color:var(--t1,inherit)}";
     D.head.appendChild(st);
@@ -38,12 +39,14 @@
   function draw(g) {
     var box = el("pzAsia"); if (!box) return; css();
     var M = G[g], j = DATA[g];
-    if (!j) { box.innerHTML = '<div class="az"><div class="az-card"><div class="az-h"><span>' + M.flag + '</span><b>' + M.name + ' 계좌</b></div><div class="az-empty">' + (AT[g] === -1 ? "아직 첫 판단 전입니다 — " + M.city + " 정규장(" + M.hours + ") 동안 5분마다 판단합니다." : "불러오는 중…") + "</div></div></div>"; return; }
+    /* [V33.951] 첫 판단 전(요약 파일 없음)이어도 빈 안내 대신 계좌 그대로 — 시작금 = 현금 100%(사용자 12/8) */
+    if (!j) { var st0 = g === "jp" ? 10000000 : 1000000; j = { g: g, start: st0, cash: st0, eq: st0, ret: 0, day: 0, pos: [], hist: [], eqh: [], last: null, open: false, _pubAt: 0, rule: null, fresh: true }; }
     var E = window.luxEtc, eq = j.cash, pos = (j.pos || []).map(function (p) { var q = E && E.get ? E.get(p.s) : null, c = q && q.price > 0 ? q.price : p.c; eq += p.q * c; return { s: p.s, nm: nameOf(p.s, p.nm), q: p.q, px: p.px, c: c, pct: (c / p.px - 1) * 100, t: p.t }; });
     var ret = (eq / j.start - 1) * 100, L = j.last || {};
     var h = '<div class="az"><div class="az-card"><div class="az-h"><span aria-hidden="true">' + M.flag + '</span><b>' + M.name + ' 계좌</b><span class="st' + (j.open ? " on" : "") + '">' + (j.open ? "장중 · 5분마다 판단" : "장 마감") + '</span></div>' +
       '<div class="az-big">' + money(g, eq) + '</div><div class="az-sub"><span>누적 <b class="' + cls(ret) + '">' + pct(ret) + '</b></span><span>오늘 <b class="' + cls(j.day) + '">' + pct(j.day) + '</b></span><span>현금 <b>' + money(g, j.cash) + '</b></span><span>보유 <b>' + pos.length + ' / ' + ((j.rule && j.rule.maxPos) || 5) + '</b></span><span>시작 <b>' + money(g, j.start) + "</b></span></div>" +
-      spark(j.eqh, j.start) + '<div class="az-sub" style="margin-top:6px;font-size:11.5px"><span>갱신 ' + when(j._pubAt) + "</span><span>가상 자금 · 실제 주문 아님</span></div></div>";
+      (function () { var inv = Math.max(0, eq - j.cash), ci = eq > 0 ? Math.round(j.cash / eq * 100) : 100; return '<div class="az-alloc" aria-label="현금 주식 비율"><i style="width:' + (100 - ci) + '%"></i></div><div class="az-sub" style="font-size:12px;margin-top:4px"><span>주식 <b>' + (100 - ci) + '%</b> ' + money(g, inv) + '</span><span>현금 <b>' + ci + '%</b></span></div>'; })() +
+      spark(j.eqh, j.start) + '<div class="az-sub" style="margin-top:6px;font-size:11.5px"><span>' + (j.fresh ? "아직 매매 전 — " + M.city + " 정규장(" + M.hours + ")에 5분마다 판단" : "갱신 " + when(j._pubAt)) + "</span><span>가상 자금 · 실제 주문 아님</span></div></div>";
     h += '<div class="az-card"><div class="az-sec">보유 종목</div>' + (pos.length ? pos.map(function (p) {
       return '<button type="button" class="az-row" data-azs="' + esc(p.s) + '"><span class="n">' + esc(p.nm) + "<small>" + esc(p.s.replace(/\.(T|SS)$/, "")) + " · " + p.q.toLocaleString("ko-KR") + "주 · 평단 " + px(g, p.px) + '</small></span><span class="r">' + px(g, p.c) + '</span><span class="r ' + cls(p.pct) + '">' + pct(p.pct) + "</span></button>";
     }).join("") : '<div class="az-empty">지금은 보유 종목이 없습니다.</div>') + "</div>";
