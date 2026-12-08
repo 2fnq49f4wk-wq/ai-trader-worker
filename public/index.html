@@ -22,7 +22,7 @@
 </script>
 <script>/* [UI1] 첫 방문 배너 판정 */
 (function(){try{var q=location.search,f=/[?&]intro=hero(&|$)/.test(q);if(!f&&(/[?&]intro=0(&|$)/.test(q)||localStorage.getItem("lux-hero-seen")||localStorage.getItem("lux-auth")||/bot|crawl|spider|slurp|lighthouse|pagespeed|preview|headless|facebookexternalhit|kakaotalk-scrap/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone))return;
-localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.946";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.946";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
+localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.947";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.947";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>/* [V33.740] ★첫 그림부터 축소 보기★(사용자 11/2 "로딩할 때 처음에 옛날 화면이 보인다") — 휴대폰은 늘 대시보드로 시작하므로, 첫 그림 전에 PC 폭 뷰포트로 바꿔 둔다
    (종전엔 스크립트가 다 돈 뒤 showPage 에서 바꿔 휴대폰 배치가 한 번 보였다). 폭은 지난번 잰 높이(localStorage lux-dz-vh)로 같은 식. */
@@ -340,20 +340,20 @@ window.luxGuard=function(id){if(id==='dashboard'||id==='detail')return true;try{
 window.__luxAct=Date.now();['pointerdown','keydown','touchstart','wheel'].forEach(function(e){addEventListener(e,function(){window.__luxAct=Date.now();},{passive:true,capture:true});});
 window.luxIdle=function(){return document.hidden||Date.now()-window.__luxAct>600000;};
 </script>
-<meta name="lux-build" content="V33.946">
-<script src="/net-status.js?v=33.946" defer></script><script src="/i18n.js?v=33.946" defer></script><script src="/etc-live.js?v=33.946" defer></script><script src="/asia-ai.js?v=33.946" defer></script>
-<script src="/outlook.js?v=33.946" defer></script>
-<script src="/advisor.js?v=33.946" defer></script>
-<script src="/luxmini.js?v=33.946" defer></script>
-<script src="/luxmini-view.js?v=33.946" defer></script>
-<script src="/ovn-live.js?v=33.946" defer></script>
-<script src="/mine.js?v=33.946" defer></script>
-<script src="/easy-dash.js?v=33.946" defer></script>
-<script src="/lux-motion.js?v=33.946" defer></script>
-<script src="/stock-analysis.js?v=33.946" defer></script>
-<script src="/stock-info.js?v=33.946" defer></script>
-<script src="/detail-v3.js?v=33.946" defer></script><script src="/orderbook.js?v=33.946" defer></script>
-<script src="/neural-observatory.js?v=33.946" defer></script>
+<meta name="lux-build" content="V33.947">
+<script src="/net-status.js?v=33.947" defer></script><script src="/i18n.js?v=33.947" defer></script><script src="/etc-live.js?v=33.947" defer></script><script src="/asia-ai.js?v=33.947" defer></script>
+<script src="/outlook.js?v=33.947" defer></script>
+<script src="/advisor.js?v=33.947" defer></script>
+<script src="/luxmini.js?v=33.947" defer></script>
+<script src="/luxmini-view.js?v=33.947" defer></script>
+<script src="/ovn-live.js?v=33.947" defer></script>
+<script src="/mine.js?v=33.947" defer></script>
+<script src="/easy-dash.js?v=33.947" defer></script>
+<script src="/lux-motion.js?v=33.947" defer></script>
+<script src="/stock-analysis.js?v=33.947" defer></script>
+<script src="/stock-info.js?v=33.947" defer></script>
+<script src="/detail-v3.js?v=33.947" defer></script><script src="/orderbook.js?v=33.947" defer></script>
+<script src="/neural-observatory.js?v=33.947" defer></script>
 
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="application-name" content="LUX">
@@ -3890,7 +3890,7 @@ html[data-theme="light"] .pz-tabs button[aria-selected="true"]{background:#fff;c
 .pz-car{margin-left:auto;color:var(--t3,#7D8799);}
 .pz-empty{padding:22px 8px;text-align:center;color:var(--t2,#A3ADBD);font-size:12px;}
 .pz-list{margin-top:10px;border:1px solid var(--bd,#1C222C);border-radius:12px;overflow:hidden;}
-.pz-row{display:grid;grid-template-columns:minmax(0,2.2fr) 78px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.6fr) 48px 64px;gap:12px;align-items:center;min-height:52px;padding:6px 14px;border-bottom:1px solid var(--bd,#12161C);font-size:12px;}
+.pz-row{display:grid;grid-template-columns:minmax(0,2.2fr) 78px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.6fr) 48px;gap:12px;align-items:center;min-height:52px;padding:6px 14px;border-bottom:1px solid var(--bd,#12161C);font-size:12px;}
 .pz-row:last-child{border-bottom:0;}
 .pz-hd{min-height:34px;font-size:11px;color:var(--t3,#7D8799);background:var(--s2,#0F1318);}
 .pz-row .r{text-align:right;}
@@ -3905,7 +3905,7 @@ html[data-theme="light"] .pz-tabs button[aria-selected="true"]{background:#fff;c
 .pz-bar i{position:absolute;top:0;height:6px;border-radius:3px;}
 .pz-bar i.pos{background:#34D399;}.pz-bar i.neg{background:#F87171;}
 .pz-h{color:var(--t2,#A3ADBD);}
-@media (max-width:1100px){.pz-row{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,1.4fr) 44px 60px;}.pz-row>.pz-st,.pz-row>.pz-q{display:none;}}
+@media (max-width:1100px){.pz-row{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,1.4fr) 44px;}.pz-row>.pz-st,.pz-row>.pz-q{display:none;}}
 @media (max-width:640px){
   .pz-tabs{margin-left:0;width:100%;}.pz-tabs button{flex:1;height:40px;}
   .pz-hold{padding:0 10px 12px;}
@@ -4227,7 +4227,9 @@ window.luxDz=function(id){try{var de=document.documentElement,m=document.querySe
 /* [V33.834] 폭 전환 순간 가림 — 아래 메뉴로 화면을 바꿀 때 보기 폭(PC 축소 ↔ 폰)이 바뀌며 한쪽으로 찌그러졌다 돌아오던 것을 안 보이게 */
 /* [V33.834] 0.16초 고정 → ★폭이 실제로 바뀐 것(resize)을 확인한 뒤 두 프레임 더★ 가린다(최대 0.5초). 아이폰은 보기 폭 전환이 0.16초보다 길어 좁은 옛 배치·찌그러짐이 비쳤다. */
 /* [V33.835] 가림을 html 클래스(lux-dzsw) 대신 .content 의 opacity 인라인으로 — html 클래스를 켜고 끌 때마다 문서 전체(1만2천 요소) 스타일 재계산이 두 번 더 돌았다. 회색 뼈대 칸(#luxDzSpin)도 안 그린다(사용자 11/11 아이폰 사진). */
-window.__luxDzSw=function(){try{var c=document.querySelector('main.content')||document.querySelector('.content');if(!c)return;c.style.transition='none';c.style.opacity='0';clearTimeout(window.__luxDzSwT);if(window.__luxDzSwR)removeEventListener('resize',window.__luxDzSwR);var fin=function(){removeEventListener('resize',window.__luxDzSwR);clearTimeout(window.__luxDzSwT);requestAnimationFrame(function(){requestAnimationFrame(function(){c.style.transition='opacity .2s ease-out';c.style.opacity='';});});};window.__luxDzSwR=function(){clearTimeout(window.__luxDzSwT);window.__luxDzSwT=setTimeout(fin,0);};addEventListener('resize',window.__luxDzSwR,{passive:true});window.__luxDzSwT=setTimeout(fin,420);}catch(e){}};
+/* [V33.947] 아래 메뉴바도 함께 가린다(사용자 12/8 "대시보드에서 다른 메뉴로 가면 아래 메뉴바가 잠깐 찌그러져 겹쳐 보인다") — 폭이 바뀌는 동안 탭바가 옛 배율로 그려지고 표시(알약)가 옛 치수에서 미끄러졌다.
+   끝나면 lux:dzdone 을 보내 표시를 애니메이션 없이 다시 잰 뒤 보인다. */
+window.__luxDzSw=function(){try{var c=document.querySelector('main.content')||document.querySelector('.content');if(!c)return;var tbb=document.querySelector('.mobile-tabbar,.m-tabbar,nav.m-tabs')||(document.querySelector('.m-tab')||{}).parentElement;c.style.transition='none';c.style.opacity='0';if(tbb){tbb.style.transition='none';tbb.style.opacity='0';}clearTimeout(window.__luxDzSwT);if(window.__luxDzSwR)removeEventListener('resize',window.__luxDzSwR);var fin=function(){removeEventListener('resize',window.__luxDzSwR);clearTimeout(window.__luxDzSwT);try{window.dispatchEvent(new Event('lux:dzdone'));}catch(e){}requestAnimationFrame(function(){requestAnimationFrame(function(){c.style.transition='opacity .2s ease-out';c.style.opacity='';if(tbb){tbb.style.transition='opacity .18s ease-out';tbb.style.opacity='';}});});};window.__luxDzSwR=function(){clearTimeout(window.__luxDzSwT);window.__luxDzSwT=setTimeout(fin,0);};addEventListener('resize',window.__luxDzSwR,{passive:true});window.__luxDzSwT=setTimeout(fin,420);}catch(e){}};
 window.__luxDzOverlay=function(){try{return !!document.querySelector('#luxGate,#mineSheet,.modal.show,.cmdk-overlay.show');}catch(e){return false;}};
 window.__luxDzWill=function(id){try{var de=document.documentElement,sw=screen.width||390,small=Math.min(sw,screen.height||9999)<=600&&sw<=600;if(!small)return false;var off=false;try{off=localStorage.getItem('lux-dz')==='0';}catch(e){}var on=!off&&id==='dashboard'&&!de.classList.contains('lux-easy')&&!window.__luxDzOverlay();return on!==de.classList.contains('lux-dz');}catch(e){return false;}};
 (function(){var t=0;function chk(){t=0;try{var pg=document.querySelector('.page.active');if(window.luxDz)window.luxDz(pg?pg.id.replace('page-',''):'');}catch(e){}}
@@ -4750,16 +4752,12 @@ window.LUX_NV = {
 
     <!-- ══ PAGE: DASHBOARD ══ -->
     <div class="page" id="page-dashboard">
-      <!-- [V33.786] ★화면 먼저★(사용자 11/7 "가장 빠르게 보여야 할 것은 유저에게 보이는 화면") — 지난번 초보자 화면을 이 기기 저장본으로 ★문서가 읽히는 즉시★ 그린다.
-           새 시세가 와서 진짜 화면(#easyDash)이 그려지면 바로 걷힌다. 저장본은 보여 주기만(클릭은 진짜 화면이 뜬 뒤) · 6시간 넘은 저장본은 안 쓴다 · 서버 일 0. -->
+      <!-- [V33.786] ★화면 먼저★(사용자 11/7 "가장 빠르게 보여야 할 … -->
       <div id="easyDashSnap" aria-hidden="true"></div>
       <script>(function(){try{if(!document.documentElement.classList.contains("lux-easy"))return;if(location.hash&&location.hash.length>1)return;var j=JSON.parse(localStorage.getItem("luxEzSnap")||"null"),bv=(document.querySelector('meta[name="lux-build"]')||{}).content;if(!j||!j.h||Date.now()-j.t>216e5||j.v!==bv)return;var e=document.getElementById("easyDashSnap");if(j.c){var st=document.createElement("style");st.id="ezSnapCss";st.textContent=j.c;document.head.appendChild(st);}e.innerHTML=j.h;e.className="ez-snap";}catch(x){}})();</script>
 
       <!-- [V10.2] ENGINE PIPELINE — 8단계 서브시스템 상태 모니터 -->
-      <!-- [V33.193] ★접기 버튼이 안 보인다는 지적 — 다른 파이프라인에 달았었다.★
-           V33.190 이 버튼을 단 곳은 'AI 두뇌' 페이지(#nlvPipePanel)의 엔진 파이프라인이고,
-           대시보드 첫 화면에 있는 것은 이쪽(#pipelineBar)이다. 이름이 같아 같은 것으로 봤다.
-           여기에도 달고, 접속 시에는 접힌 상태로 시작한다. -->
+      <!-- [V33.193] ★접기 버튼이 안 보인다는 지적 — 다른 파이프라인에  … -->
       <div class="pipeline-bar folded" id="pipelineBar">
         <div class="pipeline-head">
           <span class="pipeline-title">ENGINE PIPELINE</span>
@@ -4889,10 +4887,7 @@ window.LUX_NV = {
             </div>
             <div id="fvEventsBody" style="padding:9px 10px;font-size:11px;line-height:1.6;color:var(--t2);">로딩 중…</div>
           </div>
-          <!-- [V33.160] ★위치가 곧 레이아웃이다.★ V33.159 에서 이 패널을 위기 패널과 이슈 패널
-               ★사이에★ 뒀더니, 한 줄에 둘씩 놓이던 그 두 패널이 짝을 잃고 각자 한 줄을
-               차지해 화면 절반이 비었다. 좁은 폭에서는 이 패널이 전체폭으로 펴지므로
-               ★짝지어질 둘 뒤에★ 와야 한다. — 한국장 매매정지 감시 — 사이드카(매수/매도) · 서킷브레이커 1~3단계 -->
+          <!-- [V33.160] ★위치가 곧 레이아웃이다.★ V33.159 에서 이 패 … -->
           <div class="fv-panel" id="fvKrHaltPanel" style="margin-bottom:8px;">
             <div class="fv-panel-head" id="fvKrHaltHead" style="cursor:pointer;" title="클릭하면 접거나 펼쳐요">
               <span id="fvKrHaltCaret">▾</span> 한국장 매매정지 <span class="fv-panel-sub" id="fvKrHaltBadge">확인 중…</span>
@@ -5175,6 +5170,7 @@ window.LUX_NV = {
       </div>
 
       <section class="pz-asia" id="pzAsia" aria-label="AI 일본·중국 계좌"></section>
+      <section class="pz-altv" id="pzAltViz" aria-label="대체 자산(원자재·채권)"></section>
       <div class="pos-pnl-summary" id="posPnlSummary"></div>
       <div id="positionsBox" class="positions-collapsed" style="display:none;">
         <div class="empty">No positions yet</div>
@@ -5461,11 +5457,7 @@ window.LUX_NV = {
     <button type="button" data-market-tab="fx" aria-pressed="false">환율</button>
     <button type="button" data-market-tab="macro" aria-pressed="false">경제지표</button>
   </nav>
-  <!-- [V33.318] ★뉴스를 맨 위·전체 폭으로★ — 종전엔 .market-grid 가 2열이라 왼쪽에 짧은
-       지표/환율 표가, 오른쪽에 긴 뉴스 목록이 놓였다. 뉴스를 읽으려 스크롤을 내리면
-       왼쪽 절반이 통째로 비었다(사용자: "뉴스 보려고 창 내리면 반쪽이 비여있어").
-       이제 세로로 쌓고, 뉴스는 제 줄에서 전체 폭을 다단으로 쓴다. DOM 순서도 함께
-       바꿔 화면 순서와 탭 순서가 어긋나지 않게 한다. -->
+  <!-- [V33.318] ★뉴스를 맨 위·전체 폭으로★ — 종전엔 .market … -->
   <div class="market-grid">
   <section class="market-card market-news" id="marketNews" aria-label="섹터 뉴스" data-sector="all">
     <div class="market-news-head"><div><span class="market-eyebrow">SECTOR DISPATCH</span><h2>시장 뉴스</h2></div><button type="button" id="btnRefreshNews" class="btn">↻ 새로고침</button></div>
@@ -5604,10 +5596,7 @@ window.LUX_NV = {
         <span class="nlv-strip-tags" id="nlvStripTags"></span>
       </div>
 
-      <!-- [V33.316] ★스캔 순회★ — "다른 퀀트 AI 처럼 지금 분석 중인 종목을 순차적으로,
-           탈락이면 탈락이라고" (사용자 요청). /api/ai-picks 는 이미 야간 전종목 스캔 결과를
-           기권·랭크까지 담아 내려준다 — 새 API 없이 그 배열을 필름스트립으로 넘겨 보여준다.
-           카드 하나가 몇 초마다 스포트라이트(is-now)를 받으며 가운데로 스크롤된다. -->
+      <!-- [V33.316] ★스캔 순회★ — "다른 퀀트 AI 처럼 지금 분석 중 … -->
       <div class="nlv-scanwrap" id="nlvScanWrap">
         <div class="nlv-sec-h">AI 스캔 순회 <small id="nlvScanSub">유니버스 확인 중</small></div>
         <div class="nlv-scanrail" id="nlvScanRail"><div class="nlv-empty">스캔 결과를 기다리는 중…</div></div>
@@ -5632,10 +5621,7 @@ window.LUX_NV = {
               <span class="vd" id="nlvTpVd">불러오는 중</span>
             </div>
           </div>
-          <!-- [V33.321] ★차트·지표·근거를 한 줄에 가로로★ — V33.320 은 지표와 근거만
-               나란히 뒀는데, 사용자 화면(1366px)에서 이 카드 폭이 477px밖에 안 돼 156+300px
-               기준이 넘쳐 그대로 세로로 접혔다. 카드를 제 줄 전체 폭으로 넓히고(.nlv-hero
-               1열), 안에서 셋을 가로로 배치한다 — 폭이 남으니 접힐 일이 없고 카드도 낮아진다. -->
+          <!-- [V33.321] ★차트·지표·근거를 한 줄에 가로로★ — V33.320 … -->
           <div class="nlv-body">
             <div class="nlv-tp-chart" id="nlvTpChart"><div class="nlv-empty">차트 불러오는 중…</div></div>
             <!-- [V33.318] 지금 스캔 중인 종목의 실제 지표(MACD·RSI·거래량·수익률·ATR·상대강도).
@@ -9319,19 +9305,19 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
   #page-detail .detail-main .detail-chart{height:46vh !important;min-height:300px !important}
 }
 </style>
-<link rel="stylesheet" href="/brain-console.css?v=33.946">
-<link rel="stylesheet" href="/workspace-layout.css?v=33.946">
-<link rel="stylesheet" href="/detail-v3.css?v=33.946">
-<link rel="stylesheet" href="/detail-v3b.css?v=33.946">
-<link rel="stylesheet" href="/detail-v3c.css?v=33.946"><link rel="stylesheet" href="/detail-v3d.css?v=33.946">
-<link rel="stylesheet" href="/neural-observatory.css?v=33.946">
-<link rel="stylesheet" href="/model-evidence.css?v=33.946">
+<link rel="stylesheet" href="/brain-console.css?v=33.947">
+<link rel="stylesheet" href="/workspace-layout.css?v=33.947">
+<link rel="stylesheet" href="/detail-v3.css?v=33.947">
+<link rel="stylesheet" href="/detail-v3b.css?v=33.947">
+<link rel="stylesheet" href="/detail-v3c.css?v=33.947"><link rel="stylesheet" href="/detail-v3d.css?v=33.947">
+<link rel="stylesheet" href="/neural-observatory.css?v=33.947">
+<link rel="stylesheet" href="/model-evidence.css?v=33.947">
 <!-- [V33.526] 리퀴드 메탈 테마(다크 기본 테마 전용 · 라이트는 그대로) — 맨 뒤에 둔다 -->
-<link rel="stylesheet" href="/liquid-metal.css?v=33.946">
-<link rel="stylesheet" href="/lux-polish.css?v=33.946">
-<link rel="stylesheet" href="/lux-glass.css?v=33.946">
-<link rel="stylesheet" href="/lux-navy.css?v=33.946">
-<link rel="stylesheet" href="/lux-glass2.css?v=33.946"><link rel="stylesheet" href="/lux-detail.css?v=33.946"><link rel="stylesheet" href="/lux-admin.css?v=33.946"><link rel="stylesheet" href="/lux-liquid.css?v=33.946"><script src="/lux-liquid.js?v=33.946" defer></script><script src="/lux-admin.js?v=33.946" defer></script><script src="/lux-topbar.js?v=33.946"></script>
+<link rel="stylesheet" href="/liquid-metal.css?v=33.947">
+<link rel="stylesheet" href="/lux-polish.css?v=33.947">
+<link rel="stylesheet" href="/lux-glass.css?v=33.947">
+<link rel="stylesheet" href="/lux-navy.css?v=33.947">
+<link rel="stylesheet" href="/lux-glass2.css?v=33.947"><link rel="stylesheet" href="/lux-detail.css?v=33.947"><link rel="stylesheet" href="/lux-admin.css?v=33.947"><link rel="stylesheet" href="/lux-liquid.css?v=33.947"><script src="/lux-liquid.js?v=33.947" defer></script><script src="/lux-admin.js?v=33.947" defer></script><script src="/lux-topbar.js?v=33.947"></script>
 <script>
 /* [V33.621] 디자인 지킴이 — 브라우저는 앞의 시트를 다 받기(또는 실패하기) 전엔 이 스크립트를 돌리지 않는다. 여기서 시트마다 실제로 읽혔는지 보고,
    못 읽힌 것은 캐시를 우회해 한 번 더 받는다(최대 2번 · 각 4초). 다 오거나 시간이 다 되면 본문을 드러낸다. */
@@ -11385,7 +11371,30 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
      미국·한국 주식 · 미국·한국 채권 · 원자재 다섯 계좌를 원화로 합쳐(환율 = 대시보드 FX 의 USDKRW, 없으면 1,400 대략) 원 그래프 하나 + 전 종목 목록 하나.
      각 계좌 숫자는 위 칩으로. 화면 계산만(서버 0) · 렌더는 한 장면에 한 번으로 모은다. */
   var PZB = window.__pzBook || (window.__pzBook = {}), PZB_META = { us: ['미국 주식', '美', 'usd', '#7FA6FF'], kr: ['한국 주식', '韓', 'krw', '#FF8C7A'], bdus: ['미국 채권', '美債', 'usd', '#5FC8E8'], bdkr: ['한국 채권', '韓債', 'krw', '#B9A6FF'], cm: ['원자재', '原', 'usd', '#E2C766'] };
-  function pzBookSet(k, v) { PZB[k] = v; if (window.__pzAllQ) window.__pzAllQ(); }
+  function pzBookSet(k, v) { PZB[k] = v; if (window.__pzAllQ) window.__pzAllQ(); if ((k === 'cm' || k === 'bdus' || k === 'bdkr') && window.__pzAltQ) window.__pzAltQ(); }
+  /* [V33.947] ★대체(원자재·채권)도 미국·한국처럼 원그래프 카드★(사용자 12/8 "대체도 원그래프 비슷한 거로 보기 편하게 · 폰에서 잘린다 · 스크롤하면 글씨가 겹친다")
+     종전 대체 화면은 PC 표(가로 640px)·4칸 요약을 그대로 써 폰에서 오른쪽이 잘리고, 패널 머리글이 붙어 다니며 아래 글씨와 겹쳤다.
+     이제 #pzAltViz 카드 3장(원자재 · 미국 채권 · 한국 채권)만 보이고 옛 표들은 이 탭에서 숨긴다. 값은 이미 받은 장부(__pzBook) — 요청 0. */
+  var _pzAltRaf = 0; window.__pzAltQ = function () { if (!_pzAltRaf) _pzAltRaf = requestAnimationFrame(function () { _pzAltRaf = 0; try { pzAltRender(); } catch (e) { console.error('[pzAlt]', e); } }); };
+  function pzAltRender() {
+    var box = $('pzAltViz'); if (!box) return;
+    var R = 46, C = 2 * Math.PI * R, h = '';
+    ['cm', 'bdus', 'bdkr'].forEach(function (k) {
+      var b = PZB[k], M = PZB_META[k]; if (!b) { h += '<section class="pza-card"><div class="pza-h"><b>' + M[0] + '</b><span>불러오는 중…</span></div></section>'; return; }
+      var krw = M[2] === 'krw', money = function (v) { return krw ? '₩' + fmtCompact(v) : '$' + fmtNum(v, 2); }, tot = Math.max(1e-9, b.total);
+      var parts = (b.hold || []).slice().sort(function (x, y) { return y.v - x.v; });
+      var segs = parts.slice(0, 6).map(function (x, i) { return { n: x.n || x.s, v: x.v, r: x.r, col: PZ_COL[i % PZ_COL.length] }; });
+      var rest = parts.slice(6).reduce(function (t, x) { return t + x.v; }, 0); if (rest > 0) segs.push({ n: '기타 ' + (parts.length - 6), v: rest, r: null, col: 'rgba(127,127,127,.45)' });
+      segs.push({ n: '현금', v: Math.max(0, b.cash), r: null, col: 'rgba(127,127,127,.2)' });
+      var off = 0, ring = segs.map(function (x) { var len = x.v / tot * C, d = Math.max(0, len - 1.2); var c = '<circle r="' + R + '" cx="60" cy="60" fill="none" stroke="' + x.col + '" stroke-width="14" stroke-dasharray="' + d.toFixed(2) + ' ' + (C - d).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 60 60)"/>'; off += len; return c; }).join('');
+      var inv = Math.max(0, Math.min(100, b.mv / tot * 100)), ret = +b.ret || 0;
+      var leg = segs.map(function (x) { return '<li><i style="background:' + x.col + '"></i><span>' + escapeHtml(x.n) + '</span>' + (x.r != null ? '<em class="' + (x.r >= 0 ? 'pos' : 'neg') + '">' + (x.r >= 0 ? '+' : '') + x.r.toFixed(1) + '%</em>' : '<em></em>') + '<b>' + (x.v / tot * 100).toFixed(1) + '%</b></li>'; }).join('');
+      h += '<section class="pza-card"><div class="pza-h"><b>' + M[0] + '</b><span class="' + (ret >= 0 ? 'pos' : 'neg') + '">' + (ret >= 0 ? '+' : '') + ret.toFixed(2) + '%</span></div>' +
+        '<div class="pza-t">' + money(b.total) + '<small>투자 ' + money(b.mv) + ' · 현금 ' + money(b.cash) + '</small></div>' +
+        '<div class="pza-b"><div class="pza-d"><svg viewBox="0 0 120 120" aria-label="' + M[0] + ' 비중"><circle r="' + R + '" cx="60" cy="60" fill="none" stroke="rgba(127,127,127,.12)" stroke-width="14"/>' + ring + '</svg><div class="pza-dc"><span>투자</span><b>' + inv.toFixed(0) + '%</b><small>' + parts.length + '종목</small></div></div><ul class="pza-l">' + leg + '</ul></div></section>';
+    });
+    if (box.__h !== h) { box.__h = h; box.innerHTML = h; }
+  }
   var _pzAllRaf = 0; window.__pzAllQ = function () { if (!_pzAllRaf) _pzAllRaf = requestAnimationFrame(function () { _pzAllRaf = 0; try { pzAllRender(); } catch (e) { console.error('[pzAll]', e); } }); };
   function pzAllRender() {
     var el = $('pzAll'); if (!el) return;
@@ -11672,7 +11681,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
         (agg ? ' <span class="' + agg.cls + '">' + agg.pnlText + ' (' + agg.pctText + ')</span>' : '') + '<span class="pz-car">' + (open ? '▴' : '▾') + '</span></button>';
       if (!open) return btn;
       if (!rows.length) return btn + '<div class="pz-empty">보유 종목이 없습니다</div>';
-      var html = btn + '<div class="pz-list"><div class="pz-row pz-hd"><span>종목</span><span>전략</span><span>수량 · 평단 → 현재</span><span class="r">평가액</span><span>평가손익</span><span>보유</span><span></span></div>';
+      var html = btn + '<div class="pz-list"><div class="pz-row pz-hd"><span>종목</span><span>전략</span><span>수량 · 평단 → 현재</span><span class="r">평가액</span><span>평가손익</span><span>보유</span></div>';
       rows.forEach(function(it){
         var p = it.p, pct = it.pct, c = pct == null ? '' : (pct >= 0 ? 'pos' : 'neg');
         var val = it.cur != null ? p.qty * it.cur : null, pnl = val != null ? val - p.qty * p.avg : null;
@@ -11690,7 +11699,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
           '<span class="pz-v r">' + (val != null ? sym + fmtMoney(val) : '-') + '</span>' +
           '<span class="pz-p ' + c + '"><span>' + (pnl != null ? (pnl >= 0 ? '+' : '-') + sym + fmtMoney(Math.abs(pnl)) : '-') + '</span><span>' + (pct != null ? (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%' : '-') + '</span>' + bar + '</span>' +
           '<span class="pz-h">' + (hd == null ? '-' : hd === 0 ? '오늘' : hd + '일') + '</span>' +
-          '<span class="pz-x"><button type="button" class="pos-close-btn" onclick="manualClose(\'' + mk + '\',\'' + escapeHtml(p.symbol) + '\',\'' + escapeHtml(p.strategy || '') + '\',this)">청산</button></span></div>';
+          '</div>';   // [V33.947] 청산 버튼 없앰(사용자 12/8 "ai 에서 청산 버튼 없애라") — AI 가 스스로 판다
       });
       return html + '</div>';
     }
@@ -11711,6 +11720,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
         if (t) {
           var v = t.getAttribute('data-pz'), pg = $('page-positions');
           pg.setAttribute('data-pz', v);
+          if (v === 'alt' && window.__pzAltQ) window.__pzAltQ();   // [V33.947]
           [].forEach.call(document.querySelectorAll('#pzTabs [data-pz]'), function(x){ x.setAttribute('aria-selected', x === t ? 'true' : 'false'); });
         }
       });
@@ -14046,7 +14056,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     /* [V33.917] 기타 주식(.T) = 실시간 시세·차트·회사 정보만 — 모의 매매 막대·호가·AI 리포트·투자심리(AI 의견)는 숨긴다(lux-detail.css #page-detail.lux-etc) */
     var isEtc = /\.(T|SS)$/.test(symbol) || symbol === '^N225'; try { var _pd = $('page-detail'); if (_pd) _pd.classList.toggle('lux-etc', isEtc); } catch (e) {}
     try { var _pdi = $('page-detail'); if (_pdi) _pdi.classList.toggle('lux-idx', isEtc && luxIsIdx(symbol)); } catch (e) {}
-    if (!(isEtc && luxIsIdx(symbol))) try { if (window.luxMine && window.luxMine.detail) window.luxMine.detail(symbol); } catch (e) {}   // [V33.725] 모의 매매 막대 · [V33.946] 일본·중국 종목도
+    if (!(isEtc && luxIsIdx(symbol))) try { if (window.luxMine && window.luxMine.detail) window.luxMine.detail(symbol); } catch (e) {}   // [V33.725] 모의 매매 막대 · [V33.947] 일본·중국 종목도
     try { if (window.luxInfo && window.luxInfo.open) window.luxInfo.open(symbol); } catch (e) {}
     try { var _pd2 = $('page-detail'); if (_pd2) _pd2.classList.toggle('lux-cn', /\.SS$/.test(symbol) && !luxIsIdx(symbol)); } catch (e) {}
     if (!isEtc || (/\.SS$/.test(symbol) && !luxIsIdx(symbol))) try { if (window.luxOB) window.luxOB.open(symbol); } catch (e) {}   // [V33.940] 상해 = 텐센트 5단계 호가   // [V33.838] 호가·체결 창   // [V33.731] 밸류에이션·KPI·재무제표·실적·IR·내부자 탭
@@ -14125,7 +14135,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     var q = (typeof lastQuotes !== 'undefined' && lastQuotes[st.symbol]) ? lastQuotes[st.symbol] : { symbol: st.symbol };
     if (window.luxEtc && /\.(T|SS)$/.test(st.symbol || '')) { window.luxEtc.want(true, 'det', window.luxEtc.region(st.symbol)); q = window.luxEtc.get(st.symbol) || q; }   // [V33.917] 기타 주식 시세
     // [V12.28] 지수는 lastQuotes에 없음 — /api/indices 캐시(__idxMap)에서 시세 합성
-    /* [V33.946] 지수 상세를 목록(지수 줄)을 거치지 않고 열면 __idxMap 이 비어 가격이 '—' 였다 → 상태 묶음(/api/state indices) · 닛케이/상해는 etc-live 시세로 보충 */
+    /* [V33.947] 지수 상세를 목록(지수 줄)을 거치지 않고 열면 __idxMap 이 비어 가격이 '—' 였다 → 상태 묶음(/api/state indices) · 닛케이/상해는 etc-live 시세로 보충 */
     var _ixf = null;
     if (st.symbol && luxIsIdx(st.symbol) && !(window.__idxMap && window.__idxMap[st.symbol])) {
       try { ((window.__lastState && window.__lastState.indices) || []).forEach(function (x) { if (x && x.symbol === st.symbol && x.price > 0) _ixf = x; }); } catch (e) {}
@@ -22074,7 +22084,8 @@ setTimeout(function(){
     var sub = $id('nlvScanSub');
     if(sub){
       var prog = (scan.total != null) ? ((scan.scanned != null ? scan.scanned : picks.length) + ' / ' + scan.total + '종목') : (picks.length + '종목 확인');
-      sub.textContent = prog + (scan.ts ? ' · 최근 스캔 ' + ago(scan.ts) : '');
+      if(d.src === 'omniq') prog = 'OMNI-Q 채점 ' + (scan.scanned || 0) + '종목 → 후보 ' + picks.length;   // [V33.947]
+      sub.textContent = prog + (scan.ts ? ' · ' + (d.src === 'omniq' ? '채점 ' : '최근 스캔 ') + ago(scan.ts) + (d.src === 'omniq' ? ' 전' : '') : '');
     }
     if(!picks.length){
       rail.innerHTML = '<div class="nlv-empty">스캔 결과를 기다리는 중…</div>';
@@ -22105,7 +22116,8 @@ setTimeout(function(){
         if(!isNaN(i)){ SCAN.idx = i; scanHighlight(); }   // 클릭한 종목을 바로 히어로에 띄운다
         if(typeof window.openStockDetail === 'function') window.openStockDetail(c.getAttribute('data-sym'));
       });
-      rail.addEventListener('pointerenter', function(){ SCAN.hover = true; });
+      /* [V33.947] 폰: 터치는 pointerenter 뒤 leave 가 빠지는 일이 있어(아이폰 사파리 · 가로 밀기 취소) 순회가 영영 멈춰 '회전 안 함' 으로 보였다 → 멈춤은 마우스만 · 터치는 8초만 쉰다 */
+      rail.addEventListener('pointerenter', function(e){ if(e.pointerType === 'mouse') SCAN.hover = true; else { SCAN.hover = false; SCAN.touchUntil = Date.now() + 8000; } });
       rail.addEventListener('pointerleave', function(){ SCAN.hover = false; });
     }
     scanHighlight();
@@ -22149,7 +22161,7 @@ setTimeout(function(){
   function startScan(){
     if(SCAN.timer) return;
     SCAN.timer = setInterval(function(){
-      if(LIVE.paused || SCAN.hover || !SCAN.n) return;
+      if(LIVE.paused || SCAN.hover || !SCAN.n || (SCAN.touchUntil || 0) > Date.now()) return;
       // 안 보이는 동안은 넘기지 않는다(차트·지표 요청과 SVG 다시 그리기까지 멈춘다)
       var rail = $id('nlvScanRail'), hero = $id('nlvTpChart');
       if(!(rail && scanVisible(rail)) && !(hero && scanVisible(hero))) return;
@@ -22487,8 +22499,8 @@ setTimeout(function(){
   window.addEventListener('load', function(){ setTimeout(function(){ try{ boot(); }catch(e){} }, 0); });
 })();
 </script>
-<script src="/model-evidence.js?v=33.946"></script>
-<script src="/workspace-ui.js?v=33.946"></script>
+<script src="/model-evidence.js?v=33.947"></script>
+<script src="/workspace-ui.js?v=33.947"></script>
 <script>
 /* [V33.722] 설정창 경고·오류 로그 — 누를 때만 /api/logs?warn=1 */
 window.__luxWarnLogs = function () {

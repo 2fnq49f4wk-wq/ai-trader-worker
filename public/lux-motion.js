@@ -120,6 +120,8 @@
     // [V33.935] 탭바 자체 크기 변화(화면 폭 전환·글꼴 로드·탭 추가)를 직접 감시 — resize 이벤트에 기대지 않는다
     if (window.ResizeObserver) { var ro = new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(function () { requestAnimationFrame(function () { lastW = tb.offsetWidth; measure(); var a = $(".m-tab.active", tb); if (a) setI(a); }); }, 120); }); ro.observe(tb); var t0 = tabs()[0]; if (t0) ro.observe(t0); }
     addEventListener("pageshow", function () { requestAnimationFrame(function () { lastW = tb.offsetWidth; measure(); var a = $(".m-tab.active", tb); if (a) setI(a); }); });
+    /* [V33.947] 보기 폭 전환(대시보드 축소 보기 ↔ 폰)이 끝나면 표시를 애니메이션 없이 새 치수로 — 가림막이 걷히기 전에 */
+    addEventListener("lux:dzdone", function () { p.style.transition = "none"; lastW = tb.offsetWidth; measure(); var a = $(".m-tab.active", tb); if (a) setI(a); requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.transition = ""; }); }); });
     D.addEventListener("visibilitychange", function () { if (!D.hidden) requestAnimationFrame(function () { if (tb.offsetWidth !== lastW) { lastW = tb.offsetWidth; measure(); } var a = $(".m-tab.active", tb); if (a) setI(a); }); });
     p.style.transition = "none"; lastW = tb.offsetWidth; measure(); var a0 = $(".m-tab.active", tb); if (a0) setI(a0);
     requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.transition = ""; }); });

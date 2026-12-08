@@ -3090,7 +3090,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.946";
+const _BUILD_VER = "V33.947";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -36077,6 +36077,7 @@ async function handleRequest(request, env, ctx, _inner) {
          지금 실제 매수 경로인 OMNI-Q 의 그날 점수(분위 0~1)에서 진입 문턱(entryPct) 이상 · 다른 머리가 하위(lowPct) 아닌 종목만 · 시장별 상위 8. 낡았거나 머리가 꺼졌으면 비운다(지어내지 않는다). */
       if (COMMITTEE_RETIRED) {
         out.picks = []; out.src = "omniq";
+        const _scN = { n: 0, by: {} };   // [V33.947] 스캔 메타도 OMNI-Q 채점에서 — 종전엔 퇴역한 야간 스캔(28일 전 · 0/0종목)이 그대로 내려가 '스캔 순회 0/0 · 최근 스캔 28일' 로 보였다
         try {
           const now = Date.now();
           for (const mk of ["us", "kr"]) {
@@ -36086,7 +36087,7 @@ async function handleRequest(request, env, ctx, _inner) {
             const syms = Object.keys((st.scores || {})).concat(Object.keys((st.heads && st.heads.r20) || {}));
             const seen = {}, rows = [];
             for (const sym of syms) {
-              if (seen[sym]) continue; seen[sym] = 1;
+              if (seen[sym]) continue; seen[sym] = 1; _scN.n++; _scN.by[mk] = (_scN.by[mk] || 0) + 1;
               const s5 = on5 ? _omqScore(st, 5, sym) : null, s20 = on20 ? _omqScore(st, 20, sym) : null;
               if ((s5 != null && s5 < OMNIQ.lowPct) || (s20 != null && s20 < OMNIQ.lowPct)) continue;
               const sc = Math.max(s5 == null ? -1 : s5, s20 == null ? -1 : s20); if (!(sc >= OMNIQ_ROUTE.entryPct)) continue;
@@ -36098,6 +36099,7 @@ async function handleRequest(request, env, ctx, _inner) {
             out.ts = Math.max(out.ts || 0, _num(st.scoredAt, 0) || _num(st.trainedAt, 0));
           }
         } catch (e) {}
+        out.scan = _scN.n ? { scanned: _scN.n, total: _scN.n, ts: out.ts, durMs: null, rate: null, byMkt: _scN.by, scannedByMkt: _scN.by, events: null, marketConfirm: null, tiltedN: null, shock: null, src: "omniq" } : null;
       }
       const bySym = {};
       for (const p of out.picks) if (!bySym[p.symbol] || p.p > bySym[p.symbol].p) bySym[p.symbol] = p;
