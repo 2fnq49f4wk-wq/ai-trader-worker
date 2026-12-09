@@ -3078,6 +3078,8 @@ globalThis.__LUX_GATES_OPEN = GATES_OPEN;   // 함수·상수는 이 깃발을 �
    ③ 패닉·급락·거시 위험회피 때 ★방어형(저변동 · 필수소비·헬스케어·유틸리티)★ 은 급락관문·거시 축소를 면제(바닥 ×0.85 · ×0.9) — 줄이는 대신 버티는 종목을 산다. */
 const POS_MIN_W = 0.035;
 const POS_SLOT_SMALL_W = 0.015;
+const VT_STOCK_MIN = { us: 26, kr: 32 };
+const STRESS_FLOOR = 0.5;   // [V33.952] 시장 공포·계좌 낙폭 묶음 크기 배수의 바닥(아래 '거시' 다음 주석)   // [V33.952] 종목 단위 변동성 목표 하한(%, 연율) — 아래 _tgt 주석
 const DEFENSIVE_SYMS = new Set(["XLU", "XLP", "XLV", "USMV", "SPLV", "VIG", "SCHD", "GLD", "IAU", "TLT", "IEF", "KO", "PEP", "PG", "WMT", "COST", "CL", "KMB", "GIS", "MDLZ", "MO", "PM", "KDP", "HSY", "JNJ", "MRK", "ABBV", "LLY", "UNH", "PFE", "BMY", "AMGN", "GILD", "CAH", "MCK", "COR", "DGX", "LH", "DUK", "SO", "NEE", "D", "AEP", "XEL", "ED", "WEC", "SRE", "EXC", "VZ", "T", "TMUS", "MCD", "YUM", "WM", "RSG", "BRK-B", "CB", "TRV", "ALL", "AJG", "MMC", "AON",
   "033780.KS", "015760.KS", "017670.KS", "030200.KS", "032640.KS", "097950.KS", "271560.KS", "004370.KS", "007310.KS", "000080.KS", "282330.KS", "139480.KS", "069960.KS", "036460.KS", "000810.KS", "005830.KS", "001450.KS", "128940.KS", "000100.KS", "185750.KS"]);
 function luxPanicResilient(symbol, closes, market, mcfg) {
@@ -3090,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.951";
+const _BUILD_VER = "V33.952";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -18133,9 +18135,17 @@ async function updateEquityPeak(DB, market, equity) {
     if (peak == null || equity > peak) peak = equity;
     await setState(DB, key, peak);
   }
-  const ddPct = peak > 0 ? ((peak - equity) / peak) * 100 : 0;
-  __ddLast[market] = { dd: ddPct, ts: Date.now() };
-  return { peak: peak, ddPct: ddPct };
+  /* [V33.952] ★낙폭 고점 = 최근 60거래일 고점★(관문 전수 조사 12/8) — 종전엔 사상 최고(줄지 않음)라 한 번 −6% 를 넘으면 크기 ×0.5 가 영영 걸렸다:
+     한국 사상 고점 1억 13만 → 지금 9,315만 = −7.0% → DD_L1 ×0.5 가 매 매수에 곱해져 비중이 4% 까지 줄고, 줄어서 회복도 못 하는 고리.
+     표준(롤링 고점): 하루 총자산 기록(eqh · 이미 저장 중) 최근 60개의 최고 · 오늘 값. 한국 60일 기준 −1.7% → 관문 아님. 사상 고점은 그대로 저장(기록용). */
+  let peakEff = peak;
+  try {
+    const _eh = await getState(DB, "eqh:" + (market === "kr" ? "kr" : market === "us" ? "us" : market), null);
+    if (Array.isArray(_eh) && _eh.length >= 20) { let m60 = equity; for (const r of _eh.slice(-60)) if (Array.isArray(r) && r[1] > m60) m60 = r[1]; peakEff = Math.min(peak, Math.max(equity, m60)); }
+  } catch (e) {}
+  const ddPct = peakEff > 0 ? ((peakEff - equity) / peakEff) * 100 : 0;
+  __ddLast[market] = { dd: ddPct, ts: Date.now(), allTimeDd: peak > 0 ? +((peak - equity) / peak * 100).toFixed(2) : 0 };
+  return { peak: peakEff, ddPct: ddPct, allPeak: peak };
 }
 
 // 드로다운 단계 판정: 0(정상)/1/2/3.
@@ -30237,6 +30247,10 @@ async function runTradingCycle(env) {
               let _mcs = mktCtx.sizeScale;
               if (_mcs < 0.9) { let _rs2 = signal && signal.resil; if (!_rs2) { try { _rs2 = luxPanicResilient(symbol, closes, market, mcfg); } catch (e) {} } if (_rs2) { _mcs = 0.9; if (signal) signal.resil = _rs2; } }   // [V33.946] ③ 방어형은 거시 위험회피 축소 면제(바닥 ×0.9)
               sizeScale *= _mcs; _szNote(signal, "거시", _mcs);
+              /* [V33.952] ★같은 시장 공포를 여러 번 센다★ — VIX(급락관문 안 ×0.8~0.4) · 거시(VIX·HYG·달러 위험점수) · 국면 · 시장 폭 · 패닉이 각각 곱해져
+                 (계좌 낙폭·연패까지) 이 묶음이 ×0.2 대로 내려갔다(라이브 급락관문×0.65 · 국면×0.85 · 거시×0.88 → ×0.49 · 한국 ×0.23). 묶음 바닥 ×0.5 —
+                 신규 매수 전면 차단(blockNew · VIX≥40 · DD L2 · 당일 손실)과 종목 위험 상한은 그대로 우선한다. */
+              if (sizeScale > 0 && sizeScale < STRESS_FLOOR && !_symInverse) { _szNote(signal, "겹침바닥" + STRESS_FLOOR, STRESS_FLOOR / sizeScale); sizeScale = STRESS_FLOOR; }
             }
             // [섹터 뉴스] 섹터별 뉴스 감성에 따라 사이즈 소폭 조정 — 인버스 ETF 면제
             if (sectorSentiment && sectorSentiment.scales && !_symInverse) {
@@ -30290,7 +30304,10 @@ async function runTradingCycle(env) {
                     const _dnVol = _semiDevAnnPct(_lr, 252);   // ×2: 대칭분포 기준 정규화(분모는 전체 n)
                     if (_dnVol != null) _realVol = Math.min(_realVol, _dnVol);
                   }
-                  const _tgt = (_vt.targetVolPct && _vt.targetVolPct[market]) || 15;
+                  /* [V33.952] ★변동성 이중 반영★ — 수량은 이미 ATR 손절폭(변동성 크면 손절이 넓어 수량↓)으로 정한다. 그 위에 '목표 15%'(지수 수준)로
+                     종목을 또 나누니 보통 종목(실현 하방 ~26% · 한 ~34%)이 늘 ×0.5~0.58(라이브 매수 34건 평균 ×0.57 · 12/8 관문 전수 조사).
+                     종목 단위 목표는 '보통 종목' 수준(VT_STOCK_MIN)을 하한으로 — 평소 ×1 근처 · 유난히 출렁이는 종목만 줄고 조용한 종목은 천장(1.2)까지 */
+                  const _tgt = Math.max((_vt.targetVolPct && _vt.targetVolPct[market]) || 15, VT_STOCK_MIN[market] || 0);
                   if (_realVol > 1) {
                     // [V33.119] 사이클 안에서 재사용한다 — 단타 레버리지도 같은 실현변동성을 본다.
                     _lvRealVol = _realVol; _lvTargetVol = _tgt;

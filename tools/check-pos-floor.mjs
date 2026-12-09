@@ -17,4 +17,7 @@ ok(fn("KO", [], "us", {}) && /저변동/.test(fn("ZZZ", calm, "us", {})) && fn("
 ok(/Math\.min\(qty, Math\.max\(1, Math\.floor\(qty \* Math\.max\(price - _old, _fl\) \/ Math\.max\(price - _new, _fl\)\), \(signal && signal\._minQ\) \|\| 0\)\)/.test(S), "[V33.949] 넓은손절 축소도 최소 비중 아래로 안 깎음");
 ok(/const _isBond = key === "bdus" \|\| key === "bdkr";/.test(S) && /let _slvEq = cash\[key\];/.test(S) && !/const maxBudget = cash\[key\] \* 0\.25;/.test(S), "[V33.949] 채권·원자재 크기 = 슬리브 총자산 기준(남은 현금 25% 복리 축소 없음)");
 ok(/"\/api\/crowd": 20000/.test(S) && /swrJson\("crowdai:" \+ sym, 30 \* 60000/.test(S) && /"\/api\/ai-positions": 120000/.test(S), "[V33.949] 종목 상세 AI 의견 = 종목별 30분 공유(요청마다 ML 추론 안 함)");
+ok(/const VT_STOCK_MIN = \{ us: 26, kr: 32 \};/.test(S) && /Math\.max\(\(_vt\.targetVolPct && _vt\.targetVolPct\[market\]\) \|\| 15, VT_STOCK_MIN\[market\] \|\| 0\)/.test(S), "[V33.952] 종목 변동성 목표 = 보통 종목 수준(ATR 손절과 이중 반영 없음)");
+ok(/m60 = equity; for \(const r of _eh\.slice\(-60\)\)/.test(S) && /const ddPct = peakEff > 0/.test(S), "[V33.952] 낙폭 고점 = 최근 60거래일(사상 고점에 영구히 묶이지 않음)");
+ok(/const STRESS_FLOOR = 0\.5;/.test(S) && /sizeScale < STRESS_FLOOR && !_symInverse/.test(S), "[V33.952] 시장 공포·낙폭 겹침 바닥 ×0.5(전면 차단은 그대로)");
 console.log(f ? "\n비중 바닥 계약 위반 " + f + "건" : "✓ 비중 바닥 계약 통과"); process.exit(f ? 1 : 0);
