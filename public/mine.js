@@ -413,6 +413,8 @@
       "#mineSheet .fld{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#98A2B3}#mineSheet .fld i{font-style:normal;float:right}#mineSheet .fld em{font-style:normal;font-size:12px}#mineSheet .stp2{display:flex;align-items:center;gap:6px;background:#0D1014;border-radius:12px;padding:4px}#mineSheet .stp2 button{width:44px;height:42px;border-radius:9px;border:0;background:#20262F;color:#EEF1F5;font-size:20px;cursor:pointer}#mineSheet .stp2 input{flex:1;min-width:0;height:42px;border:0;background:transparent;color:#EEF1F5;text-align:center;font-size:18px;font-weight:700;font-family:inherit;font-variant-numeric:tabular-nums;outline:0}",
       "#mineSheet .tpsl{border-top:1px solid #232935;padding-top:12px;display:flex;flex-direction:column;gap:10px}#mineSheet .tph{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600}#mineSheet .sw{width:48px;height:28px;border-radius:14px;border:0;background:#3A414D;position:relative;cursor:pointer;padding:0}#mineSheet .sw i{position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:10px;background:#fff;transition:.2s}#mineSheet .sw.on{background:#9DB4E8}#mineSheet .sw.on i{left:24px}",
       "#mineSheet .tpg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#mineSheet .tpg label{min-width:0;display:flex;flex-direction:column;gap:4px;border-radius:12px;padding:10px;font-size:12px}#mineSheet .tpg .tp{border:1px solid #5A2A30;color:#FF8A94}#mineSheet .tpg .sl{border:1px solid #23406E;color:#7FB0FF}#mineSheet .tpg input{width:100%;box-sizing:border-box;height:36px;border:0;border-radius:8px;background:#0D1014;color:#EEF1F5;font-size:16px;font-weight:700;padding:0 8px;font-family:inherit;min-width:0}#mineSheet .tpg em{font-style:normal;color:#98A2B3}#mineSheet .qc{display:flex;gap:4px}#mineSheet .qc button{flex:1;min-width:0;padding:0;min-height:30px;border-radius:7px;border:1px solid #2E3542;background:transparent;color:#C7CDD6;font-size:11.5px;cursor:pointer}",
+      "#mineSheet .shch{position:relative;flex:none;min-height:228px;margin-top:10px;border-radius:12px;background:#F7F8FA;border:1px solid rgba(127,127,127,.18);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}#mineSheet .shch svg{display:block;width:100%;height:210px}#mineSheet .shch.pop{animation:shPop .42s cubic-bezier(.2,.9,.25,1.15) both}@keyframes shPop{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){#mineSheet .shch.pop{animation:none}}#mineSheet .shch [data-shd]{cursor:ns-resize}#mineSheet .shch-l{font-size:11px;color:#7E8796;text-align:center;padding:4px 0 6px}" +
+      "html:not([data-theme=light]) #mineSheet .shch{background:#0F1318}html[data-theme=dark] #mineSheet .shch{background:#0F1318}" +
       "#mineSheet .shob{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:12px;font-variant-numeric:tabular-nums}#mineSheet .shob .c{display:flex;flex-direction:column;gap:2px}#mineSheet .shob .t{font-size:11px;color:#7E8796;grid-column:1/-1;display:flex;justify-content:space-between}#mineSheet .shob button{display:flex;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:8px;border:0;background:rgba(127,127,127,.08);color:inherit;font:inherit;cursor:pointer;min-height:28px}#mineSheet .shob .a button b{color:#2160D8}#mineSheet .shob .b button b{color:#D42F2F}#mineSheet .shob button.on{outline:1.5px solid var(--c)}#mineSheet .shob button i{font-style:normal;opacity:.7}" +
       "#mineSheet .sum{background:#0D1014;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:13px}#mineSheet .sum div{display:flex;justify-content:space-between;gap:10px}#mineSheet .sum span:first-child{color:#98A2B3}#mineSheet .note2{font-size:13px;line-height:1.55;color:#C7CDD6;background:#0D1014;border-radius:12px;padding:10px 12px}#mineSheet .sh{max-height:92vh;overflow-y:auto}",
       "#mineSheet{position:fixed;inset:0;z-index:9999;background:rgba(4,8,16,.62);display:flex;align-items:flex-end;justify-content:center}",
@@ -842,7 +844,7 @@
       var u = unit(), amt = S.qty * u, base = risk ? (pos ? pos.avg : p) : u, q2 = risk ? hq : S.qty;
       var head = '<div class="shh"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:18px;font-weight:700">' + esc(nm(sym)) + '</span><span style="font-size:13px;color:#98A2B3">' + esc(short(sym)) + " · 현재가 <b style=\"color:#EEF1F5\">" + pxS(mk, p) + "</b></span></div>" +
         '<button type="button" class="x" data-close="1" aria-label="닫기">✕</button></div>';
-      var h = head;
+      var h = head + '<div class="shch' + (S._popped ? "" : " pop") + '" id="shCh" aria-label="포지션 차트 — 목표·진입·손절 선을 끌어 조절"></div>';   // [V33.958] 매수·매도를 누르면 차트가 튀어나온다
       if (!risk) {
         h += '<div class="tabs2" role="tablist"><button type="button" role="tab" data-side="B" class="' + (buy ? "on b" : "") + '">매수</button><button type="button" role="tab" data-side="S" class="' + (!buy ? "on s" : "") + '"' + (hq ? "" : " disabled") + ">매도" + (hq ? "" : " (보유 없음)") + "</button></div>" +
           '<div class="typ">' + [["mkt", shut ? "시장가 (장 마감)" : "시장가"], ["lim", "예약 (지정가)"]].map(function (t) { return '<button type="button" data-type="' + t[0] + '" class="' + (S.type === t[0] ? "on" : "") + '"' + (shut && t[0] === "mkt" ? " disabled" : "") + ">" + t[1] + "</button>"; }).join("") + "</div>" +
@@ -867,8 +869,77 @@
       w.innerHTML = '<section class="sh" role="dialog" aria-label="모의 주문" style="--c:' + col + '"><div class="grab" aria-hidden="true"></div>' + h + "</section>";
       /* [V33.956] 익절·손절을 켜면 종목 상세 차트에 박스로 미리보기 — 차트에서 선을 끌면 이 창의 값도 바뀐다(__luxSheetSet) */
       window.__luxSheetPv = (S.tpOn && (buy || risk)) ? { sym: sym, side: S.side, entry: base, tp: S.tp, sl: S.sl } : null;
+      S._base = base; if (w.isConnected) { drawMini(); S._popped = 1; }
       redrawChart(sym);
     };
+    /* [V33.957] ★주문창 안 TP/SL 차트★(사용자 12/9 "폰에서 차트 선 끌 때 버그 · MY 에서도 TP 를 그래프로") — 폰에선 주문창이 화면을 거의 다 덮어
+       종목 상세 차트의 박스·선이 가려 끌 수 없었고, MY 에서 연 주문창엔 차트가 아예 없었다. 최근 90일 종가 · 진입선 · 익절(빨강)/손절(파랑) 박스 ·
+       손가락 크기(36px) 끌기 띠 · 끄는 동안 가격 축 고정 · 이 작은 차트만 다시 그림(주문창 전체를 다시 그리면 손가락이 끊긴다) · 놓으면 주문창 갱신. */
+    /* [V33.958] ★주문창 포지션 차트(TradingView 롱/숏 도구처럼)★(사용자 12/9 "매수·매도 버튼 누르면 그래프가 튀어나오게 · 이미지처럼")
+       최근 60일 캔들 · '지금' 지점부터 오른쪽으로 목표(초록)·손절(빨강) 구간 · 안에 가격·%·예상 손익·손익비(R:R) ·
+       목표/손절/진입(매도는 매도가) 선을 끌어 조절 — 진입을 끌면 예약(지정가) · 매수에서 익절·손절이 꺼져 있어도 끌면 켜진다.
+       끄는 동안 가격 축 고정 · 이 차트만 다시 그림 · 놓으면 주문창 갱신(종목 상세 큰 차트 미리보기도). */
+    var MD = null;
+    function loadMini() {
+      if (CHC[sym] || CHC["_w" + sym]) return; CHC["_w" + sym] = 1;
+      fetch("/api/chart?symbol=" + encodeURIComponent(sym) + "&interval=1d&range=6mo").then(function (r) { return r.json(); }).then(function (j) {
+        var c = ((j && j.candles) || []).filter(function (x) { return x && x.c > 0; }).map(function (x) { return { o: +x.o || +x.c, h: +x.h || +x.c, l: +x.l || +x.c, c: +x.c }; });
+        CHC[sym] = c.slice(-60); delete CHC["_w" + sym]; if (w.isConnected) drawMini(); })["catch"](function () { delete CHC["_w" + sym]; });
+    }
+    function miniModel() {
+      var sell = S.side === "S", entry = sell ? ((pos && pos.avg) || p) : (S._base || p), q = sell || S.side === "R" ? hq : S.qty;
+      var exitPx = sell ? (S.type === "lim" ? S.px : p) : null;
+      return { sell: sell, entry: entry, q: q, exitPx: exitPx, on: S.tpOn || S.side === "R" };
+    }
+    function drawMini() {
+      var el = w.querySelector("#shCh"); if (!el) return;
+      var cs = CHC[sym]; if (!cs) { el.innerHTML = '<div class="shch-l">차트 불러오는 중…</div>'; loadMini(); return; }
+      var M = miniModel(), Wd = el.clientWidth || 320, Hd = 210, x0 = Math.round(Wd * 0.6), e0 = M.entry;
+      var lo, hi; if (MD) { lo = MD.lo; hi = MD.hi; } else { var vs = [e0]; cs.forEach(function (k) { vs.push(k.h, k.l); }); if (M.sell) vs.push(M.exitPx); else vs.push(S.tp, S.sl); vs = vs.filter(function (v) { return v > 0; }); lo = Math.min.apply(null, vs); hi = Math.max.apply(null, vs); var pd = (hi - lo) * 0.08 || e0 * 0.02; lo -= pd; hi += pd; }
+      var Y = function (v) { return 8 + (1 - (v - lo) / (hi - lo)) * (Hd - 16); }, n = cs.length, cw = (x0 - 8) / Math.max(1, n), bw = Math.max(1.2, cw * 0.62);
+      var svg = '<svg viewBox="0 0 ' + Wd + " " + Hd + '" width="' + Wd + '" height="' + Hd + '" role="img" aria-label="포지션 차트">';
+      cs.forEach(function (k, i) { var x = 4 + cw * (i + 0.5), up = k.c >= k.o, col = up ? "#F04452" : "#3182F6"; svg += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + Y(k.h).toFixed(1) + '" y2="' + Y(k.l).toFixed(1) + '" stroke="' + col + '" stroke-width=".9"/><rect x="' + (x - bw / 2).toFixed(1) + '" y="' + Math.min(Y(k.o), Y(k.c)).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, Math.abs(Y(k.o) - Y(k.c))).toFixed(1) + '" fill="' + col + '"/>'; });
+      svg += '<line x1="' + x0 + '" x2="' + x0 + '" y1="0" y2="' + Hd + '" stroke="rgba(127,127,127,.35)" stroke-dasharray="2 3"/>';
+      var tag = function (x, y, txt, bg, anchor) { var tw = Math.min(Wd - 34, 10 + txt.length * 6.3), tx = anchor === "r" ? Wd - tw - 30 : x;   /* 오른쪽 끝(≡ 손잡이) 앞에서 끝난다 */ return '<rect x="' + tx.toFixed(1) + '" y="' + (y - 9).toFixed(1) + '" width="' + tw.toFixed(1) + '" height="18" rx="4" fill="' + bg + '"/><text x="' + (tx + tw / 2).toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">' + txt + "</text>"; };
+      var grip = function (y, c, k) { return '<circle cx="' + (Wd - 14) + '" cy="' + y.toFixed(1) + '" r="10" fill="' + c + '" stroke="#fff" stroke-width="1.5"/><text x="' + (Wd - 14) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">≡</text><rect data-shd="' + k + '" x="0" y="' + (y - 18).toFixed(1) + '" width="' + Wd + '" height="36" fill="transparent"/>'; };
+      var ye = Y(e0), op = M.on ? 1 : 0.45;
+      if (M.sell) {
+        var yx = Y(M.exitPx), win = M.exitPx >= e0, pl = (M.exitPx - e0) * M.q;
+        svg += '<rect x="' + x0 + '" y="' + Math.min(ye, yx).toFixed(1) + '" width="' + (Wd - x0) + '" height="' + Math.max(1, Math.abs(yx - ye)).toFixed(1) + '" fill="' + (win ? "rgba(38,166,154,.28)" : "rgba(239,83,80,.28)") + '"/>';
+        svg += '<line x1="0" x2="' + Wd + '" y1="' + ye.toFixed(1) + '" y2="' + ye.toFixed(1) + '" stroke="#8C95A8" stroke-dasharray="3 4"/><line x1="' + x0 + '" x2="' + Wd + '" y1="' + yx.toFixed(1) + '" y2="' + yx.toFixed(1) + '" stroke="' + (win ? "#26A69A" : "#EF5350") + '" stroke-width="1.6"/>';
+        svg += tag(0, ye, "평단 " + pxS(mk, e0), "#8C95A8", "r") + tag(0, yx + (yx < ye ? -12 : 12), (S.type === "lim" ? "예약 매도 " : "매도 ") + pxS(mk, M.exitPx) + " · " + pct(M.exitPx, e0) + " · " + fmt(mk, pl, true), win ? "#26A69A" : "#EF5350", "r") + grip(yx, win ? "#26A69A" : "#EF5350", "px");
+      } else {
+        var yt = Y(S.tp), ys = Y(S.sl), rr = (e0 - S.sl) > 0 ? (S.tp - e0) / (e0 - S.sl) : 0;
+        svg += '<g opacity="' + op + '"><rect x="' + x0 + '" y="' + Math.min(yt, ye).toFixed(1) + '" width="' + (Wd - x0) + '" height="' + Math.max(1, Math.abs(ye - yt)).toFixed(1) + '" fill="rgba(38,166,154,.28)"/>' +
+          '<rect x="' + x0 + '" y="' + Math.min(ys, ye).toFixed(1) + '" width="' + (Wd - x0) + '" height="' + Math.max(1, Math.abs(ys - ye)).toFixed(1) + '" fill="rgba(239,83,80,.28)"/>' +
+          '<line x1="' + x0 + '" x2="' + Wd + '" y1="' + yt.toFixed(1) + '" y2="' + yt.toFixed(1) + '" stroke="#26A69A" stroke-width="1.6"/><line x1="' + x0 + '" x2="' + Wd + '" y1="' + ys.toFixed(1) + '" y2="' + ys.toFixed(1) + '" stroke="#EF5350" stroke-width="1.6"/></g>' +
+          '<line x1="0" x2="' + Wd + '" y1="' + ye.toFixed(1) + '" y2="' + ye.toFixed(1) + '" stroke="#8C95A8" stroke-width="1.2" stroke-dasharray="3 4"/>';
+        svg += tag(0, yt - 12 < 9 ? yt + 12 : yt - 12, (M.on ? "" : "(꺼짐) ") + "목표 " + pxS(mk, S.tp) + " · " + pct(S.tp, e0) + (M.q ? " · " + fmt(mk, (S.tp - e0) * M.q, true) : ""), "#26A69A", "r") +
+          tag(0, ys + 12 > Hd - 9 ? ys - 12 : ys + 12, (M.on ? "" : "(꺼짐) ") + "손절 " + pxS(mk, S.sl) + " · " + pct(S.sl, e0) + (M.q ? " · " + fmt(mk, (S.sl - e0) * M.q, true) : ""), "#EF5350", "r") +
+          tag(0, ye, (S.side === "R" ? "평단 " : S.type === "lim" ? "예약 " : "진입 ") + pxS(mk, e0) + (rr > 0 ? " · 손익비 " + rr.toFixed(2) : ""), "#5B6475", "r") +
+          grip(yt, "#26A69A", "tp") + grip(ys, "#EF5350", "sl") + (S.side === "B" ? grip(ye, "#5B6475", "px") : "");
+      }
+      el.innerHTML = svg + "</svg>" + '<div class="shch-l">≡ 를 위아래로 끌어 ' + (M.sell ? "매도가(예약)" : S.side === "R" ? "목표·손절" : "목표·손절·진입(예약)") + " 조절</div>";
+    }
+    w.addEventListener("pointerdown", function (ev) {
+      var t = ev.target.closest && ev.target.closest("[data-shd]"), el = w.querySelector("#shCh"); if (!t || !el) return;
+      var M = miniModel(), vs = []; (CHC[sym] || []).forEach(function (k) { vs.push(k.h, k.l); }); vs.push(M.entry, S.tp, S.sl); if (M.exitPx) vs.push(M.exitPx); vs = vs.filter(function (v) { return v > 0; });
+      var lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), pd = (hi - lo) * 0.25 || p * 0.05;
+      MD = { k: t.getAttribute("data-shd"), lo: Math.max(0, lo - pd), hi: hi + pd, id: ev.pointerId };   // 끄는 동안 축 고정 · 위아래 여유를 넓게
+      try { el.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); drawMini();
+    });
+    w.addEventListener("pointermove", function (ev) {
+      if (!MD || ev.pointerId !== MD.id) return; var el = w.querySelector("#shCh"); if (!el) return; ev.preventDefault();
+      var r = el.getBoundingClientRect(), y = ev.clientY - r.top, Hd = 210, v = MD.lo + (1 - (y - 8) / (Hd - 16)) * (MD.hi - MD.lo), M = miniModel(), e0 = M.entry, tk = tick(mk, e0);
+      if (MD.k === "tp") S.tp = rt(mk, Math.max(e0 + tk, v));
+      else if (MD.k === "sl") S.sl = rt(mk, Math.max(tk, Math.min(e0 - tk, v)));
+      else { var np = rt(mk, Math.max(tk, v)), d = np - e0; S.type = "lim"; S.px = np; if (!M.sell) { S._base = np; S.tp = rt(mk, S.tp + d); S.sl = rt(mk, Math.max(tk, S.sl + d)); } }
+      if (MD.k === "tp" || MD.k === "sl") S.tpOn = true;
+      var inp = $(MD.k === "tp" ? "shTp" : MD.k === "sl" ? "shSl" : "shPx"); if (inp) inp.value = (mk === "kr" || mk === "jp") ? Math.round(MD.k === "px" ? S.px : S[MD.k]) : (MD.k === "px" ? S.px : S[MD.k]).toFixed(2);
+      if (!MD.raf) MD.raf = requestAnimationFrame(function () { if (MD) MD.raf = 0; drawMini(); });
+    });
+    var mdEnd = function (ev) { if (!MD || ev.pointerId !== MD.id) return; MD = null; paint(); };
+    w.addEventListener("pointerup", mdEnd); w.addEventListener("pointercancel", mdEnd);
     window.__luxSheetSet = function (kind, v) { if (kind === "tp") S.tp = v; else S.sl = v; S.tpOn = true; paint(); };
     var _wRm = w.remove.bind(w); w.remove = function () { _wRm(); window.__luxSheetPv = null; window.__luxSheetSet = null; redrawChart(sym); };
     var num = function (id) { var e = $(id); if (!e) return null; var v = Number(String(e.value).replace(/[^0-9.]/g, "")); return isFinite(v) && v > 0 ? v : null; };
@@ -917,7 +988,7 @@
       } else return;
       paint();
     });
-    paint(); document.body.appendChild(w);
+    paint(); document.body.appendChild(w); drawMini(); S._popped = 1;
   }
   // ── [V33.730] 예약 주문·익절·손절 실행기 — 화면이 열려 있는 동안 15초마다 시세를 보고 체결(서버 비용 0 · 체결 때만 저장 1회) ──
   /* [V33.748] ★종목 간단히 보기★(사용자 11/4 "증권사 MTS 처럼 — 누르면 바로 상세로 가지 말고 가격·일봉을 간단히, [자세히 보기] 로 상세") —
@@ -1019,6 +1090,7 @@
   /* [V33.956] ★차트 위 익절·손절 박스 + 끌어서 조절★(사용자 12/9 "코인 매수처럼 TP/SL 을 선·박스로 · 그래프에서 끌어 조절")
      진입가(평단·예약가·주문창 가격)에서 익절가까지 빨간 박스 · 손절가까지 파란 박스(국내식 색) · 이름표에 진입가 대비 % ·
      익절·손절 선은 drag 키를 달아 차트가 끌기 손잡이를 만든다 → 놓으면 dragSet 이 값을 검사해 저장(프로필 1행 · 서버 일 0). */
+  var CHC = {};   // [V33.957] 주문창 TP/SL 차트용 종목별 최근 종가(이 화면 메모리)
   var DRAG = null;   // 끄는 중인 { key, p } — 차트가 그 값으로 미리 그린다
   function _pc(v, base) { return base > 0 ? (v >= base ? "+" : "−") + Math.abs((v / base - 1) * 100).toFixed(1) + "%" : ""; }
   function lines(sym) {
