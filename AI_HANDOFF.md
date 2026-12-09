@@ -12,6 +12,11 @@
 
 ## Current handoff
 
+### V33.954 (2026-12-09) 아시아 AI 첫 장 점검(예약 11:20 KST)
+- ai_jp.js: 매수 4건(Baycurrent·Resonac·Nintendo·Shiseido · 100주 단위) · 주식 65% · −0.25% · 점심 휴장엔 판단 멈춤(정상)
+- ai_cn.js: 매수 5건(최대) · 매수 직전 호가(매수잔량 55~85% · 간격 0.03~0.22%) 기록 · 주식 89% · −1.09% · T+1 이라 오늘 산 것은 오늘 안 팖
+- 화면: 기록이 12분 넘게 안 바뀌면 '장중' 대신 '휴장·대기' 표시
+
 ### V33.953 (2026-12-09) 종목상세 → 대시보드 렉
 - 측정(폰 CPU4× · 상세→대시보드 탭): 하단 탭 표시 setI 가 tb.offsetWidth 를 읽어 강제 배치 872ms → setI 는 --tp-i 만 · 크기는 ResizeObserver 콜백 안에서(contentRect) · 글꼴 ready 때 한 번
 - 지도 SVG(타일 ~500 × 4 = 2천여 요소)가 전환 비용의 절반(빼면 1,873→870ms) → ★지도 = 캔버스 한 장★: fvSvgEl 이 FvNode(같은 setAttribute/textContent/appendChild API) 를 돌려주고
