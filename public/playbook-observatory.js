@@ -241,6 +241,9 @@
       orbitWrap = document.createElement('div'); orbitWrap.className = 'ko-omni';
       orbitWrap.innerHTML = '<div class="ko-spin" role="button" tabindex="-1" aria-label="OMNI 코어 — 점을 눌러 뉴런 역할 보기"><canvas class="ko-cv"></canvas><i class="ko-mark" hidden></i></div><i class="ko-shade" aria-hidden="true"></i><span class="ko-ring r1"></span><span class="ko-ring r2"></span>';
       orbitWrap.querySelector('.ko-spin').addEventListener('click', orbitPick);
+      /* [V33.955] 선택 풀기 — 구 밖(설명 칸 제외)을 누르거나 Esc */
+      document.addEventListener('click', function (e) { if (orbitSel < 0 || !orbitWrap) return; var t = e.target; if (orbitWrap.contains(t) || (orbitDos && orbitDos.contains(t))) return; orbitSelect(-1); }, true);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && orbitSel >= 0) orbitSelect(-1); });
     }
     if (orbitWrap.parentNode !== slot) slot.appendChild(orbitWrap);
     var ds = root.querySelector('.ko-dslot');
@@ -283,7 +286,7 @@
     /* [V33.860] ★점 누르기 렉★(사용자 11/21 폰 "AI 작동원리 렉") — 누를 때마다 가중치 선 3.7만 줄을 처음부터 다시 그어(가산 합성) 폰 CPU4× 실측
        다음 화면까지 1.4~2.6초 멈췄다. 처음 다 그린 그림(고른 것 없음)을 한 장 보관해 두고, 고르면 그 그림을 옅게 깐 뒤 고른 뉴런의 선·점만 밝게 긋는다(수백 줄). */
     if (sc._base && sc._baseS === S && sc._base.width === g.canvas.width) {
-      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.globalAlpha = sel >= 0 ? .42 : 1; g.drawImage(sc._base, 0, 0); g.restore();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.globalAlpha = sel >= 0 ? .72 : 1; g.drawImage(sc._base, 0, 0);   /* [V33.955] .42 → .72 — 고르면 구 전체가 너무 연해졌다 */ g.restore();
       if (sel >= 0) {
         g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(220,240,255,.75)'; g.lineWidth = 1.1; g.beginPath();
         for (var he = 0; he < m; he++) { if (la[he] === sel || lb[he] === sel) { g.moveTo(SX[la[he]], SY[la[he]]); g.lineTo(SX[lb[he]], SY[lb[he]]); } }
@@ -362,7 +365,7 @@
     var best = -1, bd = Math.pow(14 / k, 2);
     if (!sc.__pick) { sc.__pick = new Uint8Array(sc.n); sc.groups.forEach(function (g) { g.ids.forEach(function (id) { sc.__pick[id] = 1; }); }); }   // 장식 점(고리·눈금)은 고르지 않는다 — 묶음에 든 뉴런만
     for (var i = 0; i < sc.n; i++) { if (!sc.__pick[i]) continue; var ddx = sc.SX[i] - x, ddy = sc.SY[i] - y, d2 = ddx * ddx + ddy * ddy - (sc.SZ[i] < 0 ? 4 : 0); if (d2 < bd) { bd = d2; best = i; } }
-    orbitSelect(best);
+    orbitSelect(best >= 0 && best === orbitSel ? -1 : best);   // [V33.955] 같은 점을 다시 누르면 해제(사용자 12/9 "노드를 한 번 누르면 취소가 안 된다")
   }
   function orbitKind(id) { var sc = orbitSc, gk = sc.groups.find(function (x) { return x.ids.indexOf(id) >= 0; }), lb = gk ? String(gk.label) : ''; return [lb, lb === '입력' ? 0 : lb.indexOf('몸통') === 0 ? 1 : lb === '머리' ? 3 : lb === '나무' ? 4 : -1]; }
   function orbitSelect(id) {
