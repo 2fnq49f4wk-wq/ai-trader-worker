@@ -865,7 +865,12 @@
         : S.type === "lim" ? pxS(mk, S.px) + " 도달 시 " + S.qty.toLocaleString() + "주 예약 " + (buy ? "매수" : "매도") : S.qty.toLocaleString() + "주 시장가 " + (buy ? "매수" : "매도");
       h += '<button type="button" class="go" ' + (ok ? "" : "disabled") + ">" + cta + '</button><span style="font-size:11px;color:#7E8796;text-align:center">가상 자금 주문 · 실제 증권 주문이 아닙니다</span>';
       w.innerHTML = '<section class="sh" role="dialog" aria-label="모의 주문" style="--c:' + col + '"><div class="grab" aria-hidden="true"></div>' + h + "</section>";
+      /* [V33.956] 익절·손절을 켜면 종목 상세 차트에 박스로 미리보기 — 차트에서 선을 끌면 이 창의 값도 바뀐다(__luxSheetSet) */
+      window.__luxSheetPv = (S.tpOn && (buy || risk)) ? { sym: sym, side: S.side, entry: base, tp: S.tp, sl: S.sl } : null;
+      redrawChart(sym);
     };
+    window.__luxSheetSet = function (kind, v) { if (kind === "tp") S.tp = v; else S.sl = v; S.tpOn = true; paint(); };
+    var _wRm = w.remove.bind(w); w.remove = function () { _wRm(); window.__luxSheetPv = null; window.__luxSheetSet = null; redrawChart(sym); };
     var num = function (id) { var e = $(id); if (!e) return null; var v = Number(String(e.value).replace(/[^0-9.]/g, "")); return isFinite(v) && v > 0 ? v : null; };
     w.addEventListener("change", function (ev) {
       var id = ev.target.id;
@@ -1011,14 +1016,40 @@
     if (changed.length) { persist(); changed.forEach(function (m, i) { setTimeout(function () { toast(m); }, i * 900); }); draw(); if (detSym) { detail(detSym); redrawChart(detSym); } }
   }
   /* 차트에 그릴 선 — 익절(빨강)·손절(파랑)·예약 주문(검정/흰)·평단(회색) */
+  /* [V33.956] ★차트 위 익절·손절 박스 + 끌어서 조절★(사용자 12/9 "코인 매수처럼 TP/SL 을 선·박스로 · 그래프에서 끌어 조절")
+     진입가(평단·예약가·주문창 가격)에서 익절가까지 빨간 박스 · 손절가까지 파란 박스(국내식 색) · 이름표에 진입가 대비 % ·
+     익절·손절 선은 drag 키를 달아 차트가 끌기 손잡이를 만든다 → 놓으면 dragSet 이 값을 검사해 저장(프로필 1행 · 서버 일 0). */
+  var DRAG = null;   // 끄는 중인 { key, p } — 차트가 그 값으로 미리 그린다
+  function _pc(v, base) { return base > 0 ? (v >= base ? "+" : "−") + Math.abs((v / base - 1) * 100).toFixed(1) + "%" : ""; }
   function lines(sym) {
-    var mk = mkOf(sym), a = prof.pf && prof.pf[mk], out = []; if (!a) return out;
-    var h = a.pos[sym];
-    if (h) { out.push({ p: h.avg, label: "평단 " + pxS(mk, h.avg), c: "#8C95A8", dash: "2 4" });
-      if (h.tpPx) out.push({ p: h.tpPx, label: "익절 " + pxS(mk, h.tpPx), c: "#F04452" }); if (h.slPx) out.push({ p: h.slPx, label: "손절 " + pxS(mk, h.slPx), c: "#3182F6" }); }
-    (a.ord || []).forEach(function (o) { if (o.s !== sym) return; out.push({ p: o.px, label: "예약 " + (o.side === "B" ? "매수" : "매도") + " " + pxS(mk, o.px) + " · " + o.q + "주", c: o.side === "B" ? "#B5179E" : "#7048E8" });
-      if (o.tpPx) out.push({ p: o.tpPx, label: "익절(예약) " + pxS(mk, o.tpPx), c: "#F04452", dash: "3 5" }); if (o.slPx) out.push({ p: o.slPx, label: "손절(예약) " + pxS(mk, o.slPx), c: "#3182F6", dash: "3 5" }); });
+    var mk = mkOf(sym), a = prof.pf && prof.pf[mk], out = [];
+    var ov = function (key, p) { return DRAG && DRAG.key === key ? DRAG.p : p; };
+    var pair = function (entry, tp, sl, keyTp, keySl, tag, dash) {
+      if (tp) { var t = ov(keyTp, tp); out.push({ p: t, label: "익절" + tag + " " + pxS(mk, t) + " (" + _pc(t, entry) + ")", c: "#F04452", dash: dash, boxFrom: entry, boxC: "rgba(240,68,82,.13)", drag: keyTp }); }
+      if (sl) { var l = ov(keySl, sl); out.push({ p: l, label: "손절" + tag + " " + pxS(mk, l) + " (" + _pc(l, entry) + ")", c: "#3182F6", dash: dash, boxFrom: entry, boxC: "rgba(49,130,246,.13)", drag: keySl }); }
+    };
+    if (a) {
+      var h = a.pos[sym];
+      if (h) { out.push({ p: h.avg, label: "평단 " + pxS(mk, h.avg), c: "#8C95A8", dash: "2 4" }); pair(h.avg, h.tpPx, h.slPx, "h:tp", "h:sl", "", null); }
+      (a.ord || []).forEach(function (o) { if (o.s !== sym) return; out.push({ p: o.px, label: "예약 " + (o.side === "B" ? "매수" : "매도") + " " + pxS(mk, o.px) + " · " + o.q + "주", c: o.side === "B" ? "#B5179E" : "#7048E8" });
+        pair(o.px, o.tpPx, o.slPx, "o:" + o.id + ":tp", "o:" + o.id + ":sl", "(예약)", "3 5"); });
+    }
+    var P = window.__luxSheetPv;   // 주문창이 열려 있고 익절·손절을 켰으면 미리보기
+    if (P && P.sym === sym && document.getElementById("mineSheet")) { out.push({ p: P.entry, label: (P.side === "R" ? "평단 " : "진입 ") + pxS(mk, P.entry), c: "#8C95A8", dash: "2 4" }); pair(P.entry, P.tp, P.sl, "p:tp", "p:sl", "(설정 중)", "5 3"); }
     return out;
+  }
+  function dragMove(key, p) { DRAG = { key: key, p: p }; }
+  function dragSet(key, p) {
+    DRAG = null; var sym = detSym, mk = mkOf(sym), a = prof.pf && prof.pf[mk], cur = priceOf(sym); if (!sym || !(p > 0)) return redrawChart(sym);
+    p = rt(mk, p); var k = key.split(":"), kind = k[k.length - 1];
+    if (k[0] === "p") { if (window.__luxSheetSet) window.__luxSheetSet(kind, p); return redrawChart(sym); }
+    if (!a) return redrawChart(sym);
+    var tgt = k[0] === "h" ? a.pos[sym] : (a.ord || []).filter(function (o) { return o.id === k[1]; })[0]; if (!tgt) return redrawChart(sym);
+    var entry = k[0] === "h" ? tgt.avg : tgt.px, ref = k[0] === "h" ? (cur || entry) : entry;
+    if (kind === "tp" && !(p > ref)) { toast("익절가는 " + (k[0] === "h" ? "현재가" : "예약가") + "보다 높아야 해요"); return redrawChart(sym); }
+    if (kind === "sl" && !(p < ref)) { toast("손절가는 " + (k[0] === "h" ? "현재가" : "예약가") + "보다 낮아야 해요"); return redrawChart(sym); }
+    if (kind === "tp") tgt.tpPx = p; else tgt.slPx = p;
+    persist(); toast((kind === "tp" ? "익절가 " : "손절가 ") + pxS(mk, p) + " (" + _pc(p, entry) + ")로 바꿨어요"); redrawChart(sym); if (detSym === sym) detail(sym);
   }
 
   // ── [V33.729] 로그인 = 닉네임 + 비밀번호 ──
@@ -1211,7 +1242,7 @@
   setTimeout(consentBanner, 1200);
   setInterval(function () { if (!document.hidden) runOrders(); }, 15000);
   setTimeout(runOrders, 4000);
-  window.luxMine = { draw: draw, detail: detail, ask: ask, lines: lines,
+  window.luxMine = { draw: draw, detail: detail, ask: ask, lines: lines, dragMove: dragMove, dragSet: dragSet,
     /* [V33.948] What-if 연구실이 쓰는 것 — 내 계좌·관심종목 읽기 · 바구니·저장 시나리오를 내 프로필(1행)에 */
     pf: function () { return prof.pf || null; }, watch: function () { return (prof.watch || []).slice(); },
     wiLoad: function () { return prof.wi || null; },
