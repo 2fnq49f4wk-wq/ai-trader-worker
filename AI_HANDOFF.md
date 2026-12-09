@@ -12,6 +12,13 @@
 
 ## Current handoff
 
+### V33.953 (2026-12-09) 종목상세 → 대시보드 렉
+- 측정(폰 CPU4× · 상세→대시보드 탭): 하단 탭 표시 setI 가 tb.offsetWidth 를 읽어 강제 배치 872ms → setI 는 --tp-i 만 · 크기는 ResizeObserver 콜백 안에서(contentRect) · 글꼴 ready 때 한 번
+- 지도 SVG(타일 ~500 × 4 = 2천여 요소)가 전환 비용의 절반(빼면 1,873→870ms) → ★지도 = 캔버스 한 장★: fvSvgEl 이 FvNode(같은 setAttribute/textContent/appendChild API) 를 돌려주고
+  루트만 <canvas>(fvMakeRoot) · 속성 바뀌면 rAF 한 번 fvDraw · 클릭/호버/더블탭/섹터는 fvHit(좌표) · 확대 패닝은 viewBox → 매 프레임 다시 그림(fvPanBegin 캔버스면 false)
+- A/B(같은 조건 4회): 전환 작업 평균 1,562 → 1,040ms(−33%) · 기능 확인: 541칸 그림 · 호버 툴팁 · ＋/⟲ · 섹터 확대 · 국가 전환 · 더블클릭 → 종목상세 · 오류 0
+- 시도했다 되돌림: 보기 폭 먼저 바꾸기(상세 차트가 넓은 폭으로 다시 그려져 더 느림) · 떠날 때 지도 떼어 두기(효과 없음) · content-visibility(효과 없음)
+
 ### V33.952 (2026-12-09) AI 관문 전수 조사 — 구조 결함 3개
 - 성적 관문(perf gate·베이즈켈리·시험 차선)은 GATES_OPEN(V33.916)이라 기록만 — 채권 blocked 도 매수 허용 확인. 단 베이즈 사전=부모 차선 평균(미 core −1.56%)이라 관문을 닫으면 새 차선이 남의 손실로 ×0.1 → 닫을 때 다시 볼 것
 - ① 변동성 이중 반영: ATR 손절폭 수량 + 목표 변동성 15%(지수 수준) → 보통 종목 늘 ×0.5~0.58 → VT_STOCK_MIN 미 26 · 한 32 하한

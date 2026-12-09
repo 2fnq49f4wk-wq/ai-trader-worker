@@ -103,7 +103,10 @@
     }
     var lastW = -1;
     /* [V33.935] 아이폰 사파리에서 초보↔전문(화면 폭 393↔1180) 전환 뒤 resize 가 늦거나 빠져 표시가 옛 치수로 남았다(탭 사이에 걸침) — 탭바 폭이 바뀌었으면 옮기기 전에 다시 잰다 */
-    function setI(t) { var i = tabs().indexOf(t); if (i < 0) return; if (tb.offsetWidth !== lastW) { lastW = tb.offsetWidth; measure(); } tb.style.setProperty("--tp-i", i); p.classList.add("on"); }
+    /* [V33.953] ★종목상세 → 대시보드 렉★(사용자 12/9) — setI 가 탭을 누를 때·활성 클래스가 바뀔 때마다 tb.offsetWidth 를 읽어
+       화면이 바뀌는 그 순간 대시보드 전체 배치를 강제로 계산시켰다(폰 CPU4× 실측 한 번 872ms). 폭 변화는 아래 ResizeObserver(배치가 끝난 뒤 알려 줌)·
+       lux:dzdone·pageshow 가 맡는다 → 여기서는 몇 번째 탭인지만 바꾼다(배치 읽기 0). */
+    function setI(t) { var i = tabs().indexOf(t); if (i < 0) return; tb.style.setProperty("--tp-i", i); p.classList.add("on"); }
     /* [V33.860] 로그인 전에 MY·AI 원리를 누르면 화면은 그대로고 가입 창만 뜨는데(index.html luxGuard), 표시는 먼저 그 탭으로 가 있어
        파란 표시(MY)와 실제 화면(종목)이 어긋난 채 남았다 → luxGuard 와 같은 조건(대시보드·종목 말고는 lux-auth 필요)이면 표시를 옮기지 않는다. */
     function blocked(t) { var id = t.getAttribute("data-page"); if (!id || id === "dashboard" || id === "detail") return false; try { return !localStorage.getItem("lux-auth"); } catch (e) { return false; } }
@@ -118,7 +121,9 @@
       .observe(tb, { subtree: true, attributes: true, attributeFilter: ["class"] });
     var rt = 0; addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { requestAnimationFrame(measure); }, 400); }, { passive: true });
     // [V33.935] 탭바 자체 크기 변화(화면 폭 전환·글꼴 로드·탭 추가)를 직접 감시 — resize 이벤트에 기대지 않는다
-    if (window.ResizeObserver) { var ro = new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(function () { requestAnimationFrame(function () { lastW = tb.offsetWidth; measure(); var a = $(".m-tab.active", tb); if (a) setI(a); }); }, 120); }); ro.observe(tb); var t0 = tabs()[0]; if (t0) ro.observe(t0); }
+    /* [V33.953] 크기 변화는 관찰자 콜백 안에서 바로 잰다 — 배치가 막 끝난 시점이라 읽기가 공짜(종전: 120ms 뒤 rAF 에서 읽어 다시 강제 배치 · 285ms) */
+    if (window.ResizeObserver) { var roW = -1; var ro = new ResizeObserver(function (es) { var w = -1; for (var k = 0; k < es.length; k++) if (es[k].target === tb) w = Math.round(es[k].contentRect.width); if (w < 0 || w === roW) return; roW = w; lastW = -1; measure(); var a = $(".m-tab.active", tb); if (a) setI(a); }); ro.observe(tb); }
+    try { if (D.fonts && D.fonts.ready) D.fonts.ready.then(function () { requestAnimationFrame(function () { measure(); var a = $(".m-tab.active", tb); if (a) setI(a); }); }); } catch (e) {}   // 글꼴이 늦게 오면 아이콘 자리가 바뀐다 — 한 번 다시 잰다
     addEventListener("pageshow", function () { requestAnimationFrame(function () { lastW = tb.offsetWidth; measure(); var a = $(".m-tab.active", tb); if (a) setI(a); }); });
     /* [V33.947] 보기 폭 전환(대시보드 축소 보기 ↔ 폰)이 끝나면 표시를 애니메이션 없이 새 치수로 — 가림막이 걷히기 전에 */
     addEventListener("lux:dzdone", function () { p.style.transition = "none"; lastW = tb.offsetWidth; measure(); var a = $(".m-tab.active", tb); if (a) setI(a); requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.transition = ""; }); }); });

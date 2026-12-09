@@ -12,7 +12,7 @@ const ctx = await b.newContext(Object.assign({}, devices["iPhone 13"], { service
 const probes = {
   index: () => { const e = document.getElementById("fvIndexRow"); return !!(e && !e.querySelector(".empty") && /\d/.test(e.textContent)); },
   movers: () => { const e = document.getElementById("fvGainers"); return !!(e && e.querySelector("tr") && /\d/.test(e.textContent)); },
-  heatmap: () => { const e = document.getElementById("fvHeatmap"); return !!(e && e.querySelector("svg rect, svg path")); },
+  heatmap: () => { const e = document.getElementById("fvHeatmap"); return !!(e && (e.querySelector("svg rect, svg path") || (e.__fvSvg && e.__fvSvg.kids && e.__fvSvg.kids.length))); }   // [V33.953] 캔버스 지도,
   introGone: () => !document.getElementById("lux-intro-overlay")
 };
 let T0 = 0;
