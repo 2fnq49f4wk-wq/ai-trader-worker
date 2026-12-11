@@ -214,6 +214,8 @@ html:not([data-theme="light"]) body .sb-nav .nav-item.active .nav-item-icon,html
   .lst-seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
   .lst-seg button{border:0;background:transparent;color:#9aa6b8;font:inherit;font-size:12px;font-weight:700;padding:7px 0;border-radius:9px;cursor:pointer;transition:background .25s,color .25s}
   .lst-seg button.on{background:linear-gradient(135deg,#3DD6B5,#4f8cff);color:#04110D}
+  .lst-seg.lst-seg3{grid-template-columns:1fr 1fr 1fr}
+  .lst-seg3 button[data-t="glass"].on{background:linear-gradient(135deg,rgba(125,240,214,.9),rgba(143,180,255,.92),rgba(185,168,255,.9));color:#06101e}
   html[data-theme="light"] .lst-seg{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.1)}
   html[data-theme="light"] .lst-seg button{color:#5b6575}
   html[data-theme="light"] .lux-sbtools .lst-map{background:rgba(0,0,0,.04)!important;border-color:rgba(0,0,0,.1)!important;color:#1b2559!important}
@@ -358,6 +360,7 @@ html[data-theme="light"] #luxDzSpin i,html[data-theme="light"] #luxDzSpin b{back
   html:not(.lux-dz) body nav.sidebar.sidebar.lux-mini .lst-seg button[data-l="en"]::after{content:"EN"}
   html:not(.lux-dz) body nav.sidebar.sidebar.lux-mini .lst-seg button[data-t="light"]::after{content:"☀"}
   html:not(.lux-dz) body nav.sidebar.sidebar.lux-mini .lst-seg button[data-t="dark"]::after{content:"☾"}
+  html:not(.lux-dz) body nav.sidebar.sidebar.lux-mini .lst-seg button[data-t="glass"]::after{content:"✦"}
   html:not(.lux-dz) body nav.sidebar.sidebar.lux-mini .sb-nav .nav-item{max-height:52px!important}
 }
 /* [V33.837] 사이드바 접기 렉(사용자 11/13 아이패드 "매우 심각한 렉") — 원인: html 클래스 토글(문서 1만2천 요소 스타일 재계산 ×3) + 폭 0.3초 전환(매 프레임 배치·흐림 필터 다시 그리기) + 끝난 뒤 resize 이벤트(지도·차트 전부 다시 그림).

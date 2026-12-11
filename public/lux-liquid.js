@@ -25,9 +25,12 @@
       try { localStorage.setItem("luxGlass", m === "glass" ? "on" : "off"); localStorage.setItem("luxTheme", m === "light" ? "light" : "dark"); } catch (e) {}
       if (m === "light") H.setAttribute("data-theme", "light"); else H.removeAttribute("data-theme");
       H.classList.toggle("lg-on", m === "glass"); if (m !== "glass") H.classList.remove("lg-gl");
-      label();
+      label(); try { W.dispatchEvent(new Event("luxmode")); } catch (e) {}
     }
     function flip() { apply(NX[mode()]); }
+    /* [V33.959] 사이드바 도구 칸 Light·Dark·Glass 슬라이드(lux-topbar.js)가 같은 apply 를 쓴다 — 바뀌면 luxmode 이벤트 */
+    W.luxMode = { get: mode, set: function (m) { if (LB[m]) apply(m); } };
+    try { W.dispatchEvent(new Event("luxmode")); } catch (e) {}   // 늦게(defer) 실려도 슬라이드가 지금 모드(글라스)를 표시하게
     function label() { var m = mode(); D.querySelectorAll(".lg-tg").forEach(function (b) { b.className = "lg-tg " + m; b.setAttribute("aria-label", "화면 모드: " + LB[m][1] + " — 누르면 " + LB[NX[m]][1]); b.title = "누르면 " + LB[NX[m]][1] + " 모드"; b.innerHTML = "<i>" + LB[m][0] + "</i>" + LB[m][1] + "<u>▸</u>"; }); }
     function bind() { D.querySelectorAll(".lg-tg").forEach(function (b) { if (b.__lgB) return; b.__lgB = 1; b.addEventListener("click", function (e) { e.stopPropagation(); flip(); }); }); label(); }
     function go() { bind(); var k = 0, iv = setInterval(function () { bind(); if (++k > 20) clearInterval(iv); }, 500);

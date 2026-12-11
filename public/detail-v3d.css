@@ -101,3 +101,20 @@ html[data-theme="light"] #page-detail .lxa-lv .tk.s,html[data-theme="light"] #pa
 html #page-detail :is(.prof-52h,.prof-52h *,.prof-52lh,.prof-52lh *,.anl-act,.anl-act *,.lxa-lv .tk,.lxa-lv .tk *,.fund-grade-score,.fund-verdict,.fp-v,.fp-v *,.fp-v i,.fp-v small){font-size:max(13px,1em) !important;opacity:1 !important}
 html #page-detail .anl-act small,html #page-detail .anl-act .m,html #page-detail .anl-act span{font-size:13px !important}
 html #page-detail :is(.prof-52h,.prof-52lh,.anl-act,.fp-v,.fund-verdict){color:var(--dd-t2)}
+
+/* [V33.959] 패드(768~1499px)도 한국·미국·일본·중국 4열 한 줄(사용자 12/11 "작은 패드에서도 큰 컴퓨터처럼 일렬로 4개").
+   열이 좁아지므로(150~330px) 카드는 3줄로 접는다: 이름 | 등락 · 티커 | 가격 · 선그래프(칸 폭 전체). 글씨는 줄이지 않고 이름만 한 줄 말줄임. */
+@media (min-width:768px) and (max-width:1499px){
+  html #page-detail .detail-browse{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:8px}
+  html #page-detail .detail-browse .db-head{font-size:13px;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html #page-detail .detail-browse .wl-card{grid-template-columns:minmax(0,1fr) auto !important;grid-template-rows:auto auto auto;column-gap:6px;row-gap:2px;padding:8px 10px !important}
+  html #page-detail .detail-browse .wl-name{grid-column:1;grid-row:1;font-size:13.5px;-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block;padding-right:0}
+  html #page-detail .detail-browse .wl-sym{grid-column:1;grid-row:2;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+  html #page-detail .detail-browse .wl-day{grid-column:2 !important;grid-row:1;font-size:11.5px;min-width:0;padding:1px 5px}
+  html #page-detail .detail-browse .wl-price{grid-column:2 !important;grid-row:2;justify-self:end;font-size:13.5px;white-space:nowrap}
+  html #page-detail .detail-browse .wl-spark{display:block !important;grid-column:1 / -1;grid-row:3;width:100% !important;height:24px}
+  html #page-detail .detail-browse .wl-spark svg{width:100%;height:100%}
+  html #page-detail .detail-browse .wl-ext,html #page-detail .detail-browse .wl-pnl{grid-row:auto;text-align:left}
+  html #page-detail .detail-browse .wl-meta{display:none}
+  html #page-detail .detail-browse .wl-fav{display:none}
+}

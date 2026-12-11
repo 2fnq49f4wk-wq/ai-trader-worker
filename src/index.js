@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.958";
+const _BUILD_VER = "V33.959";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -12152,9 +12152,9 @@ async function _obLoad(R2, res, sym) {
         (판이 맞거나, 판 표시가 없어도 간격이 그 해상도면) 합친다. 색인은 ★캐시★ 이지 진실이 아니다.
         ※ ★키 이름은 v 가 아니다★ — 봉 파일에서 v 는 ★거래량 배열★ 이다. 처음에 merged.v 로 적었다가
           게이트가 잡았다(거래량 칸이 숫자 1·2 로 덮일 뻔했다). check-omni-bars 가 그 자리를 막는다. */
-async function _obIndexLoad(DB) {
+async function _obIndexLoad(DB, key) {
   try {
-    const v = await getState(DB, "omnibars_index", null, true);
+    const v = key === "omnibars_index_asia" ? await getState(DB, "omnibars_index_asia", null, true) : await getState(DB, "omnibars_index", null, true);
     if (v && typeof v === "object" && v.s && typeof v.s === "object") return { ok: true, index: v, fresh: false };
     return { ok: true, index: { v: 1, s: {} }, fresh: true };          // 행이 정말 없다 = 첫 회차
   } catch (e) { return { ok: false, err: (e && e.message) || String(e) }; }
@@ -12209,17 +12209,24 @@ async function _obFetch(sym, res) {
 
 /* ★수집기★ — 유니버스를 커서로 돈다. 한 번에 몇 종목만(장중엔 더 적게).
    색인(omnibars_index)을 같이 갱신한다 — 학습기가 R2 를 통째로 훑지 않고 무엇이 있는지 안다. */
+/* [V33.959] 통합 모델 학습용 일본·중국 — 시총 상위 200종씩(목록이 시총 순) · 수집 시간(장외 4분 8종 ≈ 3~4시간 한 바퀴)·GHA 학습 시간 한도 안 */
+function OMNIBARS_ASIA_UNI() { return JP_TOPIX500.slice(0, 200).concat(CN_SSE500.slice(0, 200)); }
 async function omniBarsCollect(DB, opts) {
   const o = opts || {};
   const R2 = _bigR2();
   if (!R2) return "[OMNI-BARS] R2 미바인딩 — 수집 불가";
-  const uni = (DEFAULT_US || []).concat(DEFAULT_KR || []);
+  /* [V33.959] set:"asia" — 통합 주식 모델(사용자 12/11 "미·한 분리 말고 통합 · 미국·중국·일본·한국") 학습용 일본·중국 일봉.
+     ★색인·커서를 따로 둔다(omnibars_index_asia)★ — 미·한 학습기(omni_q·playbook_sim·pairs…)는 접미사 아니면 'us' 로 보므로
+     같은 색인에 섞으면 미국 횡단면이 오염된다. 통합 학습기만 /api/omni-bars-index?set=asia 로 읽는다. 일봉만(5분봉·꼬리 파일 없음). */
+  const ASIA = o.set === "asia";
+  const IXK = ASIA ? "omnibars_index_asia" : "omnibars_index", CURK = ASIA ? "omnibars_cursor_asia" : "omnibars_cursor";
+  const uni = ASIA ? OMNIBARS_ASIA_UNI() : (DEFAULT_US || []).concat(DEFAULT_KR || []);
   if (!uni.length) return "[OMNI-BARS] 유니버스 비어 있음";
   const inHours = (typeof isTradingWindow === "function") && (isTradingWindow("us") || isTradingWindow("kr"));
   const per = Math.max(1, _num(o.perRun, inHours ? OMNIBARS.perRunIn : OMNIBARS.perRunOff));
-  let cur = null; try { cur = await getState(DB, "omnibars_cursor", null); } catch (e) {}
+  let cur = null; try { cur = await getState(DB, CURK, null); } catch (e) {}
   let idx = (cur && cur.i >= 0) ? Math.floor(cur.i) % uni.length : 0;
-  const _ixr = await _obIndexLoad(DB);
+  const _ixr = await _obIndexLoad(DB, IXK);
   if (!_ixr.ok) return "[OMNI-BARS] 색인 읽기 실패(D1) — ★이번 회차는 아무것도 쓰지 않는다★(빈 색인으로 덮지 않는다): " + _ixr.err;
   const index = _ixr.index;
   const ixBefore = Object.keys(index.s).length;
@@ -12231,7 +12238,7 @@ async function omniBarsCollect(DB, opts) {
      → 라벨 안 달린 결정 중 지평이 끝났는데 그 뒤로 5분봉을 받은 적이 없는 종목을 이번 회차 몫의 앞(최대 3/4)에 둔다.
        그 종목은 5분봉 refreshH 를 건너뛰고 받는다(1일봉은 종전 규칙). 30분 안에 실패한 종목은 이번엔 건너뛴다. */
   const prio = [];
-  if (o.prio !== false && !COMMITTEE_RETIRED) {   // [V33.640] 옛 OMNI 섀도우 채점은 퇴역 — 채점 대기 우선순위 조회(하루 ~1,900만 행)도 끈다
+  if (o.prio !== false && !COMMITTEE_RETIRED) {   // (COMMITTEE_RETIRED 라 asia 갈래도 안 들어온다)   // [V33.640] 옛 OMNI 섀도우 채점은 퇴역 — 채점 대기 우선순위 조회(하루 ~1,900만 행)도 끈다
     try {
       const nowS = Math.floor(nowMs / 1000);
       const rs = await DB.prepare(
@@ -12255,9 +12262,9 @@ async function omniBarsCollect(DB, opts) {
   for (let k = 0; k < (inHours ? per : Math.max(4, per - seq.length)); k++) { let s0 = uni[idx]; idx = (idx + 1) % uni.length; if (prioSet.has(s0)) { s0 = uni[idx]; idx = (idx + 1) % uni.length; } seq.push(s0); }
   for (const sym of seq) {
     done++;
-    const ent = index.s[sym] || (index.s[sym] = { m: /\.(KS|KQ)$/.test(sym) ? "kr" : "us" });
+    const ent = index.s[sym] || (index.s[sym] = { m: /\.(KS|KQ)$/.test(sym) ? "kr" : /\.T$/.test(sym) ? "jp" : /\.(SS|SZ)$/.test(sym) ? "cn" : "us" });
     const tparts = {};                            // [V33.427] 이번에 새로 쓴 해상도 → 꼬리 파일
-    for (const res of ["5m", "1d"]) {
+    for (const res of (ASIA ? ["1d"] : ["5m", "1d"])) {
       const meta = ent[res];
       const curVer = !!(meta && meta.v === OMNIBARS.ver[res]);
       const force = res === "5m" && prioSet.has(sym);   // [V33.507] 채점 대기 — 신선해도 다시 받는다
@@ -12296,7 +12303,7 @@ async function omniBarsCollect(DB, opts) {
                    lc: merged.c[merged.c.length - 1], lv: merged.v[merged.v.length - 1] };   // [V33.555] 마지막 봉 지문(새 봉 없음 판정)
     }
     /* [V33.427] ★꼬리 파일★ — 섀도우 채점은 이것만 읽는다(수 MB 전체 파일을 안 읽는다). */
-    if (tparts["5m"] || tparts["1d"]) { if (await _obTailPut(R2, sym, tparts, ent.m, nowMs)) tails++; }
+    if (!ASIA && (tparts["5m"] || tparts["1d"])) { if (await _obTailPut(R2, sym, tparts, ent.m, nowMs)) tails++; }
     /* [V33.508] ★채점 대기 종목이면 방금 받은 5분봉으로 그 결정들의 수익을 바로 잰다★ — 사후채점이 꼬리를 다시 안 읽게.
        라벨은 여전히 묶음(같은 시장·지평·결정시각)의 중앙값으로 사후채점이 단다(상대 라벨 규약 그대로). */
     if (tparts["5m"] && prioSet.has(sym)) {
@@ -12313,11 +12320,11 @@ async function omniBarsCollect(DB, opts) {
     }
   }
   index.upd = nowMs;
-  try { await setState(DB, "omnibars_index", index); } catch (e) {}
-  try { await setState(DB, "omnibars_cursor", { i: idx, at: nowMs }); } catch (e) {}
+  try { if (ASIA) await setState(DB, "omnibars_index_asia", index); else await setState(DB, "omnibars_index", index); } catch (e) {}
+  try { await setState(DB, CURK, { i: idx, at: nowMs }); } catch (e) {}
   const nSym = Object.keys(index.s).length;
   let n5 = 0, n1 = 0; for (const s in index.s) { if (index.s[s]["5m"] && index.s[s]["5m"].n) n5++; if (index.s[s]["1d"] && index.s[s]["1d"].n) n1++; }
-  return "[OMNI-BARS] " + done + "종목" + (prio.length ? "(채점대기 우선 " + prio.length + (frSet ? " · 수익 미리 " + frSet : "") + ")" : "") + " · 받음 " + fetched + (noNew ? "(새 봉 없음 " + noNew + " — 파일 안 엶)" : "") + " · 꼬리 " + tails + " · 신선해서 건너뜀 " + skipped + " · 실패 " + failed +
+  return "[OMNI-BARS" + (ASIA ? "·ASIA" : "") + "] " + done + "종목" + (prio.length ? "(채점대기 우선 " + prio.length + (frSet ? " · 수익 미리 " + frSet : "") + ")" : "") + " · 받음 " + fetched + (noNew ? "(새 봉 없음 " + noNew + " — 파일 안 엶)" : "") + " · 꼬리 " + tails + " · 신선해서 건너뜀 " + skipped + " · 실패 " + failed +
          (prevFail ? "(옛파일 못읽음 " + prevFail + " — 안 덮음)" : "") +
          (adopted ? " · 색인에 없던 파일 되살림 " + adopted : "") + " · 색인 " + ixBefore + "→" + Object.keys(index.s).length +
          " · 새 봉 +" + added + " · 커버 5분봉 " + n5 + "/" + uni.length + " · 일봉 " + n1 + "/" + uni.length +
@@ -24074,6 +24081,66 @@ async function asiaAiRun(env) {
     } catch (e) {}
   }
 }
+/* [V33.959] ★일본·중국 일봉 요약(하루 한 번)★ — 사용자 12/11 "일본·중국 목록도 선그래프 · 거래량·RSI 채워라".
+   한국·미국 목록은 시세에 spark(최근 23일 종가)·rsi 가 실려 오지만 일본·중국 실시간 사본(live_jp/cn)은 가격뿐이었다.
+   → 각 거래소 마감 20분 뒤부터 cron(5분마다) 한 번에 30종목씩 야후 1년 일봉을 받아 R2 MODELS asia_daily/<g>.json 에 쌓고,
+     한 바퀴(약 500종) 끝나면 공용 파일 PUB pub/f/daily_<g>.js 한 장(CDN 1시간)으로 낸다. 화면(etc-live.js)은 그 파일만 읽는다.
+   · 비용: 하루 지역마다 야후 ~500회(17회차) · R2 쓰기 ~18회 · D1 0 · 보는 사람 수와 무관. 끝난 날은 isolate 기억으로 R2 읽기도 건너뛴다. */
+const ASIA_DAILY_PER = 30;
+const __asiaDailyDone = { jp: "", cn: "" };
+function asiaDailyTarget(g, now) {
+  const A = ASIA_AI[g]; let t = now;
+  for (let k = 0; k < 8; k++) {
+    const L = asiaLocal(g, t);
+    if (L.dw >= 1 && L.dw <= 5 && (k > 0 || L.m >= A.close + 20)) return L.day;
+    t -= 86400000;
+  }
+  return asiaLocal(g, now).day;
+}
+function asiaDailyRow(j) {
+  const r = j && j.chart && j.chart.result && j.chart.result[0]; if (!r) return null;
+  const q = (r.indicators && r.indicators.quote && r.indicators.quote[0]) || {};
+  const cl = [], vo = [];
+  (q.close || []).forEach(function (c, i) { if (c > 0) { cl.push(+c); vo.push(+(q.volume && q.volume[i]) || 0); } });
+  if (cl.length < 20) return null;
+  const n = cl.length, last = cl[n - 1], rnd = function (v) { return Math.round(v * 100) / 100; };
+  const ret = function (k) { return n > k && cl[n - 1 - k] > 0 ? +((last / cl[n - 1 - k] - 1) * 100).toFixed(2) : null; };
+  const v20 = vo.slice(-20).filter(function (v) { return v > 0; });
+  return { sp: cl.slice(-23).map(rnd), rsi: n >= 15 ? +getRSI(cl, 14).toFixed(1) : null,
+    av20: v20.length ? Math.round(v20.reduce(function (a, b) { return a + b; }, 0) / v20.length) : null, v: vo[n - 1] || null,
+    r1m: ret(21), r3m: ret(63), r1y: n >= 240 && cl[0] > 0 ? +((last / cl[0] - 1) * 100).toFixed(2) : null,
+    ma20: rnd(cl.slice(-20).reduce(function (a, b) { return a + b; }, 0) / 20), ma60: n >= 60 ? rnd(cl.slice(-60).reduce(function (a, b) { return a + b; }, 0) / 60) : null };
+}
+async function asiaDailyRun(env) {
+  const now = Date.now(), M = env.MODELS, PUB = env.PUB; if (!M || !PUB) return;
+  for (const g of ["jp", "cn"]) {
+    const day = asiaDailyTarget(g, now);
+    if (__asiaDailyDone[g] === day) continue;
+    try {
+      let S = null; try { const o = await M.get("asia_daily/" + g + ".json"); S = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+      if (S && S.d === day && S.done) { __asiaDailyDone[g] = day; continue; }
+      if (!S || S.d !== day) S = { d: day, i: 0, s: (S && S.s) || {}, done: false };   // 전날 값은 덮어쓰기 전까지 그대로 둔다
+      const uni = g === "jp" ? JP_TOPIX500 : CN_SSE500, part = uni.slice(S.i, S.i + ASIA_DAILY_PER);
+      await runPool(part, 6, async function (sym) {
+        try {
+          const r = await fetch("https://query2.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?range=1y&interval=1d",
+            { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(6000) });
+          const row = r.ok ? asiaDailyRow(await r.json()) : null;
+          if (row) S.s[sym] = row;
+        } catch (e) {}
+      });
+      S.i += part.length;
+      if (S.i >= uni.length) {
+        S.done = true; S.at = now;
+        const pub = { _pubAt: now, g: g, d: day, n: Object.keys(S.s).length, s: S.s };
+        await PUB.put("pub/f/daily_" + g + ".js", JSON.stringify(pub), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=3600, s-maxage=3600" } });
+        __asiaDailyDone[g] = day;
+      }
+      await M.put("asia_daily/" + g + ".json", JSON.stringify(S));
+    } catch (e) {}
+    break;   // 한 회차에 한 지역만(구독 요청 수 고르게)
+  }
+}
 const LIVE_KR_MS = 5000;
 const LIVE_US_MS = 10000;
 const LIVE_KEY = "pub/f/live.js";
@@ -34701,6 +34768,11 @@ async function handleRequest(request, env, ctx, _inner) {
          종목)으로 학습한다. 실패면 503 이고, 학습기는 그걸 받으면 멈춘다(raise_for_status).
          그리고 ★유니버스를 같이 준다★ — 학습기는 색인이 아니라 유니버스를 기준으로 봉을 청한다.
          색인은 캐시다. 색인이 종목을 잊었어도 R2 에 봉이 있으면 학습에 들어가야 한다. */
+      if (url.searchParams.get("set") === "asia") {   // [V33.959] 통합 학습기 전용 — 일본·중국 일봉 색인(미·한 학습기는 이 갈래를 부르지 않는다)
+        const _ixa = await _obIndexLoad(env.DB, "omnibars_index_asia");
+        if (!_ixa.ok) return Response.json({ error: "색인 읽기 실패(D1): " + _ixa.err }, { status: 503, headers: cors });
+        return Response.json({ ok: true, set: "asia", baseSec: OMNIBARS.baseSec, index: _ixa.index, universe: OMNIBARS_ASIA_UNI(), etf: [] }, { headers: cors });
+      }
       const _ixr = await _obIndexLoad(env.DB);
       if (!_ixr.ok) return Response.json({ error: "색인 읽기 실패(D1): " + _ixr.err }, { status: 503, headers: cors });
       return Response.json({ ok: true, baseSec: OMNIBARS.baseSec, index: _ixr.index,
@@ -59845,7 +59917,8 @@ export default {
     try { ctx.waitUntil(liveQuoteKick(env, ctx, __cronStart).catch(function () {})); } catch (e) {}
     try { if (new Date().getUTCMinutes() % 10 === 4) ctx.waitUntil(eqhDaily(env).catch(function () {})); } catch (e) {}   // [V33.854] AI 계좌 총자산 하루 기록(마감 뒤 한 번)   // [V33.848] 한국 5초 · 미국 10초 화면용 시세(DB 쓰기 없음)
     try { if (new Date().getUTCMinutes() % 10 === 6) ctx.waitUntil(propicksDaily(env).catch(function () {})); } catch (e) {}
-    try { if (new Date().getUTCMinutes() % 5 === 2) ctx.waitUntil(asiaAiRun(env).catch(function () {})); } catch (e) {}   // [V33.943] 아시아 AI(일본·중국 각각) — 장 밖이면 I/O 0
+    try { if (new Date().getUTCMinutes() % 5 === 2) ctx.waitUntil(asiaAiRun(env).catch(function () {})); } catch (e) {}
+    try { if (new Date().getUTCMinutes() % 5 === 4) ctx.waitUntil(asiaDailyRun(env).catch(function () {})); } catch (e) {}   // [V33.959] 일본·중국 일봉 요약(목록 선그래프·RSI·거래량) — 하루 한 바퀴   // [V33.943] 아시아 AI(일본·중국 각각) — 장 밖이면 I/O 0
     try { if (new Date().getUTCMinutes() % 30 === 17) ctx.waitUntil(riskEngineRun(env).catch(function () {})); } catch (e) {}   // [V33.921] 리스크 엔진(알라딘식) 30분마다 1행   // [월간 포트폴리오 · 섀도] 마감 뒤 하루 한 번 평가(실전 장부 무관 · D1 쓰기 시장당 ≤1/일)
     __sleepAccumMs = 0;  // [실시간] invocation 시작마다 sleep 누적 초기화
     cycMemoReset();      // [V33.170] 사이클 상수 캐시 초기화 — warm isolate 의 옛 값을 물려받지 않는다
@@ -60541,6 +60614,8 @@ export default {
               await setState(env.DB, "omnibars_lock", Date.now());
               const _obr = await omniBarsCollect(env.DB, {});
               await log(env.DB, "INFO", null, _obr);
+              /* [V33.959] 장외에만 일본·중국 일봉 8종(통합 주식 모델 학습용 · 별도 색인) — 장중 거래 사이클을 방해하지 않게 */
+              if (!_obOpen) { try { const _oba = await omniBarsCollect(env.DB, { set: "asia", perRun: 8 }); await log(env.DB, "INFO", null, _oba); } catch (e) {} }
             }
           } catch (e) { try { await log(env.DB, "ERROR", null, "[OMNI-BARS] " + ((e && e.message) || e)); } catch (e2) {} }
 

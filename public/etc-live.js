@@ -29,10 +29,34 @@
     var pc = v[2] > 0 ? +v[2] : null, pct = typeof v[1] === "number" ? v[1] : (pc ? (px / pc - 1) * 100 : null);
     var q = MAP[sym] || (MAP[sym] = { symbol: sym, market: "etc", region: g, isEtf: false, cur: g === "cn" ? "CNY" : "JPY" });
     q.name = shortNm(v[6] || (g === "cn" ? CN_NM[codeOf(sym)] : "")) || q.name || codeOf(sym); q.price = px; q.regPrice = px; q.dayPct = pct; q.regPct = pct; q.prevClose = pc;
-    q.mcap = v[3] > 0 ? +v[3] : (g === "cn" && CN_SH[codeOf(sym)] > 0 ? CN_SH[codeOf(sym)] * 1e6 * px : q.mcap || 0); q.sector = secOf(sym); q.vol = v[5] > 0 ? +v[5] : 0; q.ts = v[4] || Date.now(); q.mstate = "REGULAR";
+    q.mcap = v[3] > 0 ? +v[3] : (g === "cn" && CN_SH[codeOf(sym)] > 0 ? CN_SH[codeOf(sym)] * 1e6 * px : q.mcap || 0); q.sector = secOf(sym); q.vol = v[5] > 0 ? +v[5] : (q.vol || 0); q.ts = v[4] || Date.now(); q.mstate = "REGULAR";
+    dly(g, q);
     return q;
   }
+  /* [V33.959] 일봉 요약(서버가 마감 뒤 하루 한 번 쓰는 pub/f/daily_<g>.js · CDN 1시간) — 목록 선그래프(spark 23일) · RSI(14) · 평균거래량 · 1·3개월·1년 수익률.
+     한국·미국 시세와 같은 이름의 칸에 채운다(buildWlSpark·상세 표가 그대로 읽는다). 30분에 한 번만 다시 묻는다. */
+  var DL = { jp: null, cn: null }, DLAT = { jp: 0, cn: 0 };
+  function dly(g, q) {
+    var d = DL[g] && DL[g].s && DL[g].s[q.symbol]; if (!d) return;
+    if (d.sp && d.sp.length > 1) q.spark = d.sp;
+    if (d.rsi != null) q.rsi = d.rsi;
+    if (d.av20 != null) q.avgVol20 = d.av20;
+    if (!(q.vol > 0) && d.v > 0) q.vol = d.v;
+    if (d.r1m != null) q.return20 = d.r1m;
+    if (d.r3m != null) q.return60 = d.r3m;
+    if (d.r1y != null) q.ret1y = d.r1y;
+    if (d.ma60 != null && q.ma == null) q.ma = d.ma60;
+    if (d.ma20 != null && q.maShort == null) q.maShort = d.ma20;
+  }
+  function pullDaily(g) {
+    if (Date.now() - DLAT[g] < 1800000) return; DLAT[g] = Date.now();
+    fetch("https://data.lux-inv.com/pub/f/daily_" + g + ".js", { mode: "cors", credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.s) return; DL[g] = j; ARR[g].forEach(function (q) { dly(g, q); });
+      try { window.dispatchEvent(new CustomEvent("lux:etc", { detail: { region: g, daily: true } })); } catch (e) {}
+    })["catch"](function () { DLAT[g] = Date.now() - 1500000; });
+  }
   function pull(g) {
+    pullDaily(g);
     if (BUSY[g] || document.hidden) return; BUSY[g] = 1;
     fetch(R[g].url, { mode: "cors", credentials: "omit", cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       BUSY[g] = 0; if (!j || !j.q || !(j._pubAt > AT[g])) return; AT[g] = j._pubAt;
@@ -62,6 +86,7 @@
     label: function (region) { return R[region === "cn" ? "cn" : "jp"].label; },
     krwPer: function (region) { return region === "cn" ? 190 : 9.3; },
     at: function (region) { return region ? AT[region] : Math.max(AT.jp, AT.cn); },
+    daily: function (sym) { var g = regionOf(sym); return g && DL[g] && DL[g].s ? DL[g].s[sym] || null : null; },
     on: function (cb) { subs.push(cb); }
   };
 })();

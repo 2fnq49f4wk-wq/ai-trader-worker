@@ -1,0 +1,20 @@
+// [V33.959] 일본·중국 일봉 요약(목록 선그래프·RSI·거래량) · 통합 모델용 일본·중국 일봉(별도 색인) · 사이드바 Light·Dark·Glass 슬라이드 · 패드 4열
+import fs from "fs";
+const S = fs.readFileSync("src/index.js", "utf8"), H = fs.readFileSync("public/index.html", "utf8");
+const E = fs.readFileSync("public/etc-live.js", "utf8"), T = fs.readFileSync("public/lux-topbar.js", "utf8"), L = fs.readFileSync("public/lux-liquid.js", "utf8");
+const C = fs.readFileSync("public/detail-v3d.css", "utf8");
+let fail = 0; const chk = (c, ok, bad) => { console.log((c ? "  ok   " : "  FAIL ") + (c ? ok : bad)); if (!c) fail++; };
+chk(/async function asiaDailyRun\(env\)/.test(S) && /% 5 === 4\) ctx\.waitUntil\(asiaDailyRun\(env\)/.test(S), "일봉 요약 cron(5분마다 · 하루 한 바퀴) 배선", "asiaDailyRun 이 cron 에 없다");
+chk(/"pub\/f\/daily_" \+ g \+ "\.js"/.test(S) && /max-age=3600/.test(S.slice(S.indexOf("async function asiaDailyRun"), S.indexOf("async function asiaDailyRun") + 3000)), "공용 파일 daily_<g>.js(CDN 1시간) 한 장", "daily_<g>.js 출력/캐시가 없다");
+chk(/__asiaDailyDone\[g\] === day\) continue/.test(S), "끝난 날은 R2 읽기도 건너뛴다", "끝난 날 건너뛰기가 없다");
+chk(/sp: cl\.slice\(-23\)/.test(S) && /rsi: n >= 15/.test(S) && /av20:/.test(S), "요약 = spark 23일 · RSI14 · 평균거래량", "요약 칸이 빠졌다");
+chk(/function pullDaily\(g\)/.test(E) && /q\.spark = d\.sp/.test(E) && /q\.rsi = d\.rsi/.test(E) && /q\.avgVol20 = d\.av20/.test(E), "etc-live 가 요약을 한국·미국과 같은 칸(spark·rsi·avgVol20)에 채운다", "etc-live 요약 합치기 없음");
+const jb = H.slice(H.indexOf("일본·중국 목록(사용자 12/8"), H.indexOf("일본·중국 목록(사용자 12/8") + 3000);
+chk(/buildWlSpark\(liveSpark\(q\)/.test(jb) && /RSI ' \+/.test(jb), "종목상세 일본·중국 카드에 선그래프·RSI", "일본·중국 카드에 선그래프가 없다");
+chk(/min-width:768px\) and \(max-width:1499px\)\{\s*html #page-detail \.detail-browse\{grid-template-columns:repeat\(4/.test(C), "패드(768~1499px)도 4열 한 줄", "패드 4열 규칙 없음");
+chk(!/id="lgTgSb"/.test(H), "사이드바 위 글라스 버튼 제거", "사이드바에 lgTgSb 가 남아 있다");
+chk(/data-t="glass">Glass</.test(T) && /window\.luxMode\.set\(m\)/.test(T) && /W\.luxMode = \{ get: mode, set:/.test(L), "도구 칸 Light·Dark·Glass 3단 슬라이드(luxMode)", "3단 슬라이드/luxMode 없음");
+chk(/const ASIA = o\.set === "asia"/.test(S) && /"omnibars_index_asia"/.test(S) && /ASIA \? \["1d"\] : \["5m", "1d"\]/.test(S), "통합 모델용 일본·중국 일봉 = 별도 색인 · 일봉만", "asia 봉 수집이 미·한 색인에 섞인다");
+chk(/universe: \(DEFAULT_US \|\| \[\]\)\.concat\(DEFAULT_KR \|\| \[\]\),/.test(S), "미·한 학습기 유니버스는 그대로(일본·중국 미포함)", "미·한 학습 유니버스가 바뀌었다");
+chk(/if \(!_obOpen\) \{ try \{ const _oba = await omniBarsCollect\(env\.DB, \{ set: "asia", perRun: 8 \}\)/.test(S), "일본·중국 봉은 장외에만 8종", "asia 수집 배선/장외 조건 없음");
+if (fail) { console.log("\n✗ " + fail + "건 실패"); process.exit(1); } console.log("\n✓ 아시아 일봉·슬라이드·패드 4열 검사 통과");

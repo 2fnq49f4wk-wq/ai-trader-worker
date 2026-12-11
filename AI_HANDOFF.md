@@ -12,6 +12,17 @@
 
 ## Current handoff
 
+### V33.959 (2026-12-11) 사이드바 Light·Dark·Glass · 패드 상세 4열 · 일본·중국 선그래프/RSI/거래량 · 통합 모델 1단계(일본·중국 일봉)
+- 사이드바 위 [✦ 글라스] 버튼(#lgTgSb) 제거 → 아래 도구 칸 슬라이드 Light·Dark·Glass 3단(lux-topbar · lux-liquid 의 window.luxMode · luxmode 이벤트) · 폰 앱바 버튼은 그대로
+- 종목상세 목록: 768~1499px 도 4열 한 줄(detail-v3d.css · 카드 3줄 접기: 이름|등락 · 티커|가격 · 선그래프)
+- 일본·중국: 차트 API 는 원래 5년 일봉·거래량 있음(실측 7203.T 1,220봉 · 600519.SS 1,211봉) — 비던 건 목록 선그래프·RSI·1년 수익률·평균거래량
+  → asiaDailyRun(cron 5분 · 마감 20분 뒤 · 30종씩 야후 1년 일봉) → R2 MODELS asia_daily/<g>.json → 한 바퀴 끝나면 PUB pub/f/daily_<g>.js(CDN 1시간) · etc-live 가 spark·rsi·avgVol20·return20/60·ret1y 칸에 채움
+- ★통합 주식 모델(사용자 "미·한 분리 말고 통합 · 미·중·일·한")★ 설계(에이전트 보고): 지금 시장별로 갈린 건 OMNI-Q(omniq:us/kr)·매매법(playbook:us/kr) 학습 회차와 계좌 · 권장 = 모델 1개(시장 원핫·시장 안 순위 라벨 · 관문은 시장별 채점) + 실행·계좌는 시장별 유지(통화 혼합 결함 위험)
+  1단계(이번): 일본·중국 시총 상위 200종씩 일봉 수집 — ★별도 색인 omnibars_index_asia★(미·한 학습기는 접미사 아니면 us 로 봐서 같은 색인에 넣으면 미국 횡단면 오염) · 장외 8종/회 · /api/omni-bars-index?set=asia
+  다음: 2단계 통합 학습기(omni_q pooled · omniq:all 그림자) → 3단계 워커가 시장별 관문 통과 시 omniq:all 사용(아니면 옛 키 폴백) → 4단계 asiaStep 후보를 통합 모델 상위로 → 5단계 두뇌관측·아시아 탭 표시
+- LUX-POSITION 일본·중국 탭(asia-ai.js · 에이전트 작성 · 사용자 지시): 미·한과 같은 pz-viz 원 그래프(상위 7·기타·현금) + 총자산 곡선(eqh) · 최근 매매 접기/펼치기(azTrOpen · 기본 접힘)
+- 게이트 check-asia-daily
+
 ### V33.957~958 (2026-12-09) 폰 TP/SL 끌기 버그 · 주문창 포지션 차트(TradingView 롱/숏 도구식)
 - 폰 버그(실측): ① 주문창이 화면 53px~바닥을 덮어 상세 차트의 박스·선이 가려 끌 수 없음 ② 상세 차트 손잡이 8px(축소 보기) ③ 차트 칸 touch-action:pan-y → 아이폰에서 세로 끌기가 페이지 스크롤로
   → 상세 손잡이 화면 36px(opts.pxW) · .pc-drag 에서 시작한 touchstart/touchmove preventDefault

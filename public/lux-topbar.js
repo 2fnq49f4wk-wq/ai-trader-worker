@@ -21,15 +21,21 @@
     var map=document.getElementById('btnHeatmap');
     if(map){ map.classList.add('lst-map'); map.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg><span>MAP</span>'; tools.appendChild(map); }
     var lg=el('div','lst-seg','<button type="button" data-l="ko">한국어</button><button type="button" data-l="en">EN</button>'); lg.setAttribute('data-noi18n','');
-    var th=el('div','lst-seg','<button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button>'); th.setAttribute('data-noi18n','');
+    var th=el('div','lst-seg lst-seg3','<button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button><button type="button" data-t="glass">Glass</button>'); th.setAttribute('data-noi18n','');
     tools.appendChild(lg); tools.appendChild(th);
     function paint(){
-      var L=lang(), T=light()?'light':'dark';
+      var L=lang(), T=(window.luxMode&&window.luxMode.get)?window.luxMode.get():(light()?'light':'dark');
       lg.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-l')===L);});
       th.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')===T);});
     }
     lg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var l=b.getAttribute('data-l');if(l!==lang()&&window.luxLang)window.luxLang.set(l);setTimeout(paint,50);});
-    th.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if((b.getAttribute('data-t')==='light')!==light()){var t=document.getElementById('btnTheme');if(t)t.click();}paint();});
+    /* [V33.959] Light·Dark·Glass 3단 슬라이드 — 사이드바 위 글라스 버튼 대신(사용자 12/11) · lux-liquid 의 luxMode 로 바꾼다(새로고침 없음) */
+    th.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var m=b.getAttribute('data-t');
+      if(window.luxMode&&window.luxMode.set){ if(m!==window.luxMode.get()) window.luxMode.set(m); }
+      else if(m!=='glass'&&(m==='light')!==light()){var t=document.getElementById('btnTheme');if(t)t.click();}
+      paint();});
+    window.addEventListener('luxmode',paint);
+    try{ new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']}); }catch(e){}
     if(nav&&nav.parentNode===sb) sb.insertBefore(tools, nav.nextSibling); else sb.appendChild(tools);
     paint();
     /* [V33.822] 사이드바 시장 시계 — 사이드바를 화면 아래까지 채우면서 빈 칸 대신 쓸모 있는 것: 미국·한국 장 상태 · 지금 시각(서울/뉴욕) · 엔진 LIVE.
