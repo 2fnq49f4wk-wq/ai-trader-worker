@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.959";
+const _BUILD_VER = "V33.960";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24086,7 +24086,7 @@ async function asiaAiRun(env) {
    → 각 거래소 마감 20분 뒤부터 cron(5분마다) 한 번에 30종목씩 야후 1년 일봉을 받아 R2 MODELS asia_daily/<g>.json 에 쌓고,
      한 바퀴(약 500종) 끝나면 공용 파일 PUB pub/f/daily_<g>.js 한 장(CDN 1시간)으로 낸다. 화면(etc-live.js)은 그 파일만 읽는다.
    · 비용: 하루 지역마다 야후 ~500회(17회차) · R2 쓰기 ~18회 · D1 0 · 보는 사람 수와 무관. 끝난 날은 isolate 기억으로 R2 읽기도 건너뛴다. */
-const ASIA_DAILY_PER = 30;
+const ASIA_DAILY_PER = 60;   // [V33.960] 30→60 · 매분(첫 바퀴 지역당 ~9분 · 사용자 "MAP·목록에 데이터 안 보인다")
 const __asiaDailyDone = { jp: "", cn: "" };
 function asiaDailyTarget(g, now) {
   const A = ASIA_AI[g]; let t = now;
@@ -24108,7 +24108,7 @@ function asiaDailyRow(j) {
   const v20 = vo.slice(-20).filter(function (v) { return v > 0; });
   return { sp: cl.slice(-23).map(rnd), rsi: n >= 15 ? +getRSI(cl, 14).toFixed(1) : null,
     av20: v20.length ? Math.round(v20.reduce(function (a, b) { return a + b; }, 0) / v20.length) : null, v: vo[n - 1] || null,
-    r1m: ret(21), r3m: ret(63), r1y: n >= 240 && cl[0] > 0 ? +((last / cl[0] - 1) * 100).toFixed(2) : null,
+    r1w: ret(5), r1m: ret(21), r3m: ret(63), r1y: n >= 240 && cl[0] > 0 ? +((last / cl[0] - 1) * 100).toFixed(2) : null,
     ma20: rnd(cl.slice(-20).reduce(function (a, b) { return a + b; }, 0) / 20), ma60: n >= 60 ? rnd(cl.slice(-60).reduce(function (a, b) { return a + b; }, 0) / 60) : null };
 }
 async function asiaDailyRun(env) {
@@ -24121,14 +24121,16 @@ async function asiaDailyRun(env) {
       if (S && S.d === day && S.done) { __asiaDailyDone[g] = day; continue; }
       if (!S || S.d !== day) S = { d: day, i: 0, s: (S && S.s) || {}, done: false };   // 전날 값은 덮어쓰기 전까지 그대로 둔다
       const uni = g === "jp" ? JP_TOPIX500 : CN_SSE500, part = uni.slice(S.i, S.i + ASIA_DAILY_PER);
+      let got = 0;
       await runPool(part, 6, async function (sym) {
         try {
           const r = await fetch("https://query2.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?range=1y&interval=1d",
-            { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(6000) });
+            { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept": "application/json,text/plain,*/*", "Referer": "https://finance.yahoo.com/" }, signal: AbortSignal.timeout(6000) });
           const row = r.ok ? asiaDailyRow(await r.json()) : null;
-          if (row) S.s[sym] = row;
+          if (row) { S.s[sym] = row; got++; }
         } catch (e) {}
       });
+      if (!got) { S.fail = (S.fail || 0) + 1; await M.put("asia_daily/" + g + ".json", JSON.stringify(S)); break; }   // [V33.960] 전부 실패(야후 막힘)면 커서를 넘기지 않는다 — 빈 파일을 내지 않게
       S.i += part.length;
       if (S.i >= uni.length) {
         S.done = true; S.at = now;
@@ -59918,7 +59920,7 @@ export default {
     try { if (new Date().getUTCMinutes() % 10 === 4) ctx.waitUntil(eqhDaily(env).catch(function () {})); } catch (e) {}   // [V33.854] AI 계좌 총자산 하루 기록(마감 뒤 한 번)   // [V33.848] 한국 5초 · 미국 10초 화면용 시세(DB 쓰기 없음)
     try { if (new Date().getUTCMinutes() % 10 === 6) ctx.waitUntil(propicksDaily(env).catch(function () {})); } catch (e) {}
     try { if (new Date().getUTCMinutes() % 5 === 2) ctx.waitUntil(asiaAiRun(env).catch(function () {})); } catch (e) {}
-    try { if (new Date().getUTCMinutes() % 5 === 4) ctx.waitUntil(asiaDailyRun(env).catch(function () {})); } catch (e) {}   // [V33.959] 일본·중국 일봉 요약(목록 선그래프·RSI·거래량) — 하루 한 바퀴   // [V33.943] 아시아 AI(일본·중국 각각) — 장 밖이면 I/O 0
+    try { ctx.waitUntil(asiaDailyRun(env).catch(function () {})); } catch (e) {}   // [V33.959] 일본·중국 일봉 요약(목록 선그래프·RSI·거래량) — 하루 한 바퀴   // [V33.943] 아시아 AI(일본·중국 각각) — 장 밖이면 I/O 0
     try { if (new Date().getUTCMinutes() % 30 === 17) ctx.waitUntil(riskEngineRun(env).catch(function () {})); } catch (e) {}   // [V33.921] 리스크 엔진(알라딘식) 30분마다 1행   // [월간 포트폴리오 · 섀도] 마감 뒤 하루 한 번 평가(실전 장부 무관 · D1 쓰기 시장당 ≤1/일)
     __sleepAccumMs = 0;  // [실시간] invocation 시작마다 sleep 누적 초기화
     cycMemoReset();      // [V33.170] 사이클 상수 캐시 초기화 — warm isolate 의 옛 값을 물려받지 않는다

@@ -4,7 +4,7 @@ const S = fs.readFileSync("src/index.js", "utf8"), H = fs.readFileSync("public/i
 const E = fs.readFileSync("public/etc-live.js", "utf8"), T = fs.readFileSync("public/lux-topbar.js", "utf8"), L = fs.readFileSync("public/lux-liquid.js", "utf8");
 const C = fs.readFileSync("public/detail-v3d.css", "utf8");
 let fail = 0; const chk = (c, ok, bad) => { console.log((c ? "  ok   " : "  FAIL ") + (c ? ok : bad)); if (!c) fail++; };
-chk(/async function asiaDailyRun\(env\)/.test(S) && /% 5 === 4\) ctx\.waitUntil\(asiaDailyRun\(env\)/.test(S), "일봉 요약 cron(5분마다 · 하루 한 바퀴) 배선", "asiaDailyRun 이 cron 에 없다");
+chk(/async function asiaDailyRun\(env\)/.test(S) && /ctx\.waitUntil\(asiaDailyRun\(env\)/.test(S), "일봉 요약 cron(매분 · 끝난 날은 isolate 기억/R2 1회 읽기) 배선", "asiaDailyRun 이 cron 에 없다");
 chk(/"pub\/f\/daily_" \+ g \+ "\.js"/.test(S) && /max-age=3600/.test(S.slice(S.indexOf("async function asiaDailyRun"), S.indexOf("async function asiaDailyRun") + 3000)), "공용 파일 daily_<g>.js(CDN 1시간) 한 장", "daily_<g>.js 출력/캐시가 없다");
 chk(/__asiaDailyDone\[g\] === day\) continue/.test(S), "끝난 날은 R2 읽기도 건너뛴다", "끝난 날 건너뛰기가 없다");
 chk(/sp: cl\.slice\(-23\)/.test(S) && /rsi: n >= 15/.test(S) && /av20:/.test(S), "요약 = spark 23일 · RSI14 · 평균거래량", "요약 칸이 빠졌다");

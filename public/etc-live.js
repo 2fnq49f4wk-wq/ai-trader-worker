@@ -42,6 +42,7 @@
     if (d.rsi != null) q.rsi = d.rsi;
     if (d.av20 != null) q.avgVol20 = d.av20;
     if (!(q.vol > 0) && d.v > 0) q.vol = d.v;
+    if (d.r1w != null) q.return5 = d.r1w;
     if (d.r1m != null) q.return20 = d.r1m;
     if (d.r3m != null) q.return60 = d.r3m;
     if (d.r1y != null) q.ret1y = d.r1y;
