@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.960";
+const _BUILD_VER = "V33.961";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24086,6 +24086,7 @@ async function asiaAiRun(env) {
    → 각 거래소 마감 20분 뒤부터 cron(5분마다) 한 번에 30종목씩 야후 1년 일봉을 받아 R2 MODELS asia_daily/<g>.json 에 쌓고,
      한 바퀴(약 500종) 끝나면 공용 파일 PUB pub/f/daily_<g>.js 한 장(CDN 1시간)으로 낸다. 화면(etc-live.js)은 그 파일만 읽는다.
    · 비용: 하루 지역마다 야후 ~500회(17회차) · R2 쓰기 ~18회 · D1 0 · 보는 사람 수와 무관. 끝난 날은 isolate 기억으로 R2 읽기도 건너뛴다. */
+const ASIA_DAILY_VER = 2;   // [V33.961] r1w(MAP 1W) 추가 — 1판으로 만든 오늘 파일을 다시 만든다
 const ASIA_DAILY_PER = 60;   // [V33.960] 30→60 · 매분(첫 바퀴 지역당 ~9분 · 사용자 "MAP·목록에 데이터 안 보인다")
 const __asiaDailyDone = { jp: "", cn: "" };
 function asiaDailyTarget(g, now) {
@@ -24118,8 +24119,8 @@ async function asiaDailyRun(env) {
     if (__asiaDailyDone[g] === day) continue;
     try {
       let S = null; try { const o = await M.get("asia_daily/" + g + ".json"); S = o ? JSON.parse(await o.text()) : null; } catch (e) {}
-      if (S && S.d === day && S.done) { __asiaDailyDone[g] = day; continue; }
-      if (!S || S.d !== day) S = { d: day, i: 0, s: (S && S.s) || {}, done: false };   // 전날 값은 덮어쓰기 전까지 그대로 둔다
+      if (S && S.d === day && S.done && S.v === ASIA_DAILY_VER) { __asiaDailyDone[g] = day; continue; }
+      if (!S || S.d !== day || S.v !== ASIA_DAILY_VER) S = { v: ASIA_DAILY_VER, d: day, i: 0, s: (S && S.s) || {}, done: false };   // 판이 바뀌면(칸 추가) 같은 날도 다시 한 바퀴   // 전날 값은 덮어쓰기 전까지 그대로 둔다
       const uni = g === "jp" ? JP_TOPIX500 : CN_SSE500, part = uni.slice(S.i, S.i + ASIA_DAILY_PER);
       let got = 0;
       await runPool(part, 6, async function (sym) {
