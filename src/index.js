@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.961";
+const _BUILD_VER = "V33.962";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -23996,7 +23996,7 @@ async function asiaQuotes(env, g) {
 }
 function asiaEquity(S, q) { let eq = S.cash; for (const s in S.pos) { const p = S.pos[s], v = q[s]; eq += p.q * (v && v[0] > 0 ? v[0] : p.px); } return eq; }
 /* 한 번의 판단(순수 함수 — 게이트가 직접 돌린다): S = 계좌 상태 · q = 시세 사본 · now · ob(sym) = 호가(중국만 · 없으면 null) */
-async function asiaStep(g, S, q, now, ob) {
+async function asiaStep(g, S, q, now, ob, uq) {
   const A = ASIA_AI[g], R = ASIA_AI_RULE, L = asiaLocal(g, now), acts = [];
   const iq = q[A.idx], ipx = iq && iq[0] > 0 ? iq[0] : null;
   S.snap = (S.snap || []).filter(function (x) { return now - x.t < 40 * 60000 && x.day === L.day; });
@@ -24034,10 +24034,14 @@ async function asiaStep(g, S, q, now, ob) {
       const d = v[1], m15 = (v[0] / p15 - 1) * 100, m5 = (v[0] / p5 - 1) * 100;
       if (d < R.dayMin || d > A.upMax || m15 < R.m15Min || m15 > R.m15Max || m5 <= 0) continue;
       if ((S.cool || {})[s] > now) continue;
-      cands.push({ s: s, d: d, m15: m15, m5: m5, sc: m15 + 0.3 * d + 0.5 * m5 });
+      /* [V33.962] ★통합 모델(UNIFIED-Q)★ — 관문 통과 시장(중국)에서만: 하위 절반은 사지 않고 상위 10% 를 먼저 본다 · 점수 없는 종목은 종전 규칙 */
+      const ur = uq && uq.sc[s] != null ? +uq.sc[s] : null;
+      if (ur != null && ur < 0.5) continue;
+      cands.push({ s: s, d: d, m15: m15, m5: m5, sc: m15 + 0.3 * d + 0.5 * m5, ur: ur, top: ur != null && ur >= 1 - uq.q });
     }
-    cands.sort(function (a, b) { return b.sc - a.sc; });
-    S.last.cand = cands.slice(0, 5).map(function (c) { return { s: c.s, d: +c.d.toFixed(2), m15: +c.m15.toFixed(2), sc: +c.sc.toFixed(2) }; });
+    cands.sort(function (a, b) { return ((b.top ? 1 : 0) - (a.top ? 1 : 0)) || (b.sc - a.sc); });
+    S.last.cand = cands.slice(0, 5).map(function (c) { return { s: c.s, d: +c.d.toFixed(2), m15: +c.m15.toFixed(2), sc: +c.sc.toFixed(2), ur: c.ur }; });
+    S.last.uq = !!uq;
     for (const c of cands.slice(0, 3)) {
       const v = q[c.s]; let buyPx = v[0] * (1 + A.slip), obNote = "";
       if (g === "cn" && ob) {
@@ -24052,13 +24056,26 @@ async function asiaStep(g, S, q, now, ob) {
       const qn = lots * R.lot, cost = buyPx * qn * (1 + A.buyFee);
       S.cash -= cost; S.pos[c.s] = { q: qn, px: +buyPx.toFixed(4), t: now, day: L.day, pk: buyPx, nm: (v[6] || "").slice(0, 40) };
       S.buysToday = (S.buysToday || 0) + 1;
-      acts.push({ t: now, side: "B", s: c.s, nm: (v[6] || "").slice(0, 40), q: qn, px: +buyPx.toFixed(4), why: "당일 " + c.d.toFixed(1) + "% · 15분 +" + c.m15.toFixed(2) + "%" + (obNote ? " · " + obNote : "") });
+      acts.push({ t: now, side: "B", s: c.s, nm: (v[6] || "").slice(0, 40), q: qn, px: +buyPx.toFixed(4), why: "당일 " + c.d.toFixed(1) + "% · 15분 +" + c.m15.toFixed(2) + "%" + (c.ur != null ? " · 통합모델 상위 " + Math.max(1, Math.round((1 - c.ur) * 100)) + "%" : "") + (obNote ? " · " + obNote : "") });
       break;
     }
   }
   if (S.cool) for (const k in S.cool) if (S.cool[k] < now) delete S.cool[k];
   S.hist = acts.concat(S.hist || []).slice(0, 80);
   return acts;
+}
+/* [V33.962] UNIFIED-Q 점수(R2 MODELS uq/all.json) — 아시아 엔진이 10분에 한 번만 읽는다 */
+let __uqMem = { at: 0, v: null };
+async function uqLoad(env) {
+  if (Date.now() - __uqMem.at < 600000) return __uqMem.v;
+  let v = null; try { const o = await env.MODELS.get("uq/all.json"); v = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+  __uqMem = { at: Date.now(), v: v }; return v;
+}
+/* 시장 g 의 통합 모델이 '발언'(관문 ①② 통과)이고 점수가 6일 안이면 { sc, top } · 아니면 null(종전 규칙 그대로) */
+function uqFor(U, g, now) {
+  const m = U && U.markets && U.markets[g]; if (!m || !m.gate || !m.gate.speak || !m.scores) return null;
+  const d = Date.parse(m.day + "T00:00:00Z"); if (!(d > 0) || now - d > 6 * 86400000) return null;
+  return { sc: m.scores, q: m.q || 0.1 };
 }
 async function asiaAiRun(env) {
   const now = Date.now(), M = env.MODELS, PUB = env.PUB; if (!M || !PUB) return;
@@ -24071,7 +24088,8 @@ async function asiaAiRun(env) {
       let S = null; try { const o = await M.get("asia_ai/" + g + ".json"); S = o ? JSON.parse(await o.text()) : null; } catch (e) {}
       if (!S || !(S.start > 0)) S = { v: 1, start: A.start, cash: A.start, pos: {}, hist: [], eqh: [], t0: now };
       const q = await asiaQuotes(env, g); if (!q) continue;
-      if (open) await asiaStep(g, S, q, now, g === "cn" ? function (s) { return fetchOrderBook(s, 2500); } : null);
+      const UQ = open ? uqFor(await uqLoad(env), g, now) : null;   // [V33.962] 통합 모델(관문 통과 시장만 · 지금은 중국)
+      if (open) await asiaStep(g, S, q, now, g === "cn" ? function (s) { return fetchOrderBook(s, 2500); } : null, UQ);
       const eq = asiaEquity(S, q);
       if (closeMark) { if (S.closedDay === L.day) continue; S.closedDay = L.day; S.eqh = (S.eqh || []).filter(function (x) { return x[0] !== L.day; }).concat([[L.day, Math.round(eq)]]).slice(-400); S.snap = []; }
       await M.put("asia_ai/" + g + ".json", JSON.stringify(S));
@@ -34764,6 +34782,31 @@ async function handleRequest(request, env, ctx, _inner) {
         } catch (e) {}
       }
       return Response.json({ ok: true, meta: meta, omniQ: omniQ }, { headers: cors });
+    }
+    /* [V33.962] ★UNIFIED-Q 통합 모델 결과 받기(학습키)★ — GitHub Actions(trainer/unified_q)가 미·한·일·중·대체(채권·원자재) 점수를 올린다.
+       워커는 저장만: R2 MODELS uq/all.json(전체 점수 · 아시아 엔진이 읽음) + PUB pub/f/uq.js(화면 요약 · CDN 10분). D1 0 · 학습 CPU 0. */
+    if (path === "/api/unified-q" && request.method === "POST") {
+      const au = _trainAuthed(); if (!au.ok) return Response.json({ error: au.msg }, { status: au.code, headers: cors });
+      let b = null; try { b = await request.json(); } catch (e) {}
+      const mk = b && b.markets && typeof b.markets === "object" ? b.markets : null;
+      if (!mk || !Object.keys(mk).length) return Response.json({ error: "markets 없음" }, { status: 400, headers: cors });
+      const now = Date.now(), M = env.MODELS, PUB = env.PUB;
+      if (!M || !PUB) return Response.json({ error: "R2 미바인딩" }, { status: 503, headers: cors });
+      const all = { at: now, trainedAt: _num(b.trainedAt, now), recipe5: b.recipe5 || null, news: !!b.news, featTop: (b.featTop || []).slice(0, 25), markets: {} };
+      const sum = { _pubAt: now, trainedAt: all.trainedAt, recipe5: all.recipe5, featTop: all.featTop.slice(0, 12), markets: {} };
+      for (const g of ["us", "kr", "jp", "cn", "alt"]) {
+        const m = mk[g]; if (!m || !m.scores || typeof m.scores !== "object") continue;
+        const sc = {}; let n = 0; for (const k in m.scores) { const v = +m.scores[k]; if (isFinite(v) && n < 1500) { sc[k] = v; n++; } }
+        const gate = m.gate || {};
+        all.markets[g] = { day: String(m.day || ""), n: n, q: _num(m.q, 0.1), recipe5: m.recipe5 || null, gate: gate, scores: sc, top: (m.top || []).slice(0, 80), top20: (m.top20 || []).slice(0, 80) };
+        sum.markets[g] = { day: all.markets[g].day, n: n, recipe5: m.recipe5 || null, gate: { speak: !!gate.speak, hit: gate.hit, lb: gate.lb, t: gate.t, yrsPos: gate.yrsPos, yrs: gate.yrs },
+          top: (m.top || []).slice(0, 10).map(function (s) { return [s, sc[s] != null ? sc[s] : null]; }) };
+      }
+      await M.put("uq/all.json", JSON.stringify(all));
+      await PUB.put("pub/f/uq.js", JSON.stringify(sum), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=600, s-maxage=600" } });
+      __uqMem = { at: 0, v: null };
+      try { await log(env.DB, "INFO", null, "[UNIFIED-Q] " + Object.keys(sum.markets).map(function (g) { const x = sum.markets[g]; return g.toUpperCase() + " " + x.day + " " + x.n + "종 " + (x.gate.speak ? "★발언★" : "섀도우"); }).join(" · ")); } catch (e) {}
+      return Response.json({ ok: true, markets: Object.keys(sum.markets) }, { headers: cors });
     }
     if (path === "/api/omni-bars-index") {
       const au = _trainAuthed(); if (!au.ok) return Response.json({ error: au.msg }, { status: au.code, headers: cors });

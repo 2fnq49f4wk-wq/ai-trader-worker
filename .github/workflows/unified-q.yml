@@ -1,0 +1,59 @@
+# [V33.962] UNIFIED-Q — 미·한·일·중 주식 + 채권·원자재 통합 LightGBM(사용자 12/11 "클라우드플레어 CPU 말고 직접 데이터 받아 학습 · 통합 모델").
+#   GitHub Actions 러너에서 야후 10년 일봉을 받아 학습·채점하고 결과만 워커에 올린다(워커 CPU 0).
+#   평일 08:35Z(일본·중국 마감 뒤 · 다음 장 전) 채점 · 금요일은 연 단위 퍼지 전진평가(--eval)로 관문(gates.json)도 다시 잰다.
+name: UNIFIED-Q 통합 모델 (GitHub Actions · 무료)
+on:
+  schedule:
+    - cron: "35 8 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      eval:
+        description: '퍼지 전진평가로 관문 다시 재기(오래 걸림)'
+        type: boolean
+        default: false
+concurrency: { group: unified-q, cancel-in-progress: false }
+jobs:
+  train:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install --quiet numpy pandas==2.2.3 lightgbm
+      - name: 워커 주소
+        id: url
+        env:
+          WORKER_URL: ${{ vars.WORKER_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$WORKER_URL" ]; then echo "url=${WORKER_URL%/}" >> "$GITHUB_OUTPUT"; exit 0; fi
+          NAME=$(grep -m1 '^name' wrangler.toml | sed 's/.*= *"//; s/"//')
+          SUB=$(curl -sS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | python3 -c 'import sys,json;print((json.load(sys.stdin).get("result") or {}).get("subdomain") or "")')
+          echo "url=https://$NAME.$SUB.workers.dev" >> "$GITHUB_OUTPUT"
+      - name: 관문 캐시 복원(금요일 전진평가 결과)
+        uses: actions/cache/restore@v4
+        with:
+          path: trainer/unified_q/gates.json
+          key: uq-gates-${{ github.run_id }}
+          restore-keys: uq-gates-
+      - name: 데이터 받기 · 학습 · 채점
+        env:
+          UQ_THREADS: "2"
+          UQ_RESUME: "0"
+        run: |
+          cd trainer/unified_q
+          python3 fetch_data.py
+          if [ "${{ inputs.eval }}" = "true" ] || [ "$(date -u +%u)" = "5" ]; then python3 train_unified.py --eval --no-fetch; else python3 train_unified.py --no-fetch; fi
+      - name: 관문 캐시 저장
+        uses: actions/cache/save@v4
+        with:
+          path: trainer/unified_q/gates.json
+          key: uq-gates-${{ github.run_id }}
+      - name: 워커에 결과 올리기
+        env:
+          BASE_URL: ${{ steps.url.outputs.url }}
+          TRAIN_KEY: ${{ secrets.TRAIN_KEY }}
+        run: python3 trainer/unified_q/uq_upload.py

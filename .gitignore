@@ -5,3 +5,10 @@ studio/dist/
 public/_b/
 public/full.html
 .claude/worktrees/
+trainer/unified_q/raw/
+trainer/unified_q/raw_news/
+trainer/unified_q/*.pkl
+trainer/unified_q/model_*.txt
+trainer/unified_q/scores_latest.json
+trainer/unified_q/metrics*.json
+trainer/unified_q/__pycache__/

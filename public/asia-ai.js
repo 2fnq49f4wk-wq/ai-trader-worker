@@ -20,6 +20,7 @@
       ".az-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.az-h b{font-size:16px}.az-h .st{margin-left:auto;font-size:12px;padding:3px 8px;border-radius:99px;background:rgba(127,127,127,.12)}.az-h .st.on{background:rgba(34,160,90,.16);color:#22A05A}" +
       ".az-big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin:8px 0 2px}.az-sub{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--t2,#98A2B3)}.az-sub b{color:var(--t1,inherit);font-variant-numeric:tabular-nums}" +
       ".az .up{color:#D42F2F}.az .dn{color:#2160D8}.az-spark{display:block;width:100%;height:64px;margin:10px 0 0}" +
+      ".az-uqr{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,.8fr)) minmax(0,1.1fr);gap:6px;padding:6px 0;font-size:12.5px;border-bottom:1px solid var(--bd2,rgba(127,140,160,.15));align-items:center}.az-uqr.hd{font-size:11.5px;color:var(--t3,#8a94a6)}.az-uqr.me{font-weight:700}.az-uqr span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.az-uqr .on{color:#16a34a;font-weight:700}" +
       ".az .az-tg{margin:0;display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:0;cursor:pointer;font-family:inherit;text-align:left}.az .az-tg:not(:only-child){margin-bottom:8px}.az-tg span{font-weight:500}.az-sec{font-size:12px;font-weight:600;color:var(--t2,#98A2B3);margin:0 0 8px;letter-spacing:.02em}" +
       ".az-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--bd,rgba(127,127,127,.15));font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;width:100%;text-align:left;font-family:inherit}" +
       ".az-row:first-of-type{border-top:0}.az-row .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.az-row .n small{display:block;color:var(--t2,#98A2B3);font-size:11px}.az-row .r{text-align:right}" +
@@ -84,6 +85,7 @@
     if (L.skip) chips.push("호가 때문에 거름: " + nameOf(L.skip.s) + " (매수잔량 " + Math.round((L.skip.imb || 0) * 100) + "%)");
     h += '<div class="az-card"><div class="az-sec">지금 AI 가 보는 것</div><div class="az-chips">' + (chips.length ? chips.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") : "<span>대기 중</span>") + "</div>" +
       ((L.cand && L.cand.length) ? '<div style="margin-top:10px">' + L.cand.map(function (c) { return '<button type="button" class="az-row" data-azs="' + esc(c.s) + '"><span class="n">' + esc(nameOf(c.s)) + '<small>후보 · 점수 ' + c.sc + '</small></span><span class="r">15분 ' + pct(c.m15) + '</span><span class="r ' + cls(c.d) + '">' + pct(c.d) + "</span></button>"; }).join("") + "</div>" : "") + "</div>";
+    h += uqCard(g);
     var hist = j.hist || [];
     var to = trOpen();
     h += '<div class="az-card"><button type="button" class="az-sec az-tg" data-aztg="1" aria-expanded="' + to + '">최근 매매' + (hist.length ? " · " + Math.min(15, hist.length) + "건" : "") + '<span aria-hidden="true">' + (to ? "접기 ▲" : "펼치기 ▼") + "</span></button>" + (!to ? "" : hist.length ? hist.slice(0, 15).map(function (t) {
@@ -93,11 +95,31 @@
     h += '<div class="az-card"><details><summary>이 AI 가 사고파는 규칙</summary>' +
       "지수 흐름이 나쁘지 않을 때(오늘 " + (R.idxDayMin != null ? R.idxDayMin : -0.8) + "% 이상 · 15분 " + (R.idxM15Min != null ? R.idxM15Min : -0.3) + "% 이상), 시가총액 상위 절반 중 오늘 +" + (R.dayMin || 1) + "~+5% · 15분 +" + (R.m15Min || 0.3) + "~+" + (R.m15Max || 2.5) + "% 오르고 5분 흐름도 오르는 종목을 점수순으로 한 번에 1종목, 100주 단위로 삽니다. " +
       "최대 " + (R.maxPos || 5) + "종목 · 종목당 총자산의 " + Math.round((R.posFrac || 0.18) * 100) + "%. " + (g === "cn" ? "매수 직전 5단계 호가를 보고 매수 잔량이 40% 미만이거나 호가 간격이 0.25% 넘으면 거르고, 최우선 매도호가로 삽니다. 산 날엔 팔 수 없습니다(T+1). " : "") +
-      "손절 −3% · 익절 +6% · +3% 뒤 고점 대비 −2% · 7일 보유면 팝니다. 하루 −2% 넘게 잃으면 그날은 새로 사지 않습니다. 미국·한국 AI 와는 따로 움직이는 가상 계좌입니다.</details></div></div>";
+      "손절 −3% · 익절 +6% · +3% 뒤 고점 대비 −2% · 7일 보유면 팝니다. 하루 −2% 넘게 잃으면 그날은 새로 사지 않습니다. 미국·한국 AI 와는 따로 움직이는 가상 계좌입니다. 통합 모델(UNIFIED-Q)이 표본 밖 관문을 넘은 시장(지금은 중국)에서는 그 모델 하위 절반 종목을 사지 않습니다.</details></div></div>";
     box.innerHTML = h;
     if (!box.__w) { box.__w = 1; box.addEventListener("click", function (e) { var tg = e.target.closest("[data-aztg]"); if (tg) { try { localStorage.setItem("azTrOpen", trOpen() ? "0" : "1"); } catch (x) { window.__azTr = !trOpen(); } if (cur) draw(cur); return; } var b = e.target.closest("[data-azs]"); if (b && window.openStockDetail) window.openStockDetail(b.getAttribute("data-azs"), "etc"); }); }
   }
+  /* [V33.962] ★UNIFIED-Q 통합 모델★(미·한·일·중 주식 + 채권·원자재 · GitHub Actions 학습) — 관문 ①②를 넘은 시장만 매수에 쓰고 나머지는 기록(섀도우).
+     원천: data.lux-inv.com/pub/f/uq.js(CDN 10분 · 워커 요청 0) · 10분에 한 번만 받는다 */
+  var UQ = null, UQAT = 0, UQN = { us: "🇺🇸 미국", kr: "🇰🇷 한국", jp: "🇯🇵 일본", cn: "🇨🇳 중국", alt: "채권·원자재" };
+  function uqPull() {
+    if (Date.now() - UQAT < 600000) return; UQAT = Date.now();
+    fetch("https://data.lux-inv.com/pub/f/uq.js", { mode: "cors", credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.markets) { UQ = j; if (cur) draw(cur); } })["catch"](function () {});
+  }
+  function uqCard(g) {
+    if (!UQ || !UQ.markets) return "";
+    var me = UQ.markets[g], rows = ["us", "kr", "jp", "cn", "alt"].filter(function (k) { return UQ.markets[k]; }).map(function (k) {
+      var m = UQ.markets[k], gt = m.gate || {};
+      return '<div class="az-uqr' + (k === g ? " me" : "") + '"><span>' + UQN[k] + '</span><span>' + (gt.hit != null ? (gt.hit * 100).toFixed(1) + "%" : "—") + '</span><span>' + (gt.lb != null ? (gt.lb * 100).toFixed(1) + "%" : "—") + '</span><span>' + (gt.yrs ? gt.yrsPos + "/" + gt.yrs : "—") + '</span><span class="' + (gt.speak ? "on" : "") + '">' + (gt.speak ? "매수에 사용" : "기록만") + "</span></div>";
+    }).join("");
+    var top = me && me.top && me.top.length ? '<div class="az-chips" style="margin-top:8px">' + me.top.slice(0, 6).map(function (t) { return "<span>" + esc(nameOf(t[0])) + (t[1] != null ? " · 상위 " + Math.max(1, Math.round((1 - t[1]) * 100)) + "%" : "") + "</span>"; }).join("") + "</div>" : "";
+    return '<div class="az-card"><div class="az-sec">통합 모델 · UNIFIED-Q</div>' +
+      '<div class="az-sub" style="font-size:12px;margin-bottom:8px"><span>미국·한국·일본·중국 주식과 채권·원자재를 한 번에 배운 순위 모델 · 국면(금리·달러·유가·금·변동성)까지 봅니다</span></div>' +
+      '<div class="az-uqr hd"><span>시장</span><span>승률</span><span>하한</span><span>연도</span><span>상태</span></div>' + rows +
+      (me ? '<div class="az-sub" style="margin-top:8px;font-size:12px"><span>' + (me.gate && me.gate.speak ? "이 시장은 통합 모델 하위 절반 종목을 사지 않고 상위 10% 를 먼저 봅니다" : "이 시장은 아직 기록만 합니다(표본 밖 관문 미달) — 매수는 종전 규칙") + ' · 기준일 ' + esc(me.day || "") + "</span></div>" + top : "") + "</div>";
+  }
   function pull(g) {
+    uqPull();
     if (D.hidden) return;
     fetch("https://data.lux-inv.com/pub/f/ai_" + g + ".js", { mode: "cors", credentials: "omit", cache: "no-cache" }).then(function (r) { if (r.status === 404) { AT[g] = -1; return null; } return r.ok ? r.json() : null; }).then(function (j) { if (j && j.g === g) { DATA[g] = j; AT[g] = Date.now(); } if (cur === g) draw(g); })["catch"](function () { if (cur === g) draw(g); });
   }
