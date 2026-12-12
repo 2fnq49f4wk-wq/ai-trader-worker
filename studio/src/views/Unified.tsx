@@ -1,6 +1,9 @@
 /* [V33.963] ★통합 모델 · UNIFIED-Q★ — 미·한·일·중 주식 + 채권·원자재를 한 번에 배운 순위 모델(GitHub Actions 학습 · 워커 CPU 0).
    데이터: /api/unified-q(워커가 PUB uq.js 요약을 swrJson 10분 캐시로 · 같은 출처) 그대로 — 값을 지어내지 않는다. */
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { cached, getJSON } from "../data";
+import { ModelNet } from "./OmniStage";
+import { omniqNet } from "../gl/netScenes";
 import { type Tone, f1, n0, ago } from "../models";
 import { Badge, Bars, Empty, Facts, Kpis, Section } from "./ui";
 
@@ -17,6 +20,23 @@ export function Unified({ d, head }: { d: any; head: ReactNode }) {
   const m = (d && d.markets) || {}, ks = ["us", "kr", "jp", "cn", "alt"].filter((k) => m[k]);
   if (!ks.length) return <div>{head}<Empty>통합 모델 결과가 아직 올라오지 않았습니다.</Empty></div>;
   const speak = ks.filter((k) => m[k].gate && m[k].gate.speak);
+  /* [V33.964] ★구체(인공신경망) — OMNI-Q 와 같은 그림★ · 실제 5일 머리 LightGBM 구조(피처·gain·분기·나무) /api/unified-q-struct */
+  const [st, setSt] = useState<any>(() => cached("/api/unified-q-struct"));
+  useEffect(() => { let on = true; getJSON("/api/unified-q-struct").then((j) => { if (on && j && j.feat) setSt(j); }).catch(() => {}); return () => { on = false; }; }, []);
+  const net = useMemo(() => {
+    if (!st || !st.feat) return null;
+    const ad = { omniQ: { us: { featGroups: st.featGroups, featTop: st.featTop, nFeat: st.feat.length, view: {} } } };
+    const HD = ["5일 순위", "5·20일 평균", "20일 순위"];
+    return omniqNet(ad, "us", st, {
+      heads: HD, out: "시장별 순위 → 관문 통과 시장 매수", outLabel: "매수",
+      headRole: (k) => HD[k] + (k === 0 ? " — 관문을 재는 머리 · 통과 시장(" + (speak.map((x) => MK[x]).join(" · ") || "없음") + ")은 매수에 사용" : k === 1 ? " — 한국·일본 처방 라벨" : " — 20일 머리(기록 · 5그룹 모두 시장 전용보다 IC 높음)"),
+      outRole: "그날 시장마다(미·한·일·중·채권·원자재) 순위 — 관문 ①② 를 넘은 시장은 하위 절반을 사지 않고 상위 10% 를 먼저 본다",
+      head: "피처 " + st.feat.length + " → LightGBM 나무 " + (st.nTrees || "") + " → 머리 3 → 시장별 순위",
+      note: "통합 5일 머리 실제 구조 · 바깥 구 = 피처 전부(이름·gain·분기 실제 값) · 안쪽 구 = 묶음(종목 순위·원값·국면·시장) · 도는 고리 = 실제 나무(분기 → 그 피처로 선)",
+      grpDesc: "안쪽 구 — 종목 순위 · 종목 원값 · 국면(금리·달러·유가·금·변동성) · 시장 원핫",
+      headDesc: "가운데 고리 — 5일 · 5·20일 평균 · 20일 순위", outDesc: "시장별 순위 → 관문 통과 시장만 매수",
+    });
+  }, [st, speak.join(",")]);
   const ft = (d.featTop || []) as [string, number][], tot = ft.reduce((a, b) => a + (+b[1] || 0), 0) || 1;
   const rc = (k: string) => { const r = m[k].recipe5 || (d.recipe5 && d.recipe5[k]); return r ? (RC[r[0]] || r[0]) + " · " + (LB[r[1]] || r[1]) : "—"; };
   return (
@@ -28,6 +48,7 @@ export function Unified({ d, head }: { d: any; head: ReactNode }) {
         { k: "학습", v: ago(d.trainedAt), hint: "GitHub Actions · 평일 매일 · 금요일 관문 재측정" },
         { k: "기준일", v: (m.cn || m[ks[0]]).day || "—", hint: "시장마다 마지막 거래일" },
       ]} /></div>
+      <div className="mt-5">{net ? <ModelNet sc={net} name="UNIFIED-Q" /> : <Empty>구조는 다음 학습 회차부터 그립니다.</Empty>}</div>
       <Section title="시장별 관문(표본 밖 2020~ 연 단위 · 5일 머리)" aside="① 상위 10% 승률 95% 하한 > 50% · ② 연도 75% 이상 비용 뺀 초과 > 0">
         <div className="flex flex-col gap-2">
           {ks.map((k) => { const g = m[k].gate || {};

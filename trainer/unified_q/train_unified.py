@@ -253,9 +253,9 @@ PARAMS = dict(objective="regression", learning_rate=0.05, num_leaves=63, min_dat
               bagging_fraction=0.7, bagging_freq=1, lambda_l2=10.0, verbose=-1, num_threads=int(os.environ.get("UQ_THREADS", "2")), seed=7)
 
 
-def fit(X, y, rounds=300, init=None, params=None):
+def fit(X, y, rounds=300, init=None, params=None, names=None):
     p = dict(PARAMS, **(params or {}))
-    return lgb.train(p, lgb.Dataset(X, y, free_raw_data=True), rounds, init_model=init)
+    return lgb.train(p, lgb.Dataset(X, y, free_raw_data=True, feature_name=list(names) if names is not None else "auto"), rounds, init_model=init)
 
 
 # ───────── 평가 ─────────
@@ -416,12 +416,12 @@ def final_models(df):
     M = {"cols_pool": cols_p, "cols_sep": cols_s}
     for y in ("y5", "yb", "y20"):
         tr = df[df[y].notna()]
-        M["pool_" + y] = fit(tr[cols_p].values, tr[y].values)
+        M["pool_" + y] = fit(tr[cols_p].values, tr[y].values, names=cols_p)
     for g in GROUPS:
         kind, y = RECIPE5[g]
         if kind in ("sep", "ens"):
             tr = df[(df["grp"] == g) & df[y].notna()]
-            M["sep_%s_%s" % (g, y)] = fit(tr[cols_s].values, tr[y].values, params={"min_data_in_leaf": 100} if g == "alt" else None)
+            M["sep_%s_%s" % (g, y)] = fit(tr[cols_s].values, tr[y].values, params={"min_data_in_leaf": 100} if g == "alt" else None, names=cols_s)
     return M
 
 
@@ -451,6 +451,34 @@ def latest_scores(df, M, gates):
                   "bottom": list(r5.sort_values().index[:k]), "heads": {"r20": r20.to_dict()},
                   "top20": list(r20.sort_values(ascending=False).index[:k]), "gate": gates.get(g, {"speak": False})}
     return out
+
+
+def _fgroup(n):
+    return "종목 순위" if n.startswith("rk_") else "종목 원값" if n.startswith(("raw_", "is_bond")) else "시장" if n.startswith("g_") else "뉴스" if n.startswith("news_") else "국면"
+
+
+def model_struct(b, max_trees=240, max_splits=8, names=None):
+    """[V33.964] 화면(두뇌관측 구체)용 구조 — /api/omniq-struct 와 같은 모양(feat·gain·split·trees[분기 피처 번호]·nTrees·leaves) + 묶음·상위 피처."""
+    names = list(names or b.feature_name())
+    gain = b.feature_importance("gain").astype(float)
+    split = b.feature_importance("split").astype(int)
+    tot = float(gain.sum()) or 1.0
+    trees = []
+    for t in b.dump_model().get("tree_info", [])[:max_trees]:
+        out, st = [], [t.get("tree_structure") or {}]
+        while st and len(out) < max_splits:
+            nd = st.pop(0)
+            if "split_feature" in nd:
+                out.append(int(nd["split_feature"]))
+                st += [nd.get("left_child") or {}, nd.get("right_child") or {}]
+        trees.append(out)
+    groups = {}
+    for n in names:
+        groups[_fgroup(n)] = groups.get(_fgroup(n), 0) + 1
+    order = sorted(range(len(names)), key=lambda i: -gain[i])
+    return {"feat": names, "gain": [round(g / tot, 5) for g in gain], "split": [int(x) for x in split], "trees": trees,
+            "nTrees": int(b.num_trees()), "leaves": int(PARAMS["num_leaves"]), "featGroups": groups,
+            "featTop": [{"name": names[i], "share": round(float(100 * gain[i] / tot), 2)} for i in order[:20]]}
 
 
 def main():
@@ -485,7 +513,8 @@ def main():
             b.save_model(os.path.join(HERE, fn)); lgb_files[k] = fn
     sc = latest_scores(df, M, gates)
     imp = sorted(zip(M["cols_pool"], M["pool_y5"].feature_importance("gain")), key=lambda t: -t[1])[:25]
-    json.dump({"trainedAt": int(time.time() * 1000), "recipe5": RECIPE5, "news": USE_NEWS, "models": lgb_files,
+    struct = model_struct(M["pool_y5"], names=M["cols_pool"])
+    json.dump({"trainedAt": int(time.time() * 1000), "recipe5": RECIPE5, "news": USE_NEWS, "models": lgb_files, "struct": struct,
                "featTop": [[n, round(float(v), 1)] for n, v in imp], "markets": sc},
               open(os.path.join(HERE, "scores_latest.json"), "w"), ensure_ascii=False)
     LOG("저장: %s · scores_latest.json · gates=%s" % (", ".join(lgb_files.values()), {g: v.get("speak") for g, v in gates.items()}))

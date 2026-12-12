@@ -12,6 +12,11 @@
 
 ## Current handoff
 
+### V33.964 (2026-12-12) UNIFIED-Q 구체(인공신경망 그림 · OMNI-Q 와 같은 디자인) — 사용자 "새 모델도 구체처럼 · 노드 보이게"
+- 학습기 model_struct(5일 머리 LightGBM: 피처·gain·분기·나무 240그루 분기 피처 · 묶음 종목 순위/원값/국면/시장) → 업로드 struct → PUB pub/f/uq_struct.js → GET /api/unified-q-struct(swrJson 10분)
+- 학습기 fit 에 피처 이름(종전 Column_N) · studio netScenes.omniqNet 에 opt(머리·출력·설명) → Unified.tsx 가 같은 그림 + 노드 카드
+- 사용자 요청 "관문 전부 통과 · OMNI-Q·매매법 AI 퇴역 · NLP 뉴스·재무·정세" — 관문을 낮추지 않는다(정직) · 퇴역은 v2 가 시장별로 이긴 뒤 · 학습 에이전트가 v2(매매법 신호·동물원 피처·뉴스 NLP 시점 자료·ETF 원자재) 실험 중
+
 ### V33.963 (2026-12-12) 두뇌관측 UNIFIED-Q 탭
 - studio/src/views/Unified.tsx(새) · models/data/App/Detail 배선 · 데이터 = data.lux-inv.com/pub/f/uq.js(워커 요청 0) · 시장별 관문 표(승률·하한·t·연도·상태) · 피처 gain · 처방·오늘 상위 · 뺀 것·주의
 - 번들 재빌드(cd studio && pnpm install && npx vite build && cp dist/brain-studio.js ../public/) · tsc 오류는 원래 있던 omniGL·PlaybookDeck 등(새 파일 0)

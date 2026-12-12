@@ -20,4 +20,6 @@ chk(/function uqCard\(g\)/.test(A) && /pub\/f\/uq\.js/.test(A) && /매수에 사
 chk(/path === "\/api\/unified-q" && request\.method === "GET"\) \{\s*return await swrJson\("uq:sum"/.test(S), "읽기 = swrJson 캐시(사람 수와 무관)", "/api/unified-q GET 캐시 없음");
 const BS = fs.readFileSync("public/brain-studio.js", "utf8"), UV = fs.readFileSync("studio/src/views/Unified.tsx", "utf8");
 chk(/\/api\/unified-q/.test(BS) && /UNIFIED-Q/.test(BS) && /export function Unified/.test(UV), "두뇌관측(brain-studio 번들)에 UNIFIED-Q 탭 · 같은 출처 /api/unified-q(swrJson)", "brain-studio 번들에 UNIFIED-Q 가 없다(재빌드 필요)");
+chk(/def model_struct\(/.test(T) && /"struct": struct/.test(T) && /"pub\/f\/uq_struct\.js"/.test(S) && /path === "\/api\/unified-q-struct"\) \{[\s\S]{0,120}swrJson\("uq:struct"/.test(S) && /omniqNet\(ad, "us", st, \{/.test(UV),
+  "구체: 학습기가 실제 구조를 내고 · 워커가 저장 · swrJson 으로 · OMNI-Q 와 같은 그림(omniqNet)", "UNIFIED-Q 구체 배선이 끊겼다");
 if (fail) { console.log("\n✗ " + fail + "건 실패"); process.exit(1); } console.log("\n✓ UNIFIED-Q 계약 통과");

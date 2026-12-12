@@ -4,7 +4,7 @@ import json, os, sys
 import requests
 HERE = os.path.dirname(os.path.abspath(__file__))
 j = json.load(open(os.path.join(HERE, "scores_latest.json")))
-body = {"trainedAt": j.get("trainedAt"), "recipe5": j.get("recipe5"), "news": j.get("news"), "featTop": (j.get("featTop") or [])[:25], "markets": j.get("markets") or {}}
+body = {"trainedAt": j.get("trainedAt"), "recipe5": j.get("recipe5"), "news": j.get("news"), "featTop": (j.get("featTop") or [])[:25], "markets": j.get("markets") or {}, "struct": j.get("struct")}
 for g, m in body["markets"].items():
     print("  ·", g, m.get("day"), "n=%s" % m.get("n"), "speak=%s" % (m.get("gate") or {}).get("speak"), "top:", ",".join((m.get("top") or [])[:5]))
 # 기존 학습기(omniq_gha)와 같은 방식(requests) — 파이썬 기본 urllib 은 Cloudflare 가 403 으로 막았다(V33.962 첫 회차)
