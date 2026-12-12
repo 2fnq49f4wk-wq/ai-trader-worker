@@ -52,6 +52,12 @@ jobs:
         with:
           path: trainer/unified_q/gates.json
           key: uq-gates-${{ github.run_id }}
+      - name: 뉴스 헤드라인 쌓기(NLP 이력 · 실패해도 학습 결과 업로드는 진행)
+        continue-on-error: true
+        env:
+          BASE_URL: ${{ steps.url.outputs.url }}
+          TRAIN_KEY: ${{ secrets.TRAIN_KEY }}
+        run: python3 trainer/unified_q/news_collect.py
       - name: 워커에 결과 올리기
         env:
           BASE_URL: ${{ steps.url.outputs.url }}

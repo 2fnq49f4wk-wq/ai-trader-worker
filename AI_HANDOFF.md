@@ -12,6 +12,15 @@
 
 ## Current handoff
 
+### V33.965 (2026-12-12) UNIFIED-Q v2 — 대체자산 관문 통과 · 매매법 신호 흡수 · 뉴스 이력 쌓기
+- 학습 에이전트(umodel2) 결과 반영: 원자재 = 롤 갭 없는 ETF 14종(GLD·SLV·PPLT·PALL·CPER·DBB·USO·BNO·UNG·DBA·WEAT·CORN·SOYB·CANE) · 채권 ETF +9(TIP·LQD·HYG·EMB·BND·AGG·MUB·BNDX·JNK)
+  · 동물원 계열 33 + 매매법 신호 47(strategy_catalog 그대로 import · pb5_/pbf_/pbd_) · 한국 단독 모델은 v1 피처(새 피처로 띠 순초과 12.8→0.9%) · 일본 처방 pool/yb · 안정 정렬
+- 표본 밖(에이전트 로컬): alt hit .542 · lb .516 · 6/7 → ★발언★(종전 .490) · cn .532/.511 6/7 발언 · jp .512/.492 · kr .516/.499 · us .506/.485 — 판 사이 노이즈 lb ±.004 · 연도 ±2 → alt g1 만 확실
+- OMNI-Q 대체 안 함: 같은 계산(겹침 미보정)으로도 미 .497 vs OMNI-Q .511 · 한 .511 vs .533 → 미·한은 OMNI-Q·매매법 AI 유지(사용자 요청 '퇴역' 은 이긴 시장부터)
+- 대체 슬리브(runAltSleeveCycle): 관문 통과 시 통합 점수 하위 절반 매수 안 함(UQ_ALT_MAP 원자재 선물 → 같은 원자재 ETF)
+- 뉴스 NLP: 시점 정합 이력이 없다(네이버 모바일 1~2년 · GDELT 응답 없음) → news_collect.py 가 날마다 헤드라인(한 150·미 200·일 150·중 150) → POST /api/uq-news → R2 uqnews/<날짜>.json · 1년 뒤 표본 밖 시험
+- 다음: GHA --eval 로 관문 확정(gates.json 캐시 갱신) · 시드 평균 판정 · OMNI-Q g1 겹침 보정 검토 · 재무·정세 시점 자료
+
 ### V33.964 (2026-12-12) UNIFIED-Q 구체(인공신경망 그림 · OMNI-Q 와 같은 디자인) — 사용자 "새 모델도 구체처럼 · 노드 보이게"
 - 학습기 model_struct(5일 머리 LightGBM: 피처·gain·분기·나무 240그루 분기 피처 · 묶음 종목 순위/원값/국면/시장) → 업로드 struct → PUB pub/f/uq_struct.js → GET /api/unified-q-struct(swrJson 10분)
 - 학습기 fit 에 피처 이름(종전 Column_N) · studio netScenes.omniqNet 에 opt(머리·출력·설명) → Unified.tsx 가 같은 그림 + 노드 카드

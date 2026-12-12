@@ -138,6 +138,104 @@ def asset_feats(P, idx_ret):
     beta = (mxy.sub(mr.mul(mi, axis=0))).div(vi, axis=0)
     F["beta120"] = beta
     F["ivol60"] = (r - beta.mul(ir, axis=0)).rolling(60, min_periods=30).std()
+    if FEAT2:
+        F.update(asset_feats2(a, c, o, h, l, v, r, ir, beta, F))
+    if FEATPB:
+        F.update(asset_feats_pb(P))
+    return F
+
+
+FEATPB = os.environ.get("UQ_FEATPB", "1") == "1"
+
+
+def _days_since(S, cap=20):
+    """신호(bool 넓은 표)가 마지막으로 뜬 뒤 지난 거래일(최대 cap)."""
+    n = np.arange(len(S), dtype=float)[:, None]
+    last = pd.DataFrame(np.where(S.values, n, np.nan), index=S.index, columns=S.columns).ffill()
+    return (pd.DataFrame(n - last.values, index=S.index, columns=S.columns)).clip(upper=cap).fillna(cap)
+
+
+def asset_feats_pb(P):
+    """[umodel2] ★매매법 AI 지식 흡수★ — strategy_catalog(매매법 도감 31종, omni_q._pb_feats 와 같은 원천)의 신호를 피처로:
+    매매법별 최근 5일 발생 수(pb5_*) · 계열별 오늘 발생 수(pbf_*) · 계열별 마지막 발생 후 경과일(pbd_*). 수정주가 기준."""
+    md = os.path.join(HERE, "..", "modal")   # 저장소에서는 trainer/modal/strategy_catalog.py 를 그대로 쓴다(사본 금지)
+    if os.path.isdir(md) and md not in sys.path:
+        sys.path.append(md)
+    import strategy_catalog as CAT
+    k = (P["a"] / P["c"]).ffill(limit=3)
+    sig = CAT.signals({"open": P["o"] * k, "high": P["h"] * k, "low": P["l"] * k, "close": P["a"].ffill(limit=3), "volume": P["v"]})
+    fam = {d["id"]: d["family"] for d in CAT.describe()}
+    live = P["a"].notna()
+    F, byfam = {}, {}
+    for pid, S in sig.items():
+        S = S.fillna(False).astype(bool)
+        F["pb5_" + pid] = S.astype(float).rolling(5, min_periods=1).sum().where(live)
+        byfam.setdefault(fam.get(pid, "x"), []).append(S)
+    for fm, L in byfam.items():
+        cnt = sum(x.astype(float) for x in L)
+        F["pbf_" + fm] = cnt.where(live)
+        F["pbd_" + fm] = _days_since(cnt > 0).where(live)
+    return F
+
+
+FEAT2 = os.environ.get("UQ_FEAT2", "1") == "1"
+V1_FEATS = {"ret1", "ret5", "ret10", "ret20", "ret60", "ret120", "mom12_1", "mom6_1", "vol20", "vol60", "dvol20", "skew60", "max5", "ma20", "ma50",
+            "ma200", "hi252", "lo252", "rsi14", "rsi2", "bbz", "ldv60", "vratio", "amihud", "gap", "range20", "clv", "xs5", "xs20", "xs60", "beta120", "ivol60"}
+
+
+def asset_feats2(a, c, o, h, l, v, r, ir, beta, F0):
+    """[umodel2] 일봉 OHLCV 만으로 만드는 추가 계열(omni_q 동물원·학술 팩터에서 고름):
+    다지평 반전 · 변동성의 변동성 · 왜도/첨도 · 비유동성 · 복권(최대/최소 수익) · 상승/하락 거래량 비 · 갭/장중 분해 ·
+    여러 창의 고점/저점 거리 · 잔차 모멘텀 · 같은 달 계절성 · alpha101_040/044(고가-거래량 상관) · 추세 적합도."""
+    F = {}
+    lo = np.log(a)
+    for n in (2, 3):
+        F["ret%d" % n] = a / a.shift(n) - 1
+    F["rev21_5"] = a.shift(5) / a.shift(21) - 1                  # 1개월 반전(최근 1주 제외)
+    F["mom3_1"] = a.shift(21) / a.shift(63) - 1
+    F["ret250"] = a / a.shift(250) - 1
+    vol20 = F0["vol20"]
+    F["vov60"] = vol20.rolling(60, min_periods=30).std() / vol20.rolling(60, min_periods=30).mean()
+    F["vol_ratio"] = r.rolling(5, min_periods=3).std() / F0["vol60"]
+    F["skew20"] = r.rolling(20, min_periods=15).skew()
+    F["skew250"] = r.rolling(250, min_periods=120).skew()
+    F["kurt60"] = r.rolling(60, min_periods=30).kurt()
+    dv = (c * v).replace(0, np.nan)
+    F["amihud120"] = np.log((r.abs() / dv).rolling(120, min_periods=60).mean() + 1e-15)
+    F["min20"] = r.rolling(20, min_periods=10).min()
+    F["max60"] = r.rolling(60, min_periods=30).max()
+    upv = v.where(r > 0, 0.0).rolling(20, min_periods=10).sum()
+    dnv = v.where(r < 0, 0.0).rolling(20, min_periods=10).sum()
+    F["udvol20"] = np.log((upv + 1) / (dnv + 1))
+    ov = (o / c.shift(1) - 1).clip(-0.5, 0.5)
+    intra = (c / o - 1).clip(-0.5, 0.5)
+    F["gap_m20"] = ov.rolling(20, min_periods=10).mean()
+    F["gap_sd20"] = ov.rolling(20, min_periods=10).std()
+    F["intra_m20"] = intra.rolling(20, min_periods=10).mean()
+    F["intra_m5"] = intra.rolling(5, min_periods=3).mean()
+    F["gapmax60"] = ov.abs().rolling(60, min_periods=30).max()
+    for n in (20, 60):
+        hh = h.rolling(n, min_periods=n // 2).max()
+        ll = l.rolling(n, min_periods=n // 2).min()
+        F["hi%d" % n] = c / hh - 1
+        F["lo%d" % n] = c / ll - 1
+        F["stoch%d" % n] = (c - ll) / (hh - ll).replace(0, np.nan)
+    F["range_ratio"] = ((h - l) / c).rolling(5, min_periods=3).mean() / ((h - l) / c).rolling(60, min_periods=30).mean()
+    F["ma5_20"] = a.rolling(5, min_periods=3).mean() / a.rolling(20, min_periods=10).mean() - 1
+    F["vtrend"] = v.rolling(20, min_periods=10).mean() / v.rolling(120, min_periods=60).mean()
+    res = (r - beta.mul(ir, axis=0)).clip(-0.5, 0.5)
+    rs = res.shift(21).rolling(231, min_periods=120)
+    F["resmom"] = rs.mean() / rs.std()                            # 잔차(베타 뺀) 12-1 모멘텀 / 잔차 변동성
+    F["resrev5"] = res.rolling(5, min_periods=3).sum()
+    seas = [a.shift(252 * k - 21) / a.shift(252 * k) - 1 for k in (1, 2, 3, 4)]
+    F["seas21"] = sum(x.fillna(0) for x in seas) / sum(x.notna().astype(float) for x in seas).replace(0, np.nan)
+    F["a040"] = -h.rolling(10, min_periods=8).std().rank(axis=1, pct=True) * h.rolling(10, min_periods=8).corr(v)
+    F["a044"] = -h.rolling(5, min_periods=5).corr(v.rank(axis=1, pct=True))
+    F["pvcorr20"] = r.rolling(20, min_periods=10).corr(v.pct_change(fill_method=None).clip(-5, 5))
+    t = pd.Series(np.arange(len(a), dtype=float), index=a.index)
+    F["trend60"] = lo.apply(lambda col: col.rolling(60, min_periods=30).corr(t))
+    for k in list(F):
+        F[k] = F[k].replace([np.inf, -np.inf], np.nan)
     return F
 
 
@@ -180,7 +278,7 @@ def build(fetch=True):
     t0 = time.time()
     u = fd.universe()
     uni = dict(u)
-    uni["alt"] = fd.ALT_CM + fd.ALT_BD
+    uni["alt"] = fd.alt_syms()
     if fetch:
         syms = [s for k in uni for s in uni[k]] + fd.MACRO
         for s in syms:
@@ -210,7 +308,7 @@ def build(fetch=True):
         stk["grp"] = g
         stk = stk[stk["live"] & stk["ret20"].notna()].drop(columns="live")
         if g == "alt":
-            stk["is_bond"] = stk["sym"].isin(fd.ALT_BD).astype(np.float32)
+            stk["is_bond"] = stk["sym"].isin(fd.alt_bonds()).astype(np.float32)
         else:
             stk["is_bond"] = np.float32(0)
         Rdf = pd.DataFrame({k: v.values for k, v in R.items()}, index=cal).astype(np.float32)
@@ -221,6 +319,7 @@ def build(fetch=True):
         LOG("  %s: %d종목 %d일 · %d행 (%.0fs)" % (g, A.shape[1], len(cal), len(stk), time.time() - t0))
     df = pd.concat(rows, ignore_index=True)
     stock_cols = list(F.keys())
+    V2_FEATS.update(k for k in stock_cols if k not in V1_FEATS)
     reg_cols = sorted(set(c for c in df.columns if c not in stock_cols + ["date", "sym", "grp", "f5", "f20", "is_bond"]))
     # 그룹·날짜 내 순위(횡단면) — 원값 대신 순위로 시장 간 척도 차이를 없앤다. 몇 개는 원값도 둔다(국면과 상호작용).
     gb = df.groupby(["grp", "date"], sort=False)
@@ -238,9 +337,15 @@ def build(fetch=True):
     return df, meta
 
 
-def feat_cols(df, pooled=True, news=True):
+V1_ONLY = set(os.environ.get("UQ_V1_ONLY", "kr").split(",")) - {""}   # [umodel2] 단독 모델이 새 피처로 띠 수익을 잃은 그룹(kr)은 v1 피처만
+V2_FEATS = set()
+
+
+def feat_cols(df, pooled=True, news=True, grp=None):
     cols = [c for c in df.columns if c.startswith(("rk_", "raw_")) or c in ("is_bond",)]
-    reg = [c for c in df.columns if c not in cols and c not in ("date", "sym", "grp", "f5", "f20", "y5", "y20", "yb", "n_cs") and not c.startswith("g_")]
+    if grp in V1_ONLY:
+        cols = [c for c in cols if c[3:] not in V2_FEATS]
+    reg = [c for c in df.columns if not c.startswith(("rk_", "raw_", "g_")) and c not in ("is_bond", "date", "sym", "grp", "f5", "f20", "y5", "y20", "yb", "n_cs")]
     if not news:
         reg = [c for c in reg if not c.startswith("news_")]
     cols += reg
@@ -322,7 +427,7 @@ def metrics(sub, score_col, fcol, h, g):
 
 def walk_forward(df, years, variants, sample_every=2):
     """연 단위 퍼지 전진: 시험 연도 Y 직전까지(임베고 EMBARGO 거래일) 학습 → Y 채점."""
-    df = df.sort_values("date").reset_index(drop=True)
+    df = df.sort_values(["date", "grp", "sym"], kind="mergesort").reset_index(drop=True)   # [umodel2] 안정 정렬 — 알트 구성 변화가 다른 그룹 학습 행 순서(배깅 표본)를 흔들지 않게
     alld = np.array(sorted(df["date"].unique()))
     tr_days = set(alld[::sample_every])
     oos = []
@@ -355,11 +460,12 @@ def walk_forward(df, years, variants, sample_every=2):
             else:
                 te[name] = np.nan
                 for g in GROUPS:
+                    cg = feat_cols(df, pooled=False, news=spec.get("news", True), grp=g)
                     tr = df[trm & (df["grp"] == g) & df[ycol].notna()]
                     mp = {"min_data_in_leaf": 100} if g == "alt" else {}
-                    b = fit(tr[cols].values, tr[ycol].values, spec.get("rounds", 300), params=mp)
+                    b = fit(tr[cg].values, tr[ycol].values, spec.get("rounds", 300), params=mp)
                     m = te["grp"] == g
-                    te.loc[m, name] = b.predict(te.loc[m, cols].values)
+                    te.loc[m, name] = b.predict(te.loc[m, cg].values)
         te["mom"] = te["rk_mom12_1"]
         te["rev5"] = 1 - te["rk_ret5"]
         te = te[["date", "sym", "grp", "f5", "f20"] + list(variants) + ["mom", "rev5"]]
@@ -384,7 +490,7 @@ def report(oos, names):
 
 # ★운영 처방(퍼지 전진 v2 결과로 정함 — REPORT.md)★ 5일 머리: 시장마다 통합/단독/평균 · 20일 머리: 전 시장 통합.
 #   뉴스 지수(GPR·EPU)는 표본 밖에서 일관되게 돕지 못해 기본 제외(UQ_NEWS=1 로 다시 켠다).
-RECIPE5 = {"us": ("pool", "y5"), "kr": ("sep", "yb"), "jp": ("ens", "yb"), "cn": ("sep", "y5"), "alt": ("pool", "y5")}
+RECIPE5 = {"us": ("pool", "y5"), "kr": ("sep", "yb"), "jp": ("pool", "yb"), "cn": ("sep", "y5"), "alt": ("pool", "y5")}   # [umodel2] jp ens/yb→pool/yb
 USE_NEWS = os.environ.get("UQ_NEWS", "0") == "1"
 
 
@@ -414,6 +520,8 @@ def _rank(v):
 def final_models(df):
     cols_p, cols_s = feat_cols(df, True, USE_NEWS), feat_cols(df, False, USE_NEWS)
     M = {"cols_pool": cols_p, "cols_sep": cols_s}
+    for g in GROUPS:
+        M["cols_sep_" + g] = feat_cols(df, False, USE_NEWS, grp=g)
     for y in ("y5", "yb", "y20"):
         tr = df[df[y].notna()]
         M["pool_" + y] = fit(tr[cols_p].values, tr[y].values, names=cols_p)
@@ -421,14 +529,14 @@ def final_models(df):
         kind, y = RECIPE5[g]
         if kind in ("sep", "ens"):
             tr = df[(df["grp"] == g) & df[y].notna()]
-            M["sep_%s_%s" % (g, y)] = fit(tr[cols_s].values, tr[y].values, params={"min_data_in_leaf": 100} if g == "alt" else None, names=cols_s)
+            M["sep_%s_%s" % (g, y)] = fit(tr[M["cols_sep_" + g]].values, tr[y].values, params={"min_data_in_leaf": 100} if g == "alt" else None, names=M["cols_sep_" + g])
     return M
 
 
 def predict5(M, g, x):
     kind, y = RECIPE5[g]
     pp = M["pool_" + y].predict(x[M["cols_pool"]].values) if kind in ("pool", "ens") else None
-    ps = M["sep_%s_%s" % (g, y)].predict(x[M["cols_sep"]].values) if kind in ("sep", "ens") else None
+    ps = M["sep_%s_%s" % (g, y)].predict(x[M["cols_sep_" + g]].values) if kind in ("sep", "ens") else None
     if kind == "pool":
         return pp
     if kind == "sep":
@@ -454,7 +562,8 @@ def latest_scores(df, M, gates):
 
 
 def _fgroup(n):
-    return "종목 순위" if n.startswith("rk_") else "종목 원값" if n.startswith(("raw_", "is_bond")) else "시장" if n.startswith("g_") else "뉴스" if n.startswith("news_") else "국면"
+    return ("종목 순위" if n.startswith("rk_") else "종목 원값" if n.startswith(("raw_", "is_bond")) else "시장" if n.startswith("g_")
+            else "매매법 신호" if n.startswith(("pb5_", "pbf_", "pbd_")) else "뉴스" if n.startswith("news_") else "국면")
 
 
 def model_struct(b, max_trees=240, max_splits=8, names=None):
@@ -476,7 +585,7 @@ def model_struct(b, max_trees=240, max_splits=8, names=None):
     for n in names:
         groups[_fgroup(n)] = groups.get(_fgroup(n), 0) + 1
     order = sorted(range(len(names)), key=lambda i: -gain[i])
-    return {"feat": names, "gain": [round(g / tot, 5) for g in gain], "split": [int(x) for x in split], "trees": trees,
+    return {"feat": names, "gain": [round(float(g / tot), 5) for g in gain], "split": [int(x) for x in split], "trees": trees,
             "nTrees": int(b.num_trees()), "leaves": int(PARAMS["num_leaves"]), "featGroups": groups,
             "featTop": [{"name": names[i], "share": round(float(100 * gain[i] / tot), 2)} for i in order[:20]]}
 
@@ -485,10 +594,10 @@ def main():
     args = sys.argv[1:]
     df, meta = build(fetch="--no-fetch" not in args)
     gates = {}
-    gp = os.path.join(HERE, "gates.json")
+    gp = os.path.join(HERE, os.environ.get("UQ_GATES", "gates.json"))
     if "--eval" in args:
         global TAG
-        TAG = "prod"
+        TAG = os.environ.get("UQ_TAG", "prod")
         variants = {"pnn5": {"pooled": True, "y": "y5", "news": USE_NEWS}, "snn5": {"pooled": False, "y": "y5", "news": USE_NEWS},
                     "pnnb5": {"pooled": True, "y": "yb", "news": USE_NEWS}, "snnb5": {"pooled": False, "y": "yb", "news": USE_NEWS}}
         o = walk_forward(df, list(range(2020, 2027)), variants)
@@ -503,6 +612,8 @@ def main():
                 col = a_ if kind == "pool" else b_
             gates[g] = gate_stats(o, g, col)
         json.dump(gates, open(gp, "w"), indent=1)
+        if "--eval-only" in args:
+            return
     elif os.path.exists(gp):
         gates = json.load(open(gp))
     M = final_models(df)

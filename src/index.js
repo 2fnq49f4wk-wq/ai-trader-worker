@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.964";
+const _BUILD_VER = "V33.965";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -26917,7 +26917,10 @@ async function executeSellAlt(DB, sleeve, symbol, pos, sellQty, price, reason, c
   return { pnlPct: pnlPct, cash: cash };
 }
 // 실시간 슬리브 사이클 — 시세 fetch+저장+swing 매매. 거래시간 아니면 스킵.
+/* [V33.965] UNIFIED-Q 대체자산 그룹은 롤 갭 없는 ETF 로 배운다 — 사이트 원자재 선물 ↔ 같은 원자재 ETF(채권 ETF 는 같은 기호) */
+const UQ_ALT_MAP = { "GC=F": "GLD", "SI=F": "SLV", "PL=F": "PPLT", "HG=F": "CPER", "CL=F": "USO", "BZ=F": "BNO", "NG=F": "UNG", "ZW=F": "WEAT", "ZC=F": "CORN", "ZS=F": "SOYB" };
 async function runAltSleeveCycle(env, key, shared) {
+  let _uqAlt = null; try { _uqAlt = uqFor(await uqLoad(env), "alt", Date.now()); } catch (e) {}
   const DB = env.DB;
   const cfg = (shared && shared.cfg) || migrateCfgToMarkets(Object.assign({}, DEFAULT_CFG, await getState(DB, "cfg", {})));
   const sleeve = _altSleeve(key, cfg);
@@ -26983,6 +26986,8 @@ async function runAltSleeveCycle(env, key, shared) {
          실적: 원자재 SW_GOLDEN 44건 평균 +5.1% · 승률 77%. 슬리브 스위치(cfg.altEntries === false)로만 끈다. */
       if (cfg.altEntries === false) continue;
       void _aiReadyAlt;
+      /* [V33.965] ★통합 모델(UNIFIED-Q) 대체자산 관문 통과 시★ 하위 절반은 사지 않는다(점수 없는 종목은 종전 규칙) — 원자재 선물은 같은 원자재 ETF 점수로 */
+      { const _ur = _uqAlt ? _uqAlt.sc[UQ_ALT_MAP[symbol] || symbol] : null; if (_ur != null && +_ur < 0.5) continue; }
       const signals = evaluateBuySignals_swing(price, dayPct, dd, cfg);
       if (!signals || signals.length === 0) continue;
       const best = _swingPick(signals);   // [V33.594] soloBlock 제외
@@ -34786,6 +34791,23 @@ async function handleRequest(request, env, ctx, _inner) {
     /* [V33.962] ★UNIFIED-Q 통합 모델 결과 받기(학습키)★ — GitHub Actions(trainer/unified_q)가 미·한·일·중·대체(채권·원자재) 점수를 올린다.
        워커는 저장만: R2 MODELS uq/all.json(전체 점수 · 아시아 엔진이 읽음) + PUB pub/f/uq.js(화면 요약 · CDN 10분). D1 0 · 학습 CPU 0. */
     /* [V33.963] 두뇌관측(UNIFIED-Q 탭)용 같은 출처 읽기 — PUB 요약을 swrJson(10분 · 엣지/R2)으로 · 보는 사람 수와 무관하게 R2 읽기 10분 1회 */
+    /* [V33.965] 뉴스 헤드라인 일일 이력(학습키) — R2 MODELS uqnews/<날짜>.json 하루 1행 · D1 0 · 학습기가 1년 뒤 시점 정합 NLP 시험에 쓴다 */
+    if (path === "/api/uq-news") {
+      const au = _trainAuthed(); if (!au.ok) return Response.json({ error: au.msg }, { status: au.code, headers: cors });
+      const M = env.MODELS; if (!M) return Response.json({ error: "R2 미바인딩" }, { status: 503, headers: cors });
+      if (request.method === "POST") {
+        let b = null; try { b = await request.json(); } catch (e) {}
+        const day = String((b && b.day) || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !b.news) return Response.json({ error: "day/news" }, { status: 400, headers: cors });
+        const txt = JSON.stringify({ day: day, at: _num(b.at, Date.now()), news: b.news });
+        if (txt.length > 6000000) return Response.json({ error: "too big" }, { status: 413, headers: cors });
+        await M.put("uqnews/" + day + ".json", txt);
+        return Response.json({ ok: true, day: day, bytes: txt.length }, { headers: cors });
+      }
+      const day = url.searchParams.get("day");
+      if (day) { const o = await M.get("uqnews/" + day + ".json"); return o ? new Response(o.body, { headers: Object.assign({}, cors, { "content-type": "application/json; charset=utf-8" }) }) : Response.json({ error: "없음" }, { status: 404, headers: cors }); }
+      const ls = await M.list({ prefix: "uqnews/", limit: 1000 });
+      return Response.json({ ok: true, days: (ls.objects || []).map(function (o) { return o.key.slice(7, 17); }) }, { headers: cors });
+    }
     if (path === "/api/unified-q-struct") {   // [V33.964] 두뇌관측 UNIFIED-Q 구체 — swrJson 10분(사람 수와 무관)
       return await swrJson("uq:struct", 10 * 60000, 24 * 3600000, async function () {
         let j = null; try { const o = env.PUB && await env.PUB.get("pub/f/uq_struct.js"); j = o ? JSON.parse(await o.text()) : null; } catch (e) {}

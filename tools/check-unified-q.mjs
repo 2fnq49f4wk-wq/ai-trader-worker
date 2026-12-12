@@ -22,4 +22,9 @@ const BS = fs.readFileSync("public/brain-studio.js", "utf8"), UV = fs.readFileSy
 chk(/\/api\/unified-q/.test(BS) && /UNIFIED-Q/.test(BS) && /export function Unified/.test(UV), "두뇌관측(brain-studio 번들)에 UNIFIED-Q 탭 · 같은 출처 /api/unified-q(swrJson)", "brain-studio 번들에 UNIFIED-Q 가 없다(재빌드 필요)");
 chk(/def model_struct\(/.test(T) && /"struct": struct/.test(T) && /"pub\/f\/uq_struct\.js"/.test(S) && /path === "\/api\/unified-q-struct"\) \{[\s\S]{0,120}swrJson\("uq:struct"/.test(S) && /omniqNet\(ad, "us", st, \{/.test(UV),
   "구체: 학습기가 실제 구조를 내고 · 워커가 저장 · swrJson 으로 · OMNI-Q 와 같은 그림(omniqNet)", "UNIFIED-Q 구체 배선이 끊겼다");
+chk(/const UQ_ALT_MAP = \{ "GC=F": "GLD"/.test(S) && /_uqAlt = uqFor\(await uqLoad\(env\), "alt", Date\.now\(\)\)/.test(S) && /if \(_ur != null && \+_ur < 0\.5\) continue;/.test(S), "대체 슬리브: 관문 통과 시 하위 절반 제외(원자재 선물 = 같은 원자재 ETF 점수)", "대체 슬리브 통합 모델 거르기 없음");
+const NB = S.slice(S.indexOf('if (path === "/api/uq-news") {'), S.indexOf('if (path === "/api/unified-q-struct") {'));
+chk(NB.length > 200 && /_trainAuthed\(\)/.test(NB) && /M\.put\("uqnews\/" \+ day/.test(NB) && !/DB\.prepare|setState\(/.test(NB), "뉴스 이력: 학습키 · R2 하루 1행 · D1 0", "/api/uq-news 결함");
+chk(/news_collect\.py/.test(W) && /continue-on-error: true/.test(W), "GHA 가 날마다 헤드라인을 쌓는다(실패해도 학습 업로드 진행)", "뉴스 수집 단계 없음");
+chk(/def asset_feats_pb\(/.test(T) && /import strategy_catalog as CAT/.test(T) && /V1_ONLY/.test(T) && /kind="mergesort"/.test(T), "v2: 매매법 신호 피처 · 한국 v1 피처 고정 · 안정 정렬", "v2 학습기 변경이 빠졌다");
 if (fail) { console.log("\n✗ " + fail + "건 실패"); process.exit(1); } console.log("\n✓ UNIFIED-Q 계약 통과");
