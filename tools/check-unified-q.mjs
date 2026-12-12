@@ -17,4 +17,7 @@ chk(/trainer\/unified_q\/raw\//.test(G) && /trainer\/unified_q\/\*\.pkl/.test(G)
 chk(/def gate_stats/.test(T) && /lb > 0\.5 and pos >= 0\.75/.test(T), "관문 = 승률 95% 하한 > 50% · 연도 75% 양수", "관문 정의가 바뀌었다");
 chk(/x-train-key/.test(UP) && /\/api\/unified-q/.test(UP), "업로더 → /api/unified-q", "업로더 결함");
 chk(/function uqCard\(g\)/.test(A) && /pub\/f\/uq\.js/.test(A) && /매수에 사용/.test(A), "화면: 아시아 탭에 통합 모델 관문 표·상위 종목", "아시아 탭 통합 모델 카드 없음");
+chk(/path === "\/api\/unified-q" && request\.method === "GET"\) \{\s*return await swrJson\("uq:sum"/.test(S), "읽기 = swrJson 캐시(사람 수와 무관)", "/api/unified-q GET 캐시 없음");
+const BS = fs.readFileSync("public/brain-studio.js", "utf8"), UV = fs.readFileSync("studio/src/views/Unified.tsx", "utf8");
+chk(/\/api\/unified-q/.test(BS) && /UNIFIED-Q/.test(BS) && /export function Unified/.test(UV), "두뇌관측(brain-studio 번들)에 UNIFIED-Q 탭 · 같은 출처 /api/unified-q(swrJson)", "brain-studio 번들에 UNIFIED-Q 가 없다(재빌드 필요)");
 if (fail) { console.log("\n✗ " + fail + "건 실패"); process.exit(1); } console.log("\n✓ UNIFIED-Q 계약 통과");

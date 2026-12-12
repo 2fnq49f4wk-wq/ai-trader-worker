@@ -12,6 +12,11 @@
 
 ## Current handoff
 
+### V33.963 (2026-12-12) 두뇌관측 UNIFIED-Q 탭
+- studio/src/views/Unified.tsx(새) · models/data/App/Detail 배선 · 데이터 = data.lux-inv.com/pub/f/uq.js(워커 요청 0) · 시장별 관문 표(승률·하한·t·연도·상태) · 피처 gain · 처방·오늘 상위 · 뺀 것·주의
+- 번들 재빌드(cd studio && pnpm install && npx vite build && cp dist/brain-studio.js ../public/) · tsc 오류는 원래 있던 omniGL·PlaybookDeck 등(새 파일 0)
+- 학습 에이전트: 통합 모델에 omni_q 일봉 피처 이식 · 원자재 롤 없는 ETF · 채권 ETF 확대 실험 중(scratchpad/umodel2)
+
 ### V33.962 (2026-12-11) ★UNIFIED-Q 통합 모델★(미·한·일·중 주식 + 채권·원자재) — 사용자 "클라우드플레어 CPU 말고 직접 학습 · 통합 모델"
 - 학습: trainer/unified_q(fetch_data · train_unified · uq_upload) · GHA unified-q.yml 평일 08:35Z(금요일 --eval 퍼지 전진 → gates.json 캐시) · 워커 CPU 0
 - 표본 밖(2020~26 연 단위 · 엠바고 25일) 5일 머리: 중국만 관문 ①②(승률 .531 · 하한 .509 · 7/7년) 통과 → ★중국 asiaStep 에서 하위 절반 제외 · 상위 10% 우선★ · 매수 이유에 '통합모델 상위 x%'

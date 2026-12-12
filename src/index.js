@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.962";
+const _BUILD_VER = "V33.963";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -34785,6 +34785,13 @@ async function handleRequest(request, env, ctx, _inner) {
     }
     /* [V33.962] ★UNIFIED-Q 통합 모델 결과 받기(학습키)★ — GitHub Actions(trainer/unified_q)가 미·한·일·중·대체(채권·원자재) 점수를 올린다.
        워커는 저장만: R2 MODELS uq/all.json(전체 점수 · 아시아 엔진이 읽음) + PUB pub/f/uq.js(화면 요약 · CDN 10분). D1 0 · 학습 CPU 0. */
+    /* [V33.963] 두뇌관측(UNIFIED-Q 탭)용 같은 출처 읽기 — PUB 요약을 swrJson(10분 · 엣지/R2)으로 · 보는 사람 수와 무관하게 R2 읽기 10분 1회 */
+    if (path === "/api/unified-q" && request.method === "GET") {
+      return await swrJson("uq:sum", 10 * 60000, 24 * 3600000, async function () {
+        let j = null; try { const o = env.PUB && await env.PUB.get("pub/f/uq.js"); j = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+        return j || { markets: {} };
+      });
+    }
     if (path === "/api/unified-q" && request.method === "POST") {
       const au = _trainAuthed(); if (!au.ok) return Response.json({ error: au.msg }, { status: au.code, headers: cors });
       let b = null; try { b = await request.json(); } catch (e) {}

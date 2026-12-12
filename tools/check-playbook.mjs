@@ -456,13 +456,13 @@ chk(/playbook_sim\.run\(/.test(readFileSync(dir + "omniq_gha.py", "utf8")) && /"
   chk(/#page-nnviz\[data-brain-view="operations"\] \.nnviz-content > :not\(\.nnv-head\):not\(\.mission-nav\):not\(#pbObs\)(:not\(#brain-studio\):not\(\.nnv-unihead\))? \{ display:none!important; \}/.test(L)
       && /AI 스캔 · 매매법 판정/.test(readFileSync(new URL("../public/playbook-observatory.js", import.meta.url), "utf8")),
       "[V33.620] 01 작동 화면 = 매매법 AI 하나(옛 위원회 스캔 순회를 'AI 스캔 · 매매법 판정' 으로 합침 · 주력 여부와 무관 · V33.846 아래에 모델 구조 함께)");
-  chk(/const groups = \["주력", "후보 선별"\]/.test(A), "02 모델 구조에서 위원회 모델을 걷어낸다(V33.617 상시)"); }
+  chk(/const groups = \["주력", "후보 선별"(, "통합")?\]/.test(A), "02 모델 구조에서 위원회 모델을 걷어낸다(V33.617 상시)"); }
 { // [V33.615] OMNI-Q 재구성 — 후보 선별기 · 피처 추가
   const Q = readFileSync(dir + "omni_q.py", "utf8"), G = readFileSync(dir + "omniq_gha.py", "utf8");
   chk(/def _pb_feats/.test(Q) && /"pb_" \+ pid/.test(Q) && /def _event_feats/.test(Q) && /OMNIQ_PBFEAT/.test(Q) && /OMNIQ_EVFEAT/.test(Q), "OMNI-Q 피처: 매매법 신호 34 · 실적·뉴스(끄개 있음)");
   chk(/omni_q\.EVENTS = EV/.test(G) && G.indexOf("omni_q.EVENTS = EV") < G.indexOf("omni_q.run("), "실적·뉴스를 OMNI-Q 학습 전에 넣는다");
   chk(/featGroups: \(body\.featGroups/.test(S) && /featGroups: q\.featGroups/.test(S), "피처 묶음·중요도를 저장·공개(모델 구조창)");
-  chk(/key: "omniq"/.test(readFileSync(new URL("../studio/src/models.ts", import.meta.url), "utf8")) && /\["주력", "후보 선별"\]/.test(readFileSync(new URL("../studio/src/App.tsx", import.meta.url), "utf8")),
+  chk(/key: "omniq"/.test(readFileSync(new URL("../studio/src/models.ts", import.meta.url), "utf8")) && /\["주력", "후보 선별"(, "통합")?\]/.test(readFileSync(new URL("../studio/src/App.tsx", import.meta.url), "utf8")),
       "모델 구조창: 주력 매매법 AI + 후보 선별 OMNI-Q(주력 전환 뒤에도 남는다)"); }
 { // [V33.616] 시간외 시세·스캔
   chk(/const _pp = isExtendedHoursWindow\("us"\) \? "&includePrePost=true" : "";/.test(S), "미국 시간외엔 분봉에 프리·애프터를 담는다(includePrePost)");
