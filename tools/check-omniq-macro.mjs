@@ -80,7 +80,7 @@ print(json.dumps({"n": len(s["feat"]), "g": len(s["gain"]), "gsum": sum(s["gain"
   const N = readFileSync(new URL("../studio/src/gl/netScenes.ts", import.meta.url), "utf8"), O = readFileSync(new URL("../studio/src/views/OmniQ.tsx", import.meta.url), "utf8"), R = readFileSync(new URL("../studio/src/views/NodeRoles.tsx", import.meta.url), "utf8");
   chk(/"struct": _struct\(bst, names\)/.test(Q2) && /"struct": cached\.get\("struct"\)/.test(Q2) && /setState\(env\.DB, "omniq_struct:" \+ mk/.test(S) && /path === "\/api\/omniq-struct"/.test(S),
       "배선: 학습·채점만 회차 모두 struct 업로드 → 워커 omniq_struct:{mk} → GET /api/omniq-struct");
-  chk(/export function omniqNet\(d: any, mk: "us" \| "kr" = "us", st\?: any\)/.test(N) && /getJSON\("\/api\/omniq-struct\?mkt=" \+ mk\)/.test(O) && /노드 찾기/.test(R),
+  chk(/export function omniqNet\(d: any, mk: "us" \| "kr" = "us", st\?: any(, opt\?: NetOpt)?\)/.test(N) && /getJSON\("\/api\/omniq-struct\?mkt=" \+ mk\)/.test(O) && /노드 찾기/.test(R),
       "화면: 실제 구조로 그림(피처 전부 · 실제 나무 분기) · 노드 찾기(이름·역할)");
 }
 if (fails) { console.log("check-omniq-macro: FAIL " + fails); process.exit(1); }
