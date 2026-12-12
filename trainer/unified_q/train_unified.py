@@ -57,6 +57,8 @@ def wide(syms, cal):
 
 def series(sym, cal, lag=0):
     df = load_bars(sym)
+    if df is None:
+        return None
     s = df["a"].copy()
     s.index = s.index + pd.Timedelta(days=lag)
     return s.reindex(s.index.union(cal)).ffill().reindex(cal)
@@ -290,6 +292,9 @@ def build(fetch=True):
         cal = load_bars(CAL[g]).index
         cal = cal[cal >= cal.max() - pd.Timedelta(days=3650)]
         macro = {s: series(s, cal) for s in set(fd.MACRO + ["CL=F", "GC=F", "HG=F"])}
+        _miss = [k for k, v in macro.items() if v is None]
+        if _miss:
+            raise SystemExit("국면 원천을 못 받음(빈 학습 방지): %s" % ",".join(sorted(_miss)))
         news = news_series(cal)
         P = wide(uni[g], cal)
         A = P["a"]

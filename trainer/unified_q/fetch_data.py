@@ -15,7 +15,7 @@ def alt_bonds():
 def alt_syms():
     cm = ALT_CM_ETF if ALT_MODE in ("etf", "etf_nobx") else ALT_CM
     return cm + alt_bonds()
-MACRO = ["^GSPC","^KS11","^N225","000001.SS","^VIX","^TNX","^IRX","^FVX","DX-Y.NYB","KRW=X","JPY=X","CNY=X","^KQ11","^HSI","^SOX","HYG","LQD","EEM"]
+MACRO = ["^GSPC","^KS11","^N225","000001.SS","^VIX","^TNX","^IRX","^FVX","DX-Y.NYB","KRW=X","JPY=X","CNY=X","^KQ11","^HSI","^SOX","HYG","LQD","EEM","CL=F","GC=F","HG=F"]   # [V33.966] 유가·금·구리 선물은 국면 피처(학습기 build 의 macro) — ETF 모드에서도 받는다(첫 v2 GHA 회차가 None 으로 죽음)
 def universe():
     u = json.load(open(os.path.join(HERE, "universe.json")))
     return {k: u[k][:N[k]] for k in N}
