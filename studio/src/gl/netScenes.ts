@@ -120,7 +120,7 @@ export function omniqNet(d: any, mk: "us" | "kr" = "us", st?: any, opt?: NetOpt)
   if (!gk.length) return null;
   const total = gk.reduce((s, k) => s + +G[k], 0), nF = Math.min(720, Math.max(gk.length, total));
   const groupOf = (n: string) => n.startsWith("rule_") ? gk.find((k) => /규칙/.test(k)) : (n.startsWith("pb_") || n.startsWith("pb5_")) ? gk.find((k) => /매매법/.test(k)) : n.startsWith("ev_") ? gk.find((k) => /실적|뉴스/.test(k)) : n.startsWith("mx_") ? gk.find((k) => /거시/.test(k))
-    : n.startsWith("rk_") ? gk.find((k) => /순위/.test(k)) : (n.startsWith("raw_") || n === "is_bond") ? gk.find((k) => /원값/.test(k)) : n.startsWith("g_") ? gk.find((k) => /^시장/.test(k)) : n.startsWith("news_") ? gk.find((k) => /뉴스/.test(k))   // [V33.964] UNIFIED-Q 묶음
+    : /^(rk_|raw_)?(pb5_|pbf_|pbd_)/.test(n) ? gk.find((k) => /매매법/.test(k)) : n.startsWith("rk_") ? gk.find((k) => /순위/.test(k)) : (n.startsWith("raw_") || n === "is_bond") ? gk.find((k) => /원값/.test(k)) : n.startsWith("g_") ? gk.find((k) => /^시장/.test(k)) : n.startsWith("news_") ? gk.find((k) => /뉴스/.test(k))   // [V33.964] UNIFIED-Q 묶음
     : gk.find((k) => /동물원/.test(k)) || gk.find((k) => /국면/.test(k));
   const top: any[] = (q.featTop || []).filter((f: any) => f && f.name);
   const tv = norm(top.map((f: any) => +f.share || 0));

@@ -12,6 +12,8 @@
 
 ## Current handoff
 
+### V33.966 (2026-12-12) UNIFIED-Q v2 GHA 수정 — ETF 모드에서 유가·금·구리 선물 미수신(None 오류) → 거시 목록에 · 원천 빠지면 멈춤 · 빈 폴더 시험 통과(701종 · 피처 152 · 7분 · cn·alt 발언) · 구체 묶음 rk_pb* = 매매법 신호
+
 ### V33.965 (2026-12-12) UNIFIED-Q v2 — 대체자산 관문 통과 · 매매법 신호 흡수 · 뉴스 이력 쌓기
 - 학습 에이전트(umodel2) 결과 반영: 원자재 = 롤 갭 없는 ETF 14종(GLD·SLV·PPLT·PALL·CPER·DBB·USO·BNO·UNG·DBA·WEAT·CORN·SOYB·CANE) · 채권 ETF +9(TIP·LQD·HYG·EMB·BND·AGG·MUB·BNDX·JNK)
   · 동물원 계열 33 + 매매법 신호 47(strategy_catalog 그대로 import · pb5_/pbf_/pbd_) · 한국 단독 모델은 v1 피처(새 피처로 띠 순초과 12.8→0.9%) · 일본 처방 pool/yb · 안정 정렬

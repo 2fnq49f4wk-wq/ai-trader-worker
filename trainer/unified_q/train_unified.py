@@ -6,7 +6,7 @@
 비교: (a) 그룹별 단독 LightGBM (b) 12-1 모멘텀 (c) 통합+그룹 미세조정.
 사용: python3 train_unified.py [--eval] [--no-fetch]   → model_unified.txt · scores_latest.json · metrics.json
 """
-import json, os, sys, time, math
+import json, os, sys, time, math, re
 import numpy as np, pandas as pd, lightgbm as lgb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -567,6 +567,8 @@ def latest_scores(df, M, gates):
 
 
 def _fgroup(n):
+    if re.match(r"^(rk_|raw_)?(pb5_|pbf_|pbd_)", n):
+        return "매매법 신호"
     return ("종목 순위" if n.startswith("rk_") else "종목 원값" if n.startswith(("raw_", "is_bond")) else "시장" if n.startswith("g_")
             else "매매법 신호" if n.startswith(("pb5_", "pbf_", "pbd_")) else "뉴스" if n.startswith("news_") else "국면")
 
