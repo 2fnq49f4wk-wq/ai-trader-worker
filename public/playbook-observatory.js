@@ -239,7 +239,7 @@
     var slot = root && root.querySelector('.ko-slot'); if (!slot) return;
     if (!orbitWrap) {
       orbitWrap = document.createElement('div'); orbitWrap.className = 'ko-omni';
-      orbitWrap.innerHTML = '<div class="ko-spin" role="button" tabindex="-1" aria-label="OMNI 코어 — 점을 눌러 뉴런 역할 보기"><canvas class="ko-cv"></canvas><i class="ko-mark" hidden></i></div><i class="ko-shade" aria-hidden="true"></i><span class="ko-ring r1"></span><span class="ko-ring r2"></span>';
+      orbitWrap.innerHTML = '<div class="ko-spin" role="button" tabindex="-1" aria-label="UNIFIED-Q 통합 모델 — 점을 눌러 노드 역할 보기"><canvas class="ko-cv"></canvas><i class="ko-mark" hidden></i></div><i class="ko-shade" aria-hidden="true"></i><span class="ko-ring r1"></span><span class="ko-ring r2"></span>';
       orbitWrap.querySelector('.ko-spin').addEventListener('click', orbitPick);
       /* [V33.955] 선택 풀기 — 구 밖(설명 칸 제외)을 누르거나 Esc */
       document.addEventListener('click', function (e) { if (orbitSel < 0 || !orbitWrap) return; var t = e.target; if (orbitWrap.contains(t) || (orbitDos && orbitDos.contains(t))) return; orbitSelect(-1); }, true);
@@ -343,14 +343,49 @@
     };
     orbitWrap.classList.add('ready'); step();
   }
+  var UQ_HN = ['5일 순위', '5·20일 평균', '20일 순위'], UQ_MK = { us: '미국', kr: '한국', jp: '일본', cn: '중국', alt: '채권·원자재' };
+  function uqCore(u, uq) {   // 통합 모델 구조 → omniCore 입력 모양(nnViz: 입력 층 + 머리 층 · 나무 = [잎, gain, 분기 피처…])
+    var g = u.gain || [], mx = Math.max.apply(null, g.concat([1e-9])), n = u.feat.length;
+    var top = g.map(function (v, i) { return [v, i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 60);
+    var edges = []; top.forEach(function (t) { for (var k = 0; k < 3; k++) edges.push([t[1], k, Math.max(.05, t[0] / mx) * (k === 0 ? 1 : k === 1 ? .8 : .6)]); });
+    var mk = (uq && uq.markets) || {}, sp = Object.keys(mk).filter(function (k) { return mk[k].gate && mk[k].gate.speak; });
+    return { __uq: true, u: u, uq: uq, speak: sp,
+      d: { feats: u.feat, horizons: ['5d', 'yb', '20d'], nnViz: { layers: [{ names: u.feat, size: n, strength: g.map(function (v) { return v / mx; }) }, { size: 3, strength: [.05, .04, .03] }], edges: [edges] } },
+      st: { ok: true, feats: u.feat, horizons: ['5d', 'yb', '20d'], seeds: 4, trees: (u.trees || []).slice(0, 240).map(function (t) { return [u.leaves || 63, 0].concat(t); }) } };
+  }
+  function uqScene(NO, x) {
+    var sc = NO.omniCore(x.d, x.st);
+    sc.groups = sc.groups.filter(function (gr) { return gr.ids && gr.ids.length; });   // 통합 모델엔 몸통(숨은 층)이 없다 — 빈 묶음은 뺀다
+    var hd = sc.groups.filter(function (gr) { return gr.label === '머리'; })[0];
+    if (hd) hd.ids.forEach(function (id, k) { sc.name[id] = '머리 · ' + UQ_HN[k] + ' — ' + (k === 0 ? '관문을 재는 머리 · 매수에 쓰는 시장: ' + (x.speak.map(function (m) { return UQ_MK[m]; }).join(' · ') || '없음') : k === 1 ? '한국·일본 처방 라벨' : '20일 머리(기록)'); });
+    var u = x.u, sp = 0; (u.trees || []).forEach(function (t) { sp += t.length; });
+    sc.info = { full: true, uq: true, sizes: [u.feat.length, 3], params: 0, trees: u.nTrees || (u.trees || []).length, splits: sp };
+    sc.__uqRole = function (kind, base) {
+      if (kind === 3) return '머리 「' + base.split(' — ')[0] + '」 — 미·한·일·중·채권·원자재를 한 모델로 배운 뒤, 같은 날·같은 시장 안 순위를 낸다. 표본 밖 관문(상위 10% 승률 하한 > 50% · 연도 75% 이상 비용 뺀 초과 > 0)을 넘은 시장만 매수에 쓴다.';
+      if (kind === 4) return '나무 「' + base + '」 — LightGBM 나무 한 그루. 피처 몇 개를 "피처 ≤ 문턱?" 으로 가르고 잎 값을 더한다(통합 5일 머리 실제 분기).';
+      if (kind === 0) { var nm = base.split(' — ')[0], i = u.feat.indexOf(nm), gs = i >= 0 ? (100 * (u.gain[i] || 0)).toFixed(2) : '—';
+        var grp = /^(rk_|raw_)?(pb5_|pbf_|pbd_)/.test(nm) ? '매매법 신호' : /^rk_/.test(nm) ? '종목 순위(같은 날·같은 시장 안)' : /^(raw_|is_bond)/.test(nm) ? '종목 원값' : /^g_/.test(nm) ? '시장 원핫' : '국면(금리·달러·유가·금·변동성)';
+        return grp + ' 피처 · gain 비중 ' + gs + '%' + (i >= 0 && u.split ? ' · 분기 ' + u.split[i] + '회' : ''); }
+      return null;
+    };
+    return sc;
+  }
   function orbitBuild() {
     var NO = window.NeuralObservatory; if (!NO || !NO.omniCore) { setTimeout(function () { if (orbitWrap && orbitWrap.isConnected) orbitMount(); }, 1500); return; }
     orbitBusy = true;
-    fetch('/api/omni-structure').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (st) {
+    /* [V33.967] ★구체 = UNIFIED-Q(통합 모델)★ — 사용자 12/13 "OMNI-Q 보여주는 구체를 새 모델 구체로 · 기능·디자인 같게 · 세부 내용만".
+       같은 omniCore 그림에 통합 모델의 실제 구조(/api/unified-q-struct · swrJson)를 넣는다: 입력 껍질 = 피처(세기 = gain 비중) · 머리 3(5일·5·20일 평균·20일) · 나무 = 실제 분기.
+       구조를 못 받으면 종전 OMNI 구조로 그린다. */
+    Promise.all([fetch('/api/unified-q-struct').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+                 fetch('/api/unified-q').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })]).then(function (rr) {
+      var u = rr[0], uq = rr[1];
+      if (u && Array.isArray(u.feat) && u.feat.length) return uqCore(u, uq);
+      return fetch('/api/omni-structure').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    }).then(function (st) {
       var cv = orbitWrap.querySelector('canvas'), box = orbitWrap.getBoundingClientRect();
       var S = Math.max(220, Math.round(Math.min(box.width || 300, box.height || 300))), dpr = Math.min(2, window.devicePixelRatio || 1);
       cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px'; var shd = orbitWrap.querySelector('.ko-shade'); if (shd) shd.style.width = shd.style.height = Math.round(S * .9) + 'px';
-      try { orbitSc = NO.omniCore({}, st && st.ok ? st : null); } catch (e) { orbitBusy = false; return; }
+      try { orbitSc = st && st.__uq ? uqScene(NO, st) : NO.omniCore({}, st && st.ok ? st : null); } catch (e) { orbitBusy = false; return; }
       orbitG = cv.getContext('2d'); orbitG.setTransform(dpr, 0, 0, dpr, 0, 0); orbitS = S;
       orbitV = { yaw: .4, pitch: .32, zoom: 1.08, panX: 0, panY: 0, selected: -1, motion: false, spin: false, glow: false, small: null, lite: false, lod: false, fit: S, fxOut: true, budget: 3000 };
       orbitDraw(); orbitDosFill();
@@ -382,16 +417,16 @@
   }
   function orbitDosFill() {
     var el = orbitDos, sc = orbitSc; if (!el) return;
-    if (!sc) { el.innerHTML = '<div class="kd-empty">OMNI 구조 불러오는 중…</div>'; return; }
+    if (!sc) { el.innerHTML = '<div class="kd-empty">UNIFIED-Q 구조 불러오는 중…</div>'; return; }
     var NO = window.NeuralObservatory, f = function (x) { return Number(x || 0).toLocaleString('ko-KR'); }, I = sc.info || {};
-    var h = '<div class="kd-top"><span class="k-lab">NODE DOSSIER · 노드 역할</span><span class="kd-sum">' + (I.full ? '신경망 ' + esc((I.sizes || []).join('→')) + ' · 가중치 ' + f(I.params) + ' · 나무 ' + f(I.trees) + '그루 · 분기 ' + f(I.splits) : '대표 연결만') + '</span></div>';
+    var h = '<div class="kd-top"><span class="k-lab">NODE DOSSIER · 노드 역할</span><span class="kd-sum">' + (I.uq ? 'UNIFIED-Q 통합 모델 · 피처 ' + f((I.sizes || [])[0]) + ' → 머리 3 · 나무 ' + f(I.trees) + '그루 · 분기 ' + f(I.splits) : I.full ? '신경망 ' + esc((I.sizes || []).join('→')) + ' · 가중치 ' + f(I.params) + ' · 나무 ' + f(I.trees) + '그루 · 분기 ' + f(I.splits) : '대표 연결만') + '</span></div>';
     h += '<div class="kd-grp">' + sc.groups.map(function (g, q) { return '<button type="button" data-kg="' + q + '" aria-pressed="' + (q === orbitGrp) + '">' + esc(g.label) + ' <b>' + f(g.ids.length) + '</b></button>'; }).join('') + '</div>';
     var g = sc.groups[orbitGrp] || sc.groups[0];
     h += '<select class="kd-sel" aria-label="노드 고르기"><option value="-1">' + esc(g ? g.label : '') + ' — 노드 고르기</option>' + (g ? g.ids.slice(0, 600).map(function (id) { return '<option value="' + id + '"' + (id === orbitSel ? ' selected' : '') + '>' + esc(String(sc.name[id] || '').split(' — ')[0]) + '</option>'; }).join('') : '') + '</select>';
     if (orbitSel >= 0) {
       var id = orbitSel, k = orbitKind(id), vv = sc.val[id], cnt = 0, base = String(sc.name[id] || ''), role = '';
       for (var j = 0; j < sc.la.length; j++) if (sc.la[j] === id || sc.lb[j] === id) cnt++;
-      try { role = NO.NODE_ROLE.omniRole(k[1], base); } catch (e) {}
+      try { role = (sc.__uqRole && sc.__uqRole(k[1], base)) || NO.NODE_ROLE.omniRole(k[1], base); } catch (e) {}
       h += '<div class="kd-card"><div class="kd-name"><i></i><b>' + esc(base.split(' — ')[0]) + '</b><button type="button" data-kclr aria-label="선택 지우기">×</button></div>' +
         '<dl class="kd-kv"><div><dt>묶음</dt><dd>' + esc(k[0] || '—') + '</dd></div><div><dt>세기</dt><dd>' + (vv === vv ? (vv * 100).toFixed(0) + '%' : '—') + '</dd></div><div><dt>닿은 선</dt><dd>' + f(cnt) + '</dd></div><div><dt>번호</dt><dd>#' + id + '</dd></div></dl>' +
         (base.indexOf(' — ') > 0 ? '<p class="kd-desc">' + esc(base.split(' — ').slice(1).join(' — ')) + '</p>' : '') +

@@ -27,4 +27,6 @@ const NB = S.slice(S.indexOf('if (path === "/api/uq-news") {'), S.indexOf('if (p
 chk(NB.length > 200 && /_trainAuthed\(\)/.test(NB) && /M\.put\("uqnews\/" \+ day/.test(NB) && !/DB\.prepare|setState\(/.test(NB), "뉴스 이력: 학습키 · R2 하루 1행 · D1 0", "/api/uq-news 결함");
 chk(/news_collect\.py/.test(W) && /continue-on-error: true/.test(W), "GHA 가 날마다 헤드라인을 쌓는다(실패해도 학습 업로드 진행)", "뉴스 수집 단계 없음");
 chk(/def asset_feats_pb\(/.test(T) && /import strategy_catalog as CAT/.test(T) && /V1_ONLY/.test(T) && /kind="mergesort"/.test(T), "v2: 매매법 신호 피처 · 한국 v1 피처 고정 · 안정 정렬", "v2 학습기 변경이 빠졌다");
+const PO = fs.readFileSync("public/playbook-observatory.js", "utf8");
+chk(/fetch\('\/api\/unified-q-struct'\)/.test(PO) && /function uqScene\(NO, x\)/.test(PO) && /NO\.omniCore\(x\.d, x\.st\)/.test(PO) && /fetch\('\/api\/omni-structure'\)/.test(PO), "AI 작동원리 구체 = UNIFIED-Q(같은 omniCore 그림 · 못 받으면 옛 OMNI 구조)", "작동원리 구체가 통합 모델을 안 그린다");
 if (fail) { console.log("\n✗ " + fail + "건 실패"); process.exit(1); } console.log("\n✓ UNIFIED-Q 계약 통과");
