@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.970";
+const _BUILD_VER = "V33.971";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24146,6 +24146,8 @@ async function asiaDailyRun(env) {
     const day = asiaDailyTarget(g, now);
     if (__asiaDailyDone[g] === day) continue;
     try {
+      /* [V33.971] 비용 — 새 아이솔레이트마다 125KB 상태를 받아 JSON 을 풀던 것(매분) → 메타데이터만 보는 head() 로 '오늘 끝남' 을 먼저 확인 */
+      try { const hd = await M.head("asia_daily/" + g + ".json"), cm = hd && hd.customMetadata; if (cm && cm.d === day && cm.done === "1" && +cm.v === ASIA_DAILY_VER) { __asiaDailyDone[g] = day; continue; } } catch (e) {}
       let S = null; try { const o = await M.get("asia_daily/" + g + ".json"); S = o ? JSON.parse(await o.text()) : null; } catch (e) {}
       if (S && S.d === day && S.done && S.v === ASIA_DAILY_VER) { __asiaDailyDone[g] = day; continue; }
       if (!S || S.d !== day || S.v !== ASIA_DAILY_VER) S = { v: ASIA_DAILY_VER, d: day, i: 0, s: (S && S.s) || {}, done: false };   // 판이 바뀌면(칸 추가) 같은 날도 다시 한 바퀴   // 전날 값은 덮어쓰기 전까지 그대로 둔다
@@ -24159,7 +24161,7 @@ async function asiaDailyRun(env) {
           if (row) { S.s[sym] = row; got++; }
         } catch (e) {}
       });
-      if (!got) { S.fail = (S.fail || 0) + 1; await M.put("asia_daily/" + g + ".json", JSON.stringify(S)); break; }   // [V33.960] 전부 실패(야후 막힘)면 커서를 넘기지 않는다 — 빈 파일을 내지 않게
+      if (!got) { S.fail = (S.fail || 0) + 1; await M.put("asia_daily/" + g + ".json", JSON.stringify(S), { customMetadata: { d: String(S.d), done: "0", v: String(S.v || 1) } }); break; }   // [V33.960] 전부 실패(야후 막힘)면 커서를 넘기지 않는다 — 빈 파일을 내지 않게
       S.i += part.length;
       if (S.i >= uni.length) {
         S.done = true; S.at = now;
@@ -24167,7 +24169,7 @@ async function asiaDailyRun(env) {
         await PUB.put("pub/f/daily_" + g + ".js", JSON.stringify(pub), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=3600, s-maxage=3600" } });
         __asiaDailyDone[g] = day;
       }
-      await M.put("asia_daily/" + g + ".json", JSON.stringify(S));
+      await M.put("asia_daily/" + g + ".json", JSON.stringify(S), { customMetadata: { d: String(S.d), done: S.done ? "1" : "0", v: String(S.v || 1) } });
     } catch (e) {}
     break;   // 한 회차에 한 지역만(구독 요청 수 고르게)
   }

@@ -17,4 +17,5 @@ chk(/data-t="glass">Glass</.test(T) && /window\.luxMode\.set\(m\)/.test(T) && /W
 chk(/const ASIA = o\.set === "asia"/.test(S) && /"omnibars_index_asia"/.test(S) && /ASIA \? \["1d"\] : \["5m", "1d"\]/.test(S), "통합 모델용 일본·중국 일봉 = 별도 색인 · 일봉만", "asia 봉 수집이 미·한 색인에 섞인다");
 chk(/universe: \(DEFAULT_US \|\| \[\]\)\.concat\(DEFAULT_KR \|\| \[\]\),/.test(S), "미·한 학습기 유니버스는 그대로(일본·중국 미포함)", "미·한 학습 유니버스가 바뀌었다");
 chk(/if \(!_obOpen\) \{ try \{ const _oba = await omniBarsCollect\(env\.DB, \{ set: "asia", perRun: 8 \}\)/.test(S), "일본·중국 봉은 장외에만 8종", "asia 수집 배선/장외 조건 없음");
+chk(/const hd = await M\.head\("asia_daily\/" \+ g \+ "\.json"\), cm = hd && hd\.customMetadata/.test(S) && /customMetadata: \{ d: String\(S\.d\), done: S\.done \? "1" : "0"/.test(S), "비용: 끝난 날 확인은 메타데이터(head)만 — 125KB 상태 JSON 을 매분 풀지 않는다", "asia_daily 완료 확인이 본문을 읽는다");
 if (fail) { console.log("\n✗ " + fail + "건 실패"); process.exit(1); } console.log("\n✓ 아시아 일봉·슬라이드·패드 4열 검사 통과");
