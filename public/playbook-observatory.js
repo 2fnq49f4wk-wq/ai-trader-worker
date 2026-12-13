@@ -24,9 +24,10 @@
     'html[data-theme="light"] #pbObs{--k-bg:#f4f6f9;--k-panel:#fff;--k-line:#dde2ea;--k-ink:#141a22;--k-sub:#5a6474;--k-dim:#8a93a1;--k-acc:#0a6fb3;--k-good:#0d8a5c;--k-bad:#c8323f;--k-warn:#9a6a00}',
     '#pbObs .k-panel{background:var(--k-panel);border:1px solid var(--k-line);border-radius:12px;min-width:0}',
     '#pbObs .k-uq .uq-lead{margin:0;padding:10px 14px 4px;color:var(--k-sub);font-size:12.5px;line-height:1.55}#pbObs .uq-t{padding:6px 14px 14px;display:flex;flex-direction:column}',
-    '#pbObs .uqr{display:grid;grid-template-columns:minmax(80px,.8fr) minmax(0,2.4fr) minmax(0,1.4fr) minmax(86px,.8fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--k-line);font-size:12.5px}',
+    '#pbObs .uqr{display:grid;grid-template-columns:minmax(80px,.7fr) minmax(0,2.2fr) minmax(0,1.4fr) minmax(150px,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--k-line);font-size:12.5px}',
     '#pbObs .uqr.hd{font-family:var(--k-mono);font-size:10.5px;letter-spacing:1.2px;color:var(--k-sub);padding-top:4px}#pbObs .uqr .e small{display:block;color:var(--k-sub);font-size:11.5px;margin-top:2px}',
     '#pbObs .uqr .g{font-variant-numeric:tabular-nums;color:var(--k-sub);display:flex;flex-direction:column;gap:2px}#pbObs .uqr .g i{font-style:normal;font-size:11.5px}#pbObs .uqr .g i.ok{color:var(--k-good);font-weight:700}#pbObs .uqr .g em{font-style:normal;color:var(--k-dim);font-weight:400}#pbObs .uqr .s{text-align:right;color:var(--k-dim)}#pbObs .uqr.on .s{color:var(--k-good);font-weight:700}#pbObs .uqr.on b{color:var(--k-good)}',
+    '@media (max-width:760px){#pbObs{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}',
     '@container (max-width:640px){#pbObs .uqr{grid-template-columns:1fr auto;row-gap:3px}#pbObs .uqr .e,#pbObs .uqr .g{grid-column:1/-1}#pbObs .uqr .s{grid-row:1;grid-column:2}#pbObs .uqr.hd{display:none}}',
     '#pbObs .k-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--k-line)}',
     '#pbObs .k-h b{font-family:var(--k-mono);font-size:12px;letter-spacing:1.6px;font-weight:700}',
@@ -572,6 +573,7 @@
         '<span class="g">' + (m[k] ? hs : '—') + '</span><span class="s">' + (on ? '실전 · ' + sp.slice().sort(function (a, b) { return (+(G[b[0]].lb) || 0) - (+(G[a[0]].lb) || 0); })[0][1] + ' 사용' + (sp.length > 1 ? '<small>통과 ' + sp.map(function (h) { return h[1]; }).join('·') + ' 중 하한 최고</small>' : '') : '기록만') + '</span></div>'; }).join('');
     return '<section class="k-panel k-uq"><div class="k-h"><b>통합 AI 운용 현황 · UNIFIED-Q</b><small>' + (UQS && UQS.trainedAt ? '학습 ' + new Date(UQS.trainedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '불러오는 중') + '</small></div>' +
       '<p class="uq-lead">미국·한국·일본·중국 주식과 채권·원자재를 한 번에 배운 순위 모델이 시장마다 같은 날 순위를 냅니다(워커 CPU 0). 머리는 단기 5일 · 20일 · 장기 60일 셋이고, 표본 밖 관문(상위 10% 승률 하한 &gt; 50% · 연도 75% 이상 비용 뺀 초과 &gt; 0 · 씨앗 3개 평균)을 넘은 머리만 실제 매수에 씁니다. 학습은 이 서비스 밖(학습 컨테이너)에서 하고 동결한 모델로 매일 채점합니다. 모든 매수는 알라딘식 리스크 엔진(종목 15% · 섹터 35% 집중 한도 · VaR)을 거칩니다.</p>' +
+      (UQS && UQS.markets ? '<p class="uq-lead" style="padding-top:0">채점 범위(시장별 종목 수): ' + ['us', 'kr', 'jp', 'cn', 'alt'].filter(function (k) { return m[k]; }).map(function (k) { return UQ_NM[k] + ' ' + m[k].n; }).join(' · ') + ' — 범위 밖 종목은 거르기 없이 종전 엔진 판단(전 종목으로 넓히는 학습 진행 중)</p>' : '') +
       '<div class="uq-t"><div class="uqr hd"><b>시장</b><span class="e">매수 엔진</span><span class="g">통합 모델 관문(머리별 · 씨앗 3개 평균)</span><span class="s">상태</span></div>' + rows + '</div></section>';
   }
   function render() {

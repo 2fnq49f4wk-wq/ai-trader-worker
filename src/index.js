@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.972";
+const _BUILD_VER = "V33.973";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -36489,6 +36489,8 @@ async function handleRequest(request, env, ctx, _inner) {
 
     // ── [V7] 보유 포지션 AI 진단: 위원회가 현재 시점 승률을 재평가(자문용, 자동청산 아님) ──
     if (path === "/api/ai-positions") {
+      /* [V33.973] 주간 점검 — 화면이 쓰지 않는 경로인데 요청마다 퇴역 위원회 모델(MIND·L1·BRAIN)을 D1 에서 30회+ 읽고 '검토(약세 전환)' 를 퍼뜨렸다 → 퇴역이면 안내만(D1 0 · 1시간 캐시) */
+      if (COMMITTEE_RETIRED) return Response.json({ ts: Date.now(), retired: true, positions: [], note: "옛 위원회 AI 는 퇴역 — 보유별 판단은 매매법 AI·UNIFIED-Q(/api/playbook · /api/unified-q)" }, { headers: Object.assign({}, cors, { "cache-control": "public, max-age=3600" }) });
       const out = { ts: Date.now(), positions: [] };
       try {
         const mind = await mlMindLoad(env.DB);
