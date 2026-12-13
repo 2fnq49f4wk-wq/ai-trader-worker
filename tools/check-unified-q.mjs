@@ -7,7 +7,7 @@ let fail = 0; const chk = (c, ok, bad) => { console.log((c ? "  ok   " : "  FAIL
 const ep = S.slice(S.indexOf('if (path === "/api/unified-q" && request.method === "POST")'), S.indexOf('if (path === "/api/omni-bars-index")'));
 chk(ep.length > 200 && /_trainAuthed\(\)/.test(ep), "업로드는 학습키로만", "/api/unified-q 인증 없음");
 chk(!/DB\.prepare|setState\(/.test(ep) && /M\.put\("uq\/all\.json"/.test(ep) && /"pub\/f\/uq\.js"/.test(ep), "저장만(R2 uq/all.json + PUB uq.js) · D1 쓰기 0", "엔드포인트가 D1 을 쓰거나 저장 키가 없다");
-const uf = S.slice(S.indexOf("function uqFor("), S.indexOf("function uqFor(") + 500);
+const uf = S.slice(S.indexOf("function uqFor("), S.indexOf("function uqFor(") + 1500);
 chk(/G\[x\[0\]\] && G\[x\[0\]\]\.speak/.test(uf) && /6 \* 86400000/.test(uf), "관문 ①② 통과(발언) 머리 · 6일 안 점수만 매수에 사용", "uqFor 가 관문/신선도를 안 본다");
 chk(/if \(ur != null && ur < 0\.5\) continue;/.test(S) && /\(b\.top \? 1 : 0\) - \(a\.top \? 1 : 0\)/.test(S), "중국: 하위 절반 제외 · 상위 10% 우선", "asiaStep 통합 모델 거르기 없음");
 chk(/asiaStep\(g, S, q, now, g === "cn" \? function \(s\) \{ return fetchOrderBook\(s, 2500\); \} : null, UQ\)/.test(S), "아시아 엔진이 통합 점수를 넘긴다", "asiaStep 에 UQ 전달 없음");
@@ -33,7 +33,8 @@ chk(/function uqPanel\(\)/.test(PO) && /uqPanel\(\) \+/.test(PO) && /통합 AI �
 const RC = JSON.parse(fs.readFileSync("trainer/unified_q/uq3_recipe.json", "utf8"));
 const mfiles = Object.values(RC.members || {}).flat();
 chk(mfiles.length >= 3 && mfiles.every((f) => fs.existsSync("trainer/unified_q/" + f)) && RC.heads && RC.heads.us && RC.heads.us.h60, "v3 동결 모델 파일이 처방과 맞다(머리 h5·h20·h60)", "동결 모델 파일 누락/처방 불일치");
-chk(/const pick = \[\["h5", m\.scores\], \["h20", m\.heads && m\.heads\.r20\], \["h60", m\.heads && m\.heads\.r60\]\]/.test(S), "uqFor: 관문 넘은 머리 중 가장 짧은 것의 순위", "머리별 선택 없음");
+chk(/const pick = \[\["h5", m\.scores\], \["h20", m\.heads && m\.heads\.r20\], \["h60", m\.heads && m\.heads\.r60\]\]/.test(S), "uqFor: 관문 넘은 머리 중 가장 여유 있는(lb 최대) 것의 순위", "머리별 선택 없음");
+chk(/\.sort\(function \(a, b\) \{ return \(\+\(G\[b\[0\]\]\.lb\) \|\| 0\) - \(\+\(G\[a\[0\]\]\.lb\) \|\| 0\); \}\)\[0\]/.test(S), "경계선 머리보다 여유 있는 머리를 실전에", "머리 선택이 lb 순이 아니다");
 chk(/BUY 거부 \[UNIFIED-Q " \+ _u\.head \+ " 하위 절반\]/.test(S) && /strategy !== "hedge" && !\(signal && signal\.isInvLane\)\) \{\s*try \{ const _u = uqFor\(await uqLoad\(null\), market, Date\.now\(\)\)/.test(S), "미·한 실전: executeBuy 마지막 관문에서 통과 머리 하위 절반 거부(헤지·인버스 제외)", "미·한 UNIFIED-Q 매수 관문 없음");
 chk(/b\.kind === "sent"/.test(S) && /"uqsent\/" \+ day/.test(S) && /sent_upload\.py/.test(W), "뉴스 감성(NLP): GHA 채점 → R2 uqsent · 화면 요약", "감성 저장 경로 없음");
 if (fail) { console.log("\n✗ " + fail + "건 실패"); process.exit(1); } console.log("\n✓ UNIFIED-Q 계약 통과");

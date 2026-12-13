@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.971";
+const _BUILD_VER = "V33.972";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24080,11 +24080,14 @@ async function uqLoad(env) {
 }
 /* 시장 g 의 통합 모델이 '발언'(관문 ①② 통과)이고 점수가 6일 안이면 { sc, top } · 아니면 null(종전 규칙 그대로) */
 function uqFor(U, g, now) {
-  /* [V33.970] 머리별 관문(h5 단기 · h20 · h60 장기) — 통과한 머리 중 가장 짧은 것의 점수를 쓴다(점수 = 같은 날·같은 시장 안 순위 0~1) */
+  /* [V33.970] 머리별 관문(h5 단기 · h20 · h60 장기) — 점수 = 같은 날·같은 시장 안 순위 0~1
+     [V33.972] ★통과 머리 중 '가장 여유 있는'(승률 하한 lb 가 가장 높은) 것★ — 종전 '가장 짧은 것' 은 일본 5일(lb .5012 · 씨앗 하나는 .498)처럼
+     아슬아슬한 판정을 실전에 썼다(교훈: v2 대체자산 6/7→3/7 처럼 경계선 판정은 회차마다 뒤집힌다). 같으면 짧은 머리. */
   const m = U && U.markets && U.markets[g]; if (!m || !m.scores) return null;
   const d = Date.parse(m.day + "T00:00:00Z"); if (!(d > 0) || now - d > 6 * 86400000) return null;
   const G = m.gates || { h5: m.gate };
-  const pick = [["h5", m.scores], ["h20", m.heads && m.heads.r20], ["h60", m.heads && m.heads.r60]].filter(function (x) { return G[x[0]] && G[x[0]].speak && x[1]; })[0];
+  const pick = [["h5", m.scores], ["h20", m.heads && m.heads.r20], ["h60", m.heads && m.heads.r60]].filter(function (x) { return G[x[0]] && G[x[0]].speak && x[1]; })
+    .sort(function (a, b) { return (+(G[b[0]].lb) || 0) - (+(G[a[0]].lb) || 0); })[0];
   return pick ? { sc: pick[1], q: m.q || 0.1, head: pick[0] } : null;
 }
 async function asiaAiRun(env) {

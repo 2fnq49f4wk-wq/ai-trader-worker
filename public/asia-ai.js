@@ -110,8 +110,9 @@
     if (!UQ || !UQ.markets) return "";
     var me = UQ.markets[g], rows = ["us", "kr", "jp", "cn", "alt"].filter(function (k) { return UQ.markets[k]; }).map(function (k) {
       var m = UQ.markets[k], G = m.gates || { h5: m.gate || {} }, HN = { h5: "5일", h20: "20일", h60: "60일" }, sp = Object.keys(HN).filter(function (h) { return G[h] && G[h].speak; });
+      sp.sort(function (a, b) { return (+(G[b].lb) || 0) - (+(G[a].lb) || 0); });   // [V33.972] 통과 머리 중 하한 최고 = 실전에 쓰는 머리
       var best = G[sp[0] || "h5"] || {}, gt = best;
-      return '<div class="az-uqr' + (k === g ? " me" : "") + '"><span>' + UQN[k] + '</span><span>' + (gt.hit != null ? (gt.hit * 100).toFixed(1) + "%" : "—") + '</span><span>' + (gt.lb != null ? (gt.lb * 100).toFixed(1) + "%" : "—") + '</span><span>' + (gt.yrs ? gt.yrsPos + "/" + gt.yrs : "—") + '</span><span class="' + (sp.length ? "on" : "") + '">' + (sp.length ? "실전 · " + sp.map(function (h) { return HN[h]; }).join("·") : "기록만") + "</span></div>";
+      return '<div class="az-uqr' + (k === g ? " me" : "") + '"><span>' + UQN[k] + '</span><span>' + (gt.hit != null ? (gt.hit * 100).toFixed(1) + "%" : "—") + '</span><span>' + (gt.lb != null ? (gt.lb * 100).toFixed(1) + "%" : "—") + '</span><span>' + (gt.yrs ? gt.yrsPos + "/" + gt.yrs : "—") + '</span><span class="' + (sp.length ? "on" : "") + '">' + (sp.length ? "실전 · " + HN[sp[0]] + " 사용" : "기록만") + "</span></div>";
     }).join("");
     var top = me && me.top && me.top.length ? '<div class="az-chips" style="margin-top:8px">' + me.top.slice(0, 6).map(function (t) { return "<span>" + esc(nameOf(t[0])) + (t[1] != null ? " · 상위 " + Math.max(1, Math.round((1 - t[1]) * 100)) + "%" : "") + "</span>"; }).join("") + "</div>" : "";
     return '<div class="az-card"><div class="az-sec">통합 모델 · UNIFIED-Q</div>' +

@@ -558,8 +558,8 @@
   var UQ_ENG = {
     us: ['매매법 AI(실행·청산) · 후보 OMNI-Q + ★UNIFIED-Q 장기 거르기★', '통합 모델 60일 머리 하위 절반 종목은 새로 사지 않는다(executeBuy 마지막 관문) · 5일 단기는 OMNI-Q 가 더 강해 그대로'],
     kr: ['매매법 AI(실행·청산) · 후보 OMNI-Q + ★UNIFIED-Q 장기 거르기★', '60일 머리 하위 절반 신규 매수 안 함 · 5일은 OMNI-Q'],
-    jp: ['아시아 엔진 + ★UNIFIED-Q 거르기★', '5일·60일 머리 통과 — 하위 절반은 사지 않고 상위 10% 를 먼저'],
-    cn: ['아시아 엔진 + ★UNIFIED-Q 거르기★', '5일·20일 머리 통과 — 하위 절반 제외·상위 10% 우선 · 호가·T+1 그대로'],
+    jp: ['아시아 엔진 + ★UNIFIED-Q 거르기★', '통과 머리 중 여유가 가장 큰 것으로 하위 절반은 사지 않고 상위 10% 를 먼저'],
+    cn: ['아시아 엔진 + ★UNIFIED-Q 거르기★', '통과 머리 중 여유가 가장 큰 것으로 하위 절반 제외·상위 10% 우선 · 호가·T+1 그대로'],
     alt: ['대체 슬리브(원자재·미국채·한국채) 규칙', '통합 모델이 아직 어느 머리도 관문을 못 넘어 기록만(넘으면 하위 절반 거르기가 자동으로 켜짐)']
   }, UQ_NM = { us: '🇺🇸 미국', kr: '🇰🇷 한국', jp: '🇯🇵 일본', cn: '🇨🇳 중국', alt: '채권·원자재' }, UQ_HD = [['h5', '단기 5일'], ['h20', '20일'], ['h60', '장기 60일']];
   function uqPanel() {
@@ -569,7 +569,7 @@
       var G = (m[k] && m[k].gates) || { h5: g }, sp = UQ_HD.filter(function (h) { return G[h[0]] && G[h[0]].speak; }); on = sp.length > 0;
       var hs = UQ_HD.map(function (h) { var x = G[h[0]]; return x ? '<i class="' + (x.speak ? 'ok' : '') + '">' + h[1] + ' ' + (x.speak ? '✓' : '✗') + ' <em>하한 ' + pc(x.lb) + ' · ' + (x.yrs ? x.yrsPos + '/' + x.yrs + '년' : '—') + '</em></i>' : ''; }).join('');
       return '<div class="uqr' + (on ? ' on' : '') + '"><b>' + UQ_NM[k] + '</b><span class="e">' + esc(UQ_ENG[k][0]) + '<small>' + esc(UQ_ENG[k][1]) + '</small></span>' +
-        '<span class="g">' + (m[k] ? hs : '—') + '</span><span class="s">' + (on ? '실전 · ' + sp.map(function (h) { return h[1]; }).join('·') : '기록만') + '</span></div>'; }).join('');
+        '<span class="g">' + (m[k] ? hs : '—') + '</span><span class="s">' + (on ? '실전 · ' + sp.slice().sort(function (a, b) { return (+(G[b[0]].lb) || 0) - (+(G[a[0]].lb) || 0); })[0][1] + ' 사용' + (sp.length > 1 ? '<small>통과 ' + sp.map(function (h) { return h[1]; }).join('·') + ' 중 하한 최고</small>' : '') : '기록만') + '</span></div>'; }).join('');
     return '<section class="k-panel k-uq"><div class="k-h"><b>통합 AI 운용 현황 · UNIFIED-Q</b><small>' + (UQS && UQS.trainedAt ? '학습 ' + new Date(UQS.trainedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '불러오는 중') + '</small></div>' +
       '<p class="uq-lead">미국·한국·일본·중국 주식과 채권·원자재를 한 번에 배운 순위 모델이 시장마다 같은 날 순위를 냅니다(워커 CPU 0). 머리는 단기 5일 · 20일 · 장기 60일 셋이고, 표본 밖 관문(상위 10% 승률 하한 &gt; 50% · 연도 75% 이상 비용 뺀 초과 &gt; 0 · 씨앗 3개 평균)을 넘은 머리만 실제 매수에 씁니다. 학습은 이 서비스 밖(학습 컨테이너)에서 하고 동결한 모델로 매일 채점합니다. 모든 매수는 알라딘식 리스크 엔진(종목 15% · 섹터 35% 집중 한도 · VaR)을 거칩니다.</p>' +
       '<div class="uq-t"><div class="uqr hd"><b>시장</b><span class="e">매수 엔진</span><span class="g">통합 모델 관문(머리별 · 씨앗 3개 평균)</span><span class="s">상태</span></div>' + rows + '</div></section>';

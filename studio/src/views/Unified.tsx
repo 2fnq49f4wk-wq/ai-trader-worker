@@ -60,7 +60,7 @@ export function Unified({ d, head }: { d: any; head: ReactNode }) {
                 <span className="font-semibold">{MK[k]}</span>
                 {HD.map(([h, n]) => { const g = G[h]; return (
                   <span key={h} className={"tabular-nums " + (g && g.speak ? "text-ok font-semibold" : "text-ink-3")}>{n} {g ? (g.speak ? "✓" : "✗") : "—"}<br /><small>{g ? "하한 " + pc(g.lb) + " · " + (g.yrs ? g.yrsPos + "/" + g.yrs + "년" : "—") : ""}</small></span>); })}
-                <Badge tone={sp.length ? "ok" : "shade"}>{sp.length ? "실전 · " + sp.join("·") : "기록만"}</Badge>
+                <Badge tone={sp.length ? "ok" : "shade"}>{sp.length ? "실전 · " + (HD.filter(([h]) => G[h] && G[h].speak).sort((a, b) => (+G[b[0]].lb || 0) - (+G[a[0]].lb || 0))[0][1]) + " 사용" : "기록만"}</Badge>
               </div>);
           })}
         </div>
@@ -72,7 +72,7 @@ export function Unified({ d, head }: { d: any; head: ReactNode }) {
         <Facts rows={ks.map((k) => [MK[k] + " · " + rc(k), ((m[k].top || []) as any[]).slice(0, 8).map((t: any) => (Array.isArray(t) ? t[0] : t)).join(" · ") || "—"] as [string, ReactNode])} />
       </Section>
       <Facts rows={[
-        ["역할", "관문을 넘은 머리만 실전 — 미국·한국 = 60일 장기 머리 하위 절반은 신규 매수 안 함(매수 마지막 관문 · 실행·청산은 매매법 AI · 5일 단기는 OMNI-Q 가 더 강해 그대로) · 일본 = 5일·60일 · 중국 = 5일·20일(아시아 AI 가 하위 절반 제외·상위 10% 우선) · 채권·원자재 = 아직 기록만(통과 시 대체 슬리브 거르기 자동)"],
+        ["역할", "관문을 넘은 머리만 실전 — 미국·한국 = 60일 장기 머리 하위 절반은 신규 매수 안 함(매수 마지막 관문 · 실행·청산은 매매법 AI · 5일 단기는 OMNI-Q 가 더 강해 그대로) · 일본·중국 = 통과 머리 중 여유가 가장 큰 것(지금 일본 60일 · 중국 20일 · 아시아 AI 가 하위 절반 제외·상위 10% 우선) · 채권·원자재 = 아직 기록만(통과 시 대체 슬리브 거르기 자동)"],
         ["입력", "종목 순위(모멘텀·반전·변동성·거래량·추세·52주 위치·자기 지수 대비 초과·베타 + 동물원 계열) · 매매법 AI 신호(도감 31종 최근 5일 발생·계열별 경과일 — 한국 전용 모델 제외) · 국면(지수 추세·변동성·VIX·10년 금리·장단기차·달러·자국 환율·유가·금·구리·신용·반도체) · 시장 원핫"],
         ["뺀 것", "뉴스·지정학 지수(GPR·EPU — 표본 밖 일관성 없음) · 종목 뉴스 문장(네이버·야후는 1~2년치뿐 — 오늘부터 날마다 쌓아 1년 뒤 표본 밖 시험) · 재무(시점 이력 없음 · 누수 위험)"],
         ["학습·채점", "학습은 학습 컨테이너에서(강한 정규화 lr .02 · 잎 7 · 씨앗 3 배깅 · 5일 평활) → 동결 모델 12개(2.9MB) 를 저장소에 · GitHub Actions 는 매일 채점만(약 1분) · 평가한 변형 약 47개(선택 편향 고지 — 일본 5일은 아슬아슬)"],
