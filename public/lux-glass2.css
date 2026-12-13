@@ -673,3 +673,17 @@ html.lux-dz .fv-idx-name{min-width:0;overflow:hidden;text-overflow:ellipsis;whit
 html.lux-dz .fv-idx-chg{flex:none;font-size:min(15px,9cqi)!important}
 /* [V33.951] 뉴스 사진 없음 — 'No image' 칸(깨진 사진도 같은 칸으로) */
 .nw-th.nw-noimg{display:grid!important;place-items:center;font-size:10.5px!important;font-weight:600!important;letter-spacing:.04em;color:var(--t3,#7D8799)!important;background:repeating-linear-gradient(135deg,rgba(127,127,127,.10) 0 6px,rgba(127,127,127,.04) 6px 12px)!important;border:1px dashed rgba(127,127,127,.35);text-transform:uppercase;text-align:center;line-height:1.2}
+
+/* [V33.969] ★더 많은 화면 크기★(사용자 12/13 "아이폰·갤럭시·폴드/듀오·아이패드·노트북·큰 화면 다 적절하게") — 19개 크기 실측(가로 넘침 0)에서 나온 것만 고친다.
+   ① 아주 좁은 폰(≤340px · 갤럭시 폴드 바깥 화면 280px): 포지션 시장 탭이 '전/체' 처럼 한 글자씩 꺾였다 → 한 줄 · 넘치면 옆으로 밀기 · 글씨 조금 작게
+   ② 큰 화면(≥2200px · QHD·4K): 본문이 1,720px 에 묶여 양옆이 크게 비었다 → 폭을 화면에 맞춰 넓힌다(글씨·카드 크기는 그대로) */
+@media (max-width:340px){
+  html body #page-positions .pz-tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  html body #page-positions .pz-tabs::-webkit-scrollbar{display:none}
+  html body #page-positions .pz-tabs button{flex:0 0 auto!important;white-space:nowrap;padding:0 10px!important;font-size:11.5px}
+  html body .wl-sym{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  html body .page{padding-left:8px!important;padding-right:8px!important}
+}
+/* (그리드 칸 안에서 margin:0 auto 면 내용 폭으로 줄어든다 → width:100% 로 칸을 채우고 max-width 로만 묶는다) */
+@media (min-width:2200px){ html body main.content>.page{width:100%;max-width:min(2240px,calc(100vw - 320px))!important} }
+@media (min-width:3000px){ html body main.content>.page{max-width:min(2900px,calc(100vw - 360px))!important} }
