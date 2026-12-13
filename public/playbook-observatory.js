@@ -23,6 +23,11 @@
     '--k-mono:"JetBrains Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;gap:12px;padding:2px 0 24px;color:var(--k-ink);font-size:13px}',
     'html[data-theme="light"] #pbObs{--k-bg:#f4f6f9;--k-panel:#fff;--k-line:#dde2ea;--k-ink:#141a22;--k-sub:#5a6474;--k-dim:#8a93a1;--k-acc:#0a6fb3;--k-good:#0d8a5c;--k-bad:#c8323f;--k-warn:#9a6a00}',
     '#pbObs .k-panel{background:var(--k-panel);border:1px solid var(--k-line);border-radius:12px;min-width:0}',
+    '#pbObs .k-uq .uq-lead{margin:0;padding:10px 14px 4px;color:var(--k-sub);font-size:12.5px;line-height:1.55}#pbObs .uq-t{padding:6px 14px 14px;display:flex;flex-direction:column}',
+    '#pbObs .uqr{display:grid;grid-template-columns:minmax(80px,.8fr) minmax(0,2.4fr) minmax(0,1.4fr) minmax(86px,.8fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--k-line);font-size:12.5px}',
+    '#pbObs .uqr.hd{font-family:var(--k-mono);font-size:10.5px;letter-spacing:1.2px;color:var(--k-sub);padding-top:4px}#pbObs .uqr .e small{display:block;color:var(--k-sub);font-size:11.5px;margin-top:2px}',
+    '#pbObs .uqr .g{font-variant-numeric:tabular-nums;color:var(--k-sub)}#pbObs .uqr .s{text-align:right;color:var(--k-dim)}#pbObs .uqr.on .s{color:var(--k-good);font-weight:700}#pbObs .uqr.on b{color:var(--k-good)}',
+    '@container (max-width:640px){#pbObs .uqr{grid-template-columns:1fr auto;row-gap:3px}#pbObs .uqr .e,#pbObs .uqr .g{grid-column:1/-1}#pbObs .uqr .s{grid-row:1;grid-column:2}#pbObs .uqr.hd{display:none}}',
     '#pbObs .k-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--k-line)}',
     '#pbObs .k-h b{font-family:var(--k-mono);font-size:12px;letter-spacing:1.6px;font-weight:700}',
     '#pbObs .k-h b:before{content:"";display:inline-block;width:14px;height:1px;background:currentColor;margin-right:8px;vertical-align:middle}',
@@ -545,6 +550,28 @@
     }).join('') + '</tbody></table>';
     return h + '</div></section>';
   }
+  /* [V33.968] ★통합 AI 운용 현황★(사용자 12/13 "AI 작동원리 UI·글귀를 신규 AI 에 맞게") — 시장마다 지금 실제로 사고파는 엔진과 UNIFIED-Q 관문을 한 표로.
+     값은 /api/unified-q(swrJson 10분) 그대로 · 엔진 이름은 코드에 실제로 연결된 것만(지어내지 않는다). */
+  var UQS = null, UQS_AT = 0;
+  function uqPull() { if (Date.now() - UQS_AT < 600000) return; UQS_AT = Date.now();
+    fetch('/api/unified-q').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.markets) { UQS = j; if (root && data) render(); } }).catch(function () {}); }
+  var UQ_ENG = {
+    us: ['매매법 AI(실행·청산) · 후보 OMNI-Q', 'OMNI-Q 가 통합 모델보다 표본 밖 성적이 높아 실행은 그대로 · 통합 모델은 같은 날 순위를 기록'],
+    kr: ['매매법 AI(실행·청산) · 후보 OMNI-Q', '같은 이유로 그대로 · 통합 모델 기록'],
+    jp: ['아시아 엔진(단기 추세 진입 · 손절 −3% · 익절 +6%)', '통합 모델 관문 통과 시 하위 절반 거르기가 자동으로 켜짐'],
+    cn: ['아시아 엔진 + ★UNIFIED-Q 거르기★', '통합 모델 하위 절반은 사지 않고 상위 10% 를 먼저 · 호가·T+1 그대로'],
+    alt: ['대체 슬리브(원자재·미국채·한국채) + UNIFIED-Q 거르기', '관문 통과 시 하위 절반 매수 안 함(원자재 선물 = 같은 원자재 ETF 점수)']
+  }, UQ_NM = { us: '🇺🇸 미국', kr: '🇰🇷 한국', jp: '🇯🇵 일본', cn: '🇨🇳 중국', alt: '채권·원자재' };
+  function uqPanel() {
+    uqPull();
+    var m = (UQS && UQS.markets) || {}, pc = function (v) { return v == null ? '—' : (v * 100).toFixed(1) + '%'; };
+    var rows = ['us', 'kr', 'jp', 'cn', 'alt'].map(function (k) { var g = (m[k] && m[k].gate) || {}, on = !!g.speak;
+      return '<div class="uqr' + (on ? ' on' : '') + '"><b>' + UQ_NM[k] + '</b><span class="e">' + esc(UQ_ENG[k][0]) + '<small>' + esc(UQ_ENG[k][1]) + '</small></span>' +
+        '<span class="g">' + (m[k] ? '승률 ' + pc(g.hit) + ' · 하한 ' + pc(g.lb) + ' · ' + (g.yrs ? g.yrsPos + '/' + g.yrs + '년' : '—') : '—') + '</span><span class="s">' + (on ? '통합 모델 사용 중' : '통합 모델 기록') + '</span></div>'; }).join('');
+    return '<section class="k-panel k-uq"><div class="k-h"><b>통합 AI 운용 현황 · UNIFIED-Q</b><small>' + (UQS && UQS.trainedAt ? '학습 ' + new Date(UQS.trainedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '불러오는 중') + '</small></div>' +
+      '<p class="uq-lead">미국·한국·일본·중국 주식과 채권·원자재를 한 번에 배운 순위 모델(GitHub Actions 학습 · 워커 CPU 0)이 시장마다 같은 날 순위를 냅니다. 표본 밖 관문(상위 10% 승률 하한 &gt; 50% · 연도 75% 이상 비용 뺀 초과 &gt; 0)을 넘은 시장만 실제 매수에 씁니다. 모든 매수는 알라딘식 리스크 엔진(종목 15% · 섹터 35% 집중 한도 · VaR)을 거칩니다.</p>' +
+      '<div class="uq-t"><div class="uqr hd"><b>시장</b><span class="e">매수 엔진</span><span class="g">통합 모델 관문(5일)</span><span class="s">상태</span></div>' + rows + '</div></section>';
+  }
   function render() {
     if (!root || !data) return;
     lastDraw = Date.now();
@@ -552,7 +579,8 @@
     if (!mkSel) { var lu = (j.live || {}).us, lk = (j.live || {}).kr; mkSel = (lk && (!lu || lk.ts > lu.ts)) ? 'kr' : 'us'; }
     var keepX = {}; root.querySelectorAll('.k-strip').forEach(function (s, i) { keepX[i] = s.scrollLeft; });
     root.innerHTML =
-      '<div style="display:flex;align-items:center;gap:8px"><span class="k-lab">매매법 AI · 실시간 판정 — 모델 설명·검증은 02 모델 구조</span><div class="k-mkt">' +
+      uqPanel() +
+      '<div style="display:flex;align-items:center;gap:8px"><span class="k-lab">미국·한국 실행 엔진 · 실시간 판정 — 모델 설명·검증은 02 모델 구조</span><div class="k-mkt">' +
       ['us', 'kr'].map(function (m) { return '<button type="button" data-pbmk="' + m + '" aria-pressed="' + (m === mkSel) + '">' + (m === 'us' ? 'US' : 'KR') + '</button>'; }).join('') + '</div></div>' +
       brief(j, mkSel) + strip(j, mkSel) + funnel(j, mkSel) + selfFix(mkSel) + live(j);   // [V33.612] 작동 구조·검증·사전은 02 모델 구조(Brain Studio '매매법 AI')
     root.querySelectorAll('.k-strip').forEach(function (s, i) { if (keepX[i]) s.scrollLeft = keepX[i]; });
@@ -564,7 +592,7 @@
     var pg = document.getElementById('page-nnviz');
     if (pg) pg.classList.toggle('pb-primary', on);
     var t = document.getElementById('nnvHeadcopy');
-    if (t && on) t.textContent = '확률 높은 종목(OMNI-Q 상위)을 먼저 뽑고, 그 종목에서 지금 뜬 매매법 중 닮은 과거 성적이 가장 좋은 것으로 삽니다.';
+    if (t && on) t.textContent = '통합 AI(UNIFIED-Q)가 미·한·일·중·채권·원자재의 순위를 한 번에 내고, 관문을 넘은 시장은 그 순위로 거릅니다. 미국·한국은 아직 OMNI-Q 후보 + 매매법 AI 실행이 더 강해 그대로 씁니다.';
   }
   /* [V33.691] ★빨리 보이게★ — ① 지난번 자료(localStorage)로 바로 그리고 ② 진행 중인 같은 요청(window.__pbFetchP · 10초 안)이 있으면 그것을 나눠 쓴다
      (종전: 01 화면 위 요약칸과 이 패널이 /api/playbook 을 동시에 두 번 받았다). 30초 주기 갱신은 새 요청. */

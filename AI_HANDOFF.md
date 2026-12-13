@@ -12,6 +12,12 @@
 
 ## Current handoff
 
+### V33.968 (2026-12-13) AI 작동원리 = 통합 AI 체계 — 사용자 "UI·글귀를 신규 AI 에 맞게 · 옛 AI 무엇이 남았나(CPU)"
+- 맨 위 '통합 AI 운용 현황 · UNIFIED-Q' 표(시장 × 실제 매수 엔진 × 통합 모델 관문 × 상태 · /api/unified-q) · 머리글 문구 · 실행 판정 라벨 '미국·한국 실행 엔진'
+- 옛 AI 야간 단계: 위원회(MIND·GBDT·L1·밴딧·이중헤드·메모 등 20여 단계)는 COMMITTEE_RETIRED/퇴역 스위치로 이미 정지 · 남아 도는 것 = 감성(senti·sentilex)·횡단면 패널(xspanel: 라이브 mlBuildFeatures 가 씀)·
+  페어 패널(rvpanel: 페어 진입 정지인데 eventData 가 읽음)·LSM 채점·옵션 미시·소셜 관측·자기평가·뉴스 다음날·실적 상관·게이트 감사 — 모두 읽는 곳이 있어 이번엔 끄지 않음(소비처 검증 후 정리 후보)
+- 학습 에이전트(umodel3): 잠정 투입 없음(사용자) · 컨테이너 안 학습 → 고정 모델 내보내기 · 단기 5일 + 장기 20·60일 머리 · 시드 평균 판정 · 뉴스 감성
+
 ### V33.967 (2026-12-13) AI 작동원리 구체 = UNIFIED-Q — 사용자 "OMNI-Q 구체를 새 모델 구체로 · 기능·디자인 같게"
 - playbook-observatory.js orbitBuild: /api/unified-q-struct + /api/unified-q → uqCore(입력 = 피처 152 · 세기 = gain · 머리 3 · 나무 = 실제 분기 240) → 같은 NO.omniCore 그림 · 빈 몸통 묶음 제거 · 노드 역할(__uqRole) · 못 받으면 옛 /api/omni-structure
 - 사용자 요청 묶음(12/13): 기록만 시장 실전 투입 · 기존 모델 퇴역 준비 · NLP · 대체자산 AI 거래(규칙 퇴역) · 알라딘 통합 · 매매 시스템 목록 — 학습 에이전트(umodel3): 시드 평균 판정 · 미/한/일/대체 성능 · 잠정 투입 기준 · 뉴스 감성 모델
