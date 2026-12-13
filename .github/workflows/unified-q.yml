@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       eval:
-        description: '퍼지 전진평가로 관문 다시 재기(오래 걸림)'
+        description: '(v3 에선 쓰지 않음 — 관문은 uq3_recipe.json 에 동결)'
         type: boolean
         default: false
 concurrency: { group: unified-q, cancel-in-progress: false }
@@ -33,31 +33,30 @@ jobs:
           NAME=$(grep -m1 '^name' wrangler.toml | sed 's/.*= *"//; s/"//')
           SUB=$(curl -sS --max-time 20 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | python3 -c 'import sys,json;print((json.load(sys.stdin).get("result") or {}).get("subdomain") or "")')
           echo "url=https://$NAME.$SUB.workers.dev" >> "$GITHUB_OUTPUT"
-      - name: 관문 캐시 복원(금요일 전진평가 결과)
-        uses: actions/cache/restore@v4
-        with:
-          path: trainer/unified_q/gates.json
-          key: uq-gates-${{ github.run_id }}
-          restore-keys: uq-gates-
-      - name: 데이터 받기 · 학습 · 채점
+      # [V33.970] ★v3 = 동결 모델 채점만★(사용자 "이 컨테이너 안에서 학습시키고 내보내") — 학습·관문 평가는 에이전트 컨테이너(train_final.py)에서 하고,
+      #   models/*.txt.gz + uq3_recipe.json(머리별 관문 동결)만 저장소에 싣는다. 여기서는 최신 일봉 → 피처 → 채점(약 1분).
+      - name: 데이터 받기 · 동결 모델 채점(학습 없음)
         env:
           UQ_THREADS: "2"
-          UQ_RESUME: "0"
         run: |
           cd trainer/unified_q
           python3 fetch_data.py
-          if [ "${{ inputs.eval }}" = "true" ] || [ "$(date -u +%u)" = "5" ]; then python3 train_unified.py --eval --no-fetch; else python3 train_unified.py --no-fetch; fi
-      - name: 관문 캐시 저장
-        uses: actions/cache/save@v4
-        with:
-          path: trainer/unified_q/gates.json
-          key: uq-gates-${{ github.run_id }}
+          python3 score_only.py --no-fetch
       - name: 뉴스 헤드라인 쌓기(NLP 이력 · 실패해도 학습 결과 업로드는 진행)
         continue-on-error: true
         env:
           BASE_URL: ${{ steps.url.outputs.url }}
           TRAIN_KEY: ${{ secrets.TRAIN_KEY }}
         run: python3 trainer/unified_q/news_collect.py
+      - name: 뉴스 감성(NLP · 실패해도 결과 업로드는 진행)
+        continue-on-error: true
+        env:
+          BASE_URL: ${{ steps.url.outputs.url }}
+          TRAIN_KEY: ${{ secrets.TRAIN_KEY }}
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q transformers sentencepiece
+          python3 trainer/unified_q/news_sentiment.py trainer/unified_q/news_today.json trainer/unified_q/sent_today.json --threads 4
+          python3 trainer/unified_q/sent_upload.py
       - name: 워커에 결과 올리기
         env:
           BASE_URL: ${{ steps.url.outputs.url }}

@@ -304,11 +304,12 @@ def build(fetch=True):
         a = A.ffill(limit=3)
         f5 = (a.shift(-6) / a.shift(-1) - 1)
         f20 = (a.shift(-21) / a.shift(-1) - 1)
+        f60 = (a.shift(-61) / a.shift(-1) - 1)   # [uq3] 60일 머리
         ok = A.notna() & (A.ffill().notna())
         stk = pd.DataFrame({"date": np.repeat(cal.values, A.shape[1]), "sym": np.tile(A.columns.values, len(cal))})
         for k, df in F.items():
             stk[k] = df.values.astype(np.float32).ravel()
-        stk["f5"], stk["f20"] = f5.values.ravel(), f20.values.ravel()
+        stk["f5"], stk["f20"], stk["f60"] = f5.values.ravel(), f20.values.ravel(), f60.values.ravel()
         stk["live"] = ok.values.ravel()
         stk["grp"] = g
         stk = stk[stk["live"] & stk["ret20"].notna()].drop(columns="live")
@@ -325,16 +326,17 @@ def build(fetch=True):
     df = pd.concat(rows, ignore_index=True)
     stock_cols = list(F.keys())
     V2_FEATS.update(k for k in stock_cols if k not in V1_FEATS)
-    reg_cols = sorted(set(c for c in df.columns if c not in stock_cols + ["date", "sym", "grp", "f5", "f20", "is_bond"]))
+    reg_cols = sorted(set(c for c in df.columns if c not in stock_cols + ["date", "sym", "grp", "f5", "f20", "f60", "is_bond"]))
     # 그룹·날짜 내 순위(횡단면) — 원값 대신 순위로 시장 간 척도 차이를 없앤다. 몇 개는 원값도 둔다(국면과 상호작용).
     gb = df.groupby(["grp", "date"], sort=False)
     rk = gb[stock_cols].rank(pct=True).astype(np.float32)
     rk.columns = ["rk_" + c for c in stock_cols]
     raw_keep = ["vol20", "ret20", "ret5", "beta120", "ma200", "hi252"]
-    df = pd.concat([df[["date", "sym", "grp", "f5", "f20", "is_bond"] + reg_cols], rk, df[raw_keep].add_prefix("raw_").clip(-5, 5)], axis=1)
+    df = pd.concat([df[["date", "sym", "grp", "f5", "f20", "f60", "is_bond"] + reg_cols], rk, df[raw_keep].add_prefix("raw_").clip(-5, 5)], axis=1)
     df["n_cs"] = gb["sym"].transform("size").values
     df["y5"] = gb["f5"].rank(pct=True).values
     df["y20"] = gb["f20"].rank(pct=True).values
+    df["y60"] = gb["f60"].rank(pct=True).values
     df["yb"] = (df["y5"] + df["y20"]) / 2   # 5·20일 순위 평균 라벨(omni_q Y5_BLEND 와 같은 생각)
     for g in GROUPS:
         df["g_" + g] = (df["grp"] == g).astype(np.float32)
@@ -350,7 +352,7 @@ def feat_cols(df, pooled=True, news=True, grp=None):
     cols = [c for c in df.columns if c.startswith(("rk_", "raw_")) or c in ("is_bond",)]
     if grp in V1_ONLY:
         cols = [c for c in cols if c[3:] not in V2_FEATS]
-    reg = [c for c in df.columns if not c.startswith(("rk_", "raw_", "g_")) and c not in ("is_bond", "date", "sym", "grp", "f5", "f20", "y5", "y20", "yb", "n_cs")]
+    reg = [c for c in df.columns if not c.startswith(("rk_", "raw_", "g_")) and c not in ("is_bond", "date", "sym", "grp", "f5", "f20", "f60", "y5", "y20", "y60", "yb", "n_cs")]
     if not news:
         reg = [c for c in reg if not c.startswith("news_")]
     cols += reg
@@ -363,8 +365,11 @@ PARAMS = dict(objective="regression", learning_rate=0.05, num_leaves=63, min_dat
               bagging_fraction=0.7, bagging_freq=1, lambda_l2=10.0, verbose=-1, num_threads=int(os.environ.get("UQ_THREADS", "2")), seed=7)
 
 
-def fit(X, y, rounds=300, init=None, params=None, names=None):
-    p = dict(PARAMS, **(params or {}))
+SEEDS = [int(x) for x in os.environ.get("UQ_SEEDS", "7,11,23").split(",")]   # [uq3] 관문 판정은 씨앗 3개 평균(같은 자료로도 씨앗마다 lb ±0.02·띠 연도 ±3이 흔들렸다)
+
+
+def fit(X, y, rounds=300, init=None, params=None, names=None, seed=7):
+    p = dict(PARAMS, seed=seed, bagging_seed=seed, feature_fraction_seed=seed, **(params or {}))
     return lgb.train(p, lgb.Dataset(X, y, free_raw_data=True, feature_name=list(names) if names is not None else "auto"), rounds, init_model=init)
 
 
@@ -445,35 +450,28 @@ def walk_forward(df, years, variants, sample_every=2):
         cut = alld[alld < ys]
         if len(cut) < 400:
             continue
-        cut_d = cut[-EMBARGO]
         te = df[(df["date"] >= ys) & (df["date"] < ye)].copy()
-        trm = (df["date"] < cut_d) & df["date"].isin(tr_days)
         for name, spec in variants.items():
             ycol = spec["y"]
+            cut_d = cut[-(65 if ycol == "y60" else EMBARGO)]   # [uq3] 60일 라벨(61거래일)은 임베고 65
+            trm = (df["date"] < cut_d) & df["date"].isin(tr_days)
             cols = feat_cols(df, pooled=spec["pooled"], news=spec.get("news", True))
             if spec["pooled"]:
                 tr = df[trm & df[ycol].notna()]
-                bst = fit(tr[cols].values, tr[ycol].values, spec.get("rounds", 300))
-                te[name] = np.nan
-                for g in GROUPS:
-                    m = te["grp"] == g
-                    b = bst
-                    if spec.get("ft"):
-                        trg = tr[tr["grp"] == g]
-                        b = fit(trg[cols].values, trg[ycol].values, spec["ft"], init=bst, params={"learning_rate": 0.03})
-                    te.loc[m, name] = b.predict(te.loc[m, cols].values)
+                bst = fit_bag(tr[cols].values, tr[ycol].values, spec.get("rounds", 300))
+                te[name] = predict_bag(bst, te[cols].values)
             else:
                 te[name] = np.nan
                 for g in GROUPS:
                     cg = feat_cols(df, pooled=False, news=spec.get("news", True), grp=g)
                     tr = df[trm & (df["grp"] == g) & df[ycol].notna()]
                     mp = {"min_data_in_leaf": 100} if g == "alt" else {}
-                    b = fit(tr[cg].values, tr[ycol].values, spec.get("rounds", 300), params=mp)
+                    b = fit_bag(tr[cg].values, tr[ycol].values, spec.get("rounds", 300), params=mp)
                     m = te["grp"] == g
-                    te.loc[m, name] = b.predict(te.loc[m, cg].values)
+                    te.loc[m, name] = predict_bag(b, te.loc[m, cg].values)
         te["mom"] = te["rk_mom12_1"]
         te["rev5"] = 1 - te["rk_ret5"]
-        te = te[["date", "sym", "grp", "f5", "f20"] + list(variants) + ["mom", "rev5"]]
+        te = te[["date", "sym", "grp", "f5", "f20", "f60"] + list(variants) + ["mom", "rev5"]]
         te.to_pickle(ck)
         oos.append(te)
         LOG("  fold %d: train<%s %d행 · test %d행 (%.0fs)" % (Y, str(pd.Timestamp(cut_d).date()), int(trm.sum()), len(te), time.time() - t0))
@@ -499,18 +497,27 @@ RECIPE5 = {"us": ("pool", "y5"), "kr": ("sep", "yb"), "jp": ("pool", "yb"), "cn"
 USE_NEWS = os.environ.get("UQ_NEWS", "0") == "1"
 
 
-def gate_stats(o, g, col, h=5):
+def fit_bag(X, y, rounds=300, params=None, names=None):
+    return [fit(X, y, rounds, params=params, names=names, seed=sd) for sd in SEEDS]
+
+
+def predict_bag(bs, X):
+    """씨앗 모델 원예측 합(순위로만 쓰므로 평균과 같다) — score_only.py 와 같은 규칙."""
+    return sum(b.predict(X) for b in bs)
+
+
+def gate_stats(o, g, col, h=5, fcol="f5"):
     """관문 ①(상위 q 동료 중앙값 승률 · 겹침 보정 95% 하한) · ②(연도별 띠 비용후 초과 > 0 비율 ≥ 75%)."""
-    sub = o[o["grp"] == g].dropna(subset=[col, "f5"])
+    sub = o[o["grp"] == g].dropna(subset=[col, fcol])
     hs = []
     for _, x in sub.groupby("date"):
         if len(x) < 8:
             continue
         k = max(1, int(round(len(x) * Q[g])))
-        hs.append(float((x.nlargest(k, col)["f5"] > x["f5"].median()).mean()))
+        hs.append(float((x.nlargest(k, col)[fcol] > x[fcol].median()).mean()))
     hs = np.array(hs)
     se = hs.std() / math.sqrt(len(hs) / h)
-    yrs = [metrics(s_, col, "f5", h, g)["band_net_ex_ann_%"] for _, s_ in sub.groupby(sub["date"].dt.year)]
+    yrs = [metrics(s_, col, fcol, h, g)["band_net_ex_ann_%"] for _, s_ in sub.groupby(sub["date"].dt.year)]
     pos = sum(1 for v in yrs if v and v > 0)
     lb = hs.mean() - 1.96 * se
     return {"hit": round(float(hs.mean()), 4), "lb": round(float(lb), 4), "t": round(float((hs.mean() - 0.5) / se), 2),

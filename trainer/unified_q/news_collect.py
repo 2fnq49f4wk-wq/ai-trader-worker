@@ -51,6 +51,7 @@ def main():
     day = time.strftime("%Y-%m-%d", time.gmtime())
     n = sum(len(v) for g in res for v in res[g].values())
     print("헤드라인 %d건 · 종목 %d" % (n, sum(len(res[g]) for g in res)), {g: len(res[g]) for g in res})
+    json.dump({"day": day, "news": res}, open(os.path.join(HERE, "news_today.json"), "w"), ensure_ascii=False)   # [V33.970] 감성 단계 입력
     r = requests.post(os.environ["BASE_URL"].rstrip("/") + "/api/uq-news", json={"day": day, "at": int(time.time() * 1000), "news": res},
                       headers={"x-train-key": os.environ["TRAIN_KEY"]}, timeout=60)
     print("업로드:", r.status_code, r.text[:200])

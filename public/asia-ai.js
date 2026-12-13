@@ -109,14 +109,15 @@
   function uqCard(g) {
     if (!UQ || !UQ.markets) return "";
     var me = UQ.markets[g], rows = ["us", "kr", "jp", "cn", "alt"].filter(function (k) { return UQ.markets[k]; }).map(function (k) {
-      var m = UQ.markets[k], gt = m.gate || {};
-      return '<div class="az-uqr' + (k === g ? " me" : "") + '"><span>' + UQN[k] + '</span><span>' + (gt.hit != null ? (gt.hit * 100).toFixed(1) + "%" : "—") + '</span><span>' + (gt.lb != null ? (gt.lb * 100).toFixed(1) + "%" : "—") + '</span><span>' + (gt.yrs ? gt.yrsPos + "/" + gt.yrs : "—") + '</span><span class="' + (gt.speak ? "on" : "") + '">' + (gt.speak ? "매수에 사용" : "기록만") + "</span></div>";
+      var m = UQ.markets[k], G = m.gates || { h5: m.gate || {} }, HN = { h5: "5일", h20: "20일", h60: "60일" }, sp = Object.keys(HN).filter(function (h) { return G[h] && G[h].speak; });
+      var best = G[sp[0] || "h5"] || {}, gt = best;
+      return '<div class="az-uqr' + (k === g ? " me" : "") + '"><span>' + UQN[k] + '</span><span>' + (gt.hit != null ? (gt.hit * 100).toFixed(1) + "%" : "—") + '</span><span>' + (gt.lb != null ? (gt.lb * 100).toFixed(1) + "%" : "—") + '</span><span>' + (gt.yrs ? gt.yrsPos + "/" + gt.yrs : "—") + '</span><span class="' + (sp.length ? "on" : "") + '">' + (sp.length ? "실전 · " + sp.map(function (h) { return HN[h]; }).join("·") : "기록만") + "</span></div>";
     }).join("");
     var top = me && me.top && me.top.length ? '<div class="az-chips" style="margin-top:8px">' + me.top.slice(0, 6).map(function (t) { return "<span>" + esc(nameOf(t[0])) + (t[1] != null ? " · 상위 " + Math.max(1, Math.round((1 - t[1]) * 100)) + "%" : "") + "</span>"; }).join("") + "</div>" : "";
     return '<div class="az-card"><div class="az-sec">통합 모델 · UNIFIED-Q</div>' +
       '<div class="az-sub" style="font-size:12px;margin-bottom:8px"><span>미국·한국·일본·중국 주식과 채권·원자재를 한 번에 배운 순위 모델 · 국면(금리·달러·유가·금·변동성)까지 봅니다</span></div>' +
-      '<div class="az-uqr hd"><span>시장</span><span>승률</span><span>하한</span><span>연도</span><span>상태</span></div>' + rows +
-      (me ? '<div class="az-sub" style="margin-top:8px;font-size:12px"><span>' + (me.gate && me.gate.speak ? "이 시장은 통합 모델 하위 절반 종목을 사지 않고 상위 10% 를 먼저 봅니다" : "이 시장은 아직 기록만 합니다(표본 밖 관문 미달) — 매수는 종전 규칙") + ' · 기준일 ' + esc(me.day || "") + "</span></div>" + top : "") + "</div>";
+      '<div class="az-uqr hd"><span>시장</span><span>승률</span><span>하한</span><span>연도</span><span>상태(머리)</span></div>' + rows +
+      (me ? '<div class="az-sub" style="margin-top:8px;font-size:12px"><span>' + (me.gates ? Object.keys(me.gates).some(function (h) { return me.gates[h].speak; }) : (me.gate && me.gate.speak)) ? "이 시장은 관문을 넘은 머리(단기·장기)의 순위로 하위 절반 종목을 사지 않고 상위 10% 를 먼저 봅니다" : "이 시장은 아직 기록만 합니다(표본 밖 관문 미달) — 매수는 종전 규칙" + ' · 기준일 ' + esc(me.day || "") + "</span></div>" + top : "") + "</div>";
   }
   function pull(g) {
     uqPull();

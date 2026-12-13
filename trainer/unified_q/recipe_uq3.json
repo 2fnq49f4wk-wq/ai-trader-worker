@@ -1,0 +1,102 @@
+{
+ "us": {
+  "h5": {
+   "members": [
+    "pool_slow2_y5"
+   ],
+   "smooth": 5
+  },
+  "h20": {
+   "members": [
+    "pool_slow2_y20"
+   ],
+   "smooth": 5
+  },
+  "h60": {
+   "members": [
+    "pool_slow2_y60"
+   ],
+   "smooth": 1
+  }
+ },
+ "kr": {
+  "h5": {
+   "members": [
+    "pool_slow2_yb"
+   ],
+   "smooth": 5
+  },
+  "h20": {
+   "members": [
+    "pool_slow2_y20"
+   ],
+   "smooth": 5
+  },
+  "h60": {
+   "members": [
+    "pool_slow2_y60"
+   ],
+   "smooth": 1
+  }
+ },
+ "jp": {
+  "h5": {
+   "members": [
+    "pool_slow2_y5"
+   ],
+   "smooth": 5
+  },
+  "h20": {
+   "members": [
+    "pool_slow2_y20"
+   ],
+   "smooth": 5
+  },
+  "h60": {
+   "members": [
+    "pool_slow2_y60"
+   ],
+   "smooth": 1
+  }
+ },
+ "cn": {
+  "h5": {
+   "members": [
+    "pool_slow2_y5"
+   ],
+   "smooth": 5
+  },
+  "h20": {
+   "members": [
+    "pool_slow2_y20"
+   ],
+   "smooth": 5
+  },
+  "h60": {
+   "members": [
+    "pool_slow2_y60"
+   ],
+   "smooth": 1
+  }
+ },
+ "alt": {
+  "h5": {
+   "members": [
+    "pool_slow2_yb"
+   ],
+   "smooth": 5
+  },
+  "h20": {
+   "members": [
+    "pool_slow2_y20"
+   ],
+   "smooth": 5
+  },
+  "h60": {
+   "members": [
+    "pool_slow2_y60"
+   ],
+   "smooth": 1
+  }
+ }
+}

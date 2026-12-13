@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.969";
+const _BUILD_VER = "V33.970";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -22205,6 +22205,12 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
   if (typeof ENTRY_ROUTES_ONLY !== "undefined" && ENTRY_ROUTES_ONLY && (market === "us" || market === "kr") && !ENTRY_ROUTES.has(_entryTag(signal))) {   // [V33.649] 마지막 관문(앞에서 이미 안 만든다)
     await log(DB, "INFO", symbol, "BUY 거부 [V33.649 신규 매수는 OMNI-Q·매매법 AI 만] " + _entryTag(signal)); return cash;
   }
+  /* [V33.970] ★UNIFIED-Q 실전(미·한)★ — 통합 모델이 이 시장 관문을 넘은 머리(지금 미·한 = 60일 장기)로, 그 순위 하위 절반 종목은 새로 사지 않는다.
+     헤지·인버스 차선·점수 없는 종목(ETF 등)은 그대로. 좁히기만 한다(크기·청산 불변). 점수는 R2 uq/all.json(10분 기억) — D1 0. */
+  if ((market === "us" || market === "kr") && strategy !== "hedge" && !(signal && signal.isInvLane)) {
+    try { const _u = uqFor(await uqLoad(null), market, Date.now()), _r = _u ? _u.sc[symbol] : null;
+      if (_r != null && +_r < 0.5) { await logEvery(DB, "INFO", "uqlow:" + market, symbol, "BUY 거부 [UNIFIED-Q " + _u.head + " 하위 절반] 순위 상위 " + Math.round((1 - _r) * 100) + "%"); return cash; } } catch (e) {}
+  }
   /* [V33.907] ① 한국 회전 상한(KR_RISK 주석) — 최근 30일 한국 매수 명목 ≥ 자본 × krTurnoverCapX 면 한국 신규 매수 금지. 헤지·인버스 차선(노출 줄이는 매수)은 제외 · 청산은 이 함수 밖 */
   if (market === "kr" && strategy !== "hedge" && !(signal && signal.isInvLane)) {
     try {
@@ -24068,14 +24074,18 @@ async function asiaStep(g, S, q, now, ob, uq) {
 let __uqMem = { at: 0, v: null };
 async function uqLoad(env) {
   if (Date.now() - __uqMem.at < 600000) return __uqMem.v;
-  let v = null; try { const o = await env.MODELS.get("uq/all.json"); v = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+  const _M = (env && env.MODELS) || _bigR2();   // [V33.970] executeBuy 처럼 env 가 없는 곳에서도
+  let v = null; try { const o = _M ? await _M.get("uq/all.json") : null; v = o ? JSON.parse(await o.text()) : null; } catch (e) {}
   __uqMem = { at: Date.now(), v: v }; return v;
 }
 /* 시장 g 의 통합 모델이 '발언'(관문 ①② 통과)이고 점수가 6일 안이면 { sc, top } · 아니면 null(종전 규칙 그대로) */
 function uqFor(U, g, now) {
-  const m = U && U.markets && U.markets[g]; if (!m || !m.gate || !m.gate.speak || !m.scores) return null;
+  /* [V33.970] 머리별 관문(h5 단기 · h20 · h60 장기) — 통과한 머리 중 가장 짧은 것의 점수를 쓴다(점수 = 같은 날·같은 시장 안 순위 0~1) */
+  const m = U && U.markets && U.markets[g]; if (!m || !m.scores) return null;
   const d = Date.parse(m.day + "T00:00:00Z"); if (!(d > 0) || now - d > 6 * 86400000) return null;
-  return { sc: m.scores, q: m.q || 0.1 };
+  const G = m.gates || { h5: m.gate };
+  const pick = [["h5", m.scores], ["h20", m.heads && m.heads.r20], ["h60", m.heads && m.heads.r60]].filter(function (x) { return G[x[0]] && G[x[0]].speak && x[1]; })[0];
+  return pick ? { sc: pick[1], q: m.q || 0.1, head: pick[0] } : null;
 }
 async function asiaAiRun(env) {
   const now = Date.now(), M = env.MODELS, PUB = env.PUB; if (!M || !PUB) return;
@@ -34797,7 +34807,17 @@ async function handleRequest(request, env, ctx, _inner) {
       const M = env.MODELS; if (!M) return Response.json({ error: "R2 미바인딩" }, { status: 503, headers: cors });
       if (request.method === "POST") {
         let b = null; try { b = await request.json(); } catch (e) {}
-        const day = String((b && b.day) || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !b.news) return Response.json({ error: "day/news" }, { status: 400, headers: cors });
+        const day = String((b && b.day) || "");
+        if (b && b.kind === "sent" && /^\d{4}-\d{2}-\d{2}$/.test(day) && b.sent) {   // [V33.970] 뉴스 감성(NLP) — R2 uqsent/<날짜>.json · 화면 요약 PUB pub/f/uqsent.js
+          const st = JSON.stringify({ day: day, at: _num(b.at, Date.now()), model: b.model || null, sent: b.sent });
+          if (st.length > 8000000) return Response.json({ error: "too big" }, { status: 413, headers: cors });
+          await M.put("uqsent/" + day + ".json", st);
+          const sm = { _pubAt: Date.now(), day: day, g: {} };
+          for (const g in b.sent) { const o = {}; for (const sym in b.sent[g]) { const ds = b.sent[g][sym] || {}, dk = Object.keys(ds).sort().pop(); if (!dk) continue; const x = ds[dk] || {}; o[sym] = [dk, +(+x.m || 0).toFixed(3), x.n || 0, x.pos ? String(x.pos[1] || "").slice(0, 120) : "", x.neg ? String(x.neg[1] || "").slice(0, 120) : ""]; } sm.g[g] = o; }
+          try { await env.PUB.put("pub/f/uqsent.js", JSON.stringify(sm), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=1800, s-maxage=1800" } }); } catch (e) {}
+          return Response.json({ ok: true, day: day, bytes: st.length }, { headers: cors });
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !b.news) return Response.json({ error: "day/news" }, { status: 400, headers: cors });
         const txt = JSON.stringify({ day: day, at: _num(b.at, Date.now()), news: b.news });
         if (txt.length > 6000000) return Response.json({ error: "too big" }, { status: 413, headers: cors });
         await M.put("uqnews/" + day + ".json", txt);
@@ -34833,9 +34853,14 @@ async function handleRequest(request, env, ctx, _inner) {
         const m = mk[g]; if (!m || !m.scores || typeof m.scores !== "object") continue;
         const sc = {}; let n = 0; for (const k in m.scores) { const v = +m.scores[k]; if (isFinite(v) && n < 1500) { sc[k] = v; n++; } }
         const gate = m.gate || {};
-        all.markets[g] = { day: String(m.day || ""), n: n, q: _num(m.q, 0.1), recipe5: m.recipe5 || null, gate: gate, scores: sc, top: (m.top || []).slice(0, 80), top20: (m.top20 || []).slice(0, 80) };
-        sum.markets[g] = { day: all.markets[g].day, n: n, recipe5: m.recipe5 || null, gate: { speak: !!gate.speak, hit: gate.hit, lb: gate.lb, t: gate.t, yrsPos: gate.yrsPos, yrs: gate.yrs },
-          top: (m.top || []).slice(0, 10).map(function (s) { return [s, sc[s] != null ? sc[s] : null]; }) };
+        /* [V33.970] 머리별(h5·h20·h60) 관문·점수 — v3 는 단기 5일 · 20일 · 장기 60일 */
+        const hd = {}; for (const hk of ["r20", "r60"]) { const mp = m.heads && m.heads[hk]; if (mp && typeof mp === "object") { const o = {}; let c = 0; for (const k in mp) { const v = +mp[k]; if (isFinite(v) && c < 1500) { o[k] = v; c++; } } hd[hk] = o; } }
+        const gs = {}; const G0 = m.gates && typeof m.gates === "object" ? m.gates : { h5: gate };
+        for (const hk in G0) { const x = G0[hk] || {}; gs[hk] = { speak: !!x.speak, hit: x.hit, lb: x.lb, lb1: x.lb1, t: x.t, yrsPos: x.yrsPos, yrs: x.yrs, ic: x.ic, band: x.band, seeds: x.seeds }; }
+        all.markets[g] = { day: String(m.day || ""), n: n, q: _num(m.q, 0.1), recipe5: m.recipe5 || null, gate: gate, gates: gs, scores: sc, heads: hd, top: (m.top || []).slice(0, 80), top20: (m.top20 || []).slice(0, 80), top60: (m.top60 || []).slice(0, 80) };
+        sum.markets[g] = { day: all.markets[g].day, n: n, recipe5: m.recipe5 || null, gate: { speak: !!gate.speak, hit: gate.hit, lb: gate.lb, t: gate.t, yrsPos: gate.yrsPos, yrs: gate.yrs }, gates: gs,
+          top: (m.top || []).slice(0, 10).map(function (s) { return [s, sc[s] != null ? sc[s] : null]; }),
+          top60: (m.top60 || []).slice(0, 10).map(function (s) { return [s, hd.r60 && hd.r60[s] != null ? hd.r60[s] : null]; }) };
       }
       await M.put("uq/all.json", JSON.stringify(all));
       /* [V33.964] 구조(두뇌관측 구체용 · /api/omniq-struct 와 같은 모양) — 피처 ≤ 400 · 나무 ≤ 300 */
@@ -34847,7 +34872,7 @@ async function handleRequest(request, env, ctx, _inner) {
       }
       await PUB.put("pub/f/uq.js", JSON.stringify(sum), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=600, s-maxage=600" } });
       __uqMem = { at: 0, v: null };
-      try { await log(env.DB, "INFO", null, "[UNIFIED-Q] " + Object.keys(sum.markets).map(function (g) { const x = sum.markets[g]; return g.toUpperCase() + " " + x.day + " " + x.n + "종 " + (x.gate.speak ? "★발언★" : "섀도우"); }).join(" · ")); } catch (e) {}
+      try { await log(env.DB, "INFO", null, "[UNIFIED-Q] " + Object.keys(sum.markets).map(function (g) { const x = sum.markets[g]; return g.toUpperCase() + " " + x.day + " " + x.n + "종 " + (Object.keys(x.gates || {}).filter(function (h) { return x.gates[h].speak; }).join("·") || "섀도우"); }).join(" · ")); } catch (e) {}
       return Response.json({ ok: true, markets: Object.keys(sum.markets) }, { headers: cors });
     }
     if (path === "/api/omni-bars-index") {
