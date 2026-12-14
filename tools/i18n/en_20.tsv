@@ -219,3 +219,11 @@ AI봇	AI bot
 {n}/{n}(일)	{n}/{n} (Sun)
 채점 범위(시장별 종목 수): 🇺🇸 미국 {n} · 🇰🇷 한국 {n} · 🇯🇵 일본 {n} · 🇨🇳 중국 {n} · 채권·원자재 {n} — 범위 밖 종목은 거르기 없이 종전 엔진 판단(전 종목으로 넓히는 학습 진행 중)	Scoring coverage (symbols per market): 🇺🇸 US {n} · 🇰🇷 Korea {n} · 🇯🇵 Japan {n} · 🇨🇳 China {n} · bonds & commodities {n} — symbols outside it use the previous engine with no filter (training to cover every symbol is in progress)
 채점 범위(시장별 종목 수): 🇺🇸 미국 {n} · 🇰🇷 한국 {n} · 🇯🇵 일본 {n} · 🇨🇳 중국 {n} — 범위 밖 종목은 거르기 없이 종전 엔진 판단(전 종목으로 넓히는 학습 진행 중)	Scoring coverage (symbols per market): 🇺🇸 US {n} · 🇰🇷 Korea {n} · 🇯🇵 Japan {n} · 🇨🇳 China {n} — symbols outside it use the previous engine with no filter (training to cover every symbol is in progress)
+총 매도	Total asks
+총 매수	Total bids
+가까운 {n}단계 매도/매수	Nearest {n} levels ask/bid
+매수·매도 물량이 비슷합니다. AI 는 매수 직전에 이 호가를 확인해 기록합니다(관측 단계 — 성과 검증 뒤 매도벽 관문으로 씁니다).	Bid and ask volumes are similar. The AI checks and logs this order book right before buying (observation stage — after validation it becomes a sell-wall gate).
+아래쪽 매수 대기 물량이 더 많습니다. AI 는 매수 직전에 이 호가를 확인해 기록합니다(관측 단계 — 성과 검증 뒤 매도벽 관문으로 씁니다).	More buy orders are waiting below. The AI checks and logs this order book right before buying (observation stage — after validation it becomes a sell-wall gate).
+고를 매매법 없음	No playbook to pick
+검증 미통과 — 기록만(그림자)	Not validated — log only (shadow)
+평가 대기(앞으로 당김)	Awaiting evaluation (pulled forward)
