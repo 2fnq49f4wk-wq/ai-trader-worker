@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.977";
+const _BUILD_VER = "V33.978";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -34944,6 +34944,8 @@ async function handleRequest(request, env, ctx, _inner) {
       await PUB.put("pub/f/uq_comp.js", JSON.stringify(sum), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=600, s-maxage=600" } });
       if (b.pb && typeof b.pb === "object" && JSON.stringify(b.pb).length < 400000) await PUB.put("pub/f/uq_pb.js", JSON.stringify({ at: now, pb: b.pb }), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=3600, s-maxage=3600" } });
       __compMem = { at: 0, v: null };
+      /* [V33.978] 화면 요약 캐시(swrJson 메모리·R2 사본)도 비운다 — 첫 업로드 전 빈 응답이 10분~1시간 남아 '불러오는 중' 이 떴다 */
+      try { const _sw = globalThis.__swr || {}; delete _sw["uq:comp"]; delete _sw["uq:comppb"]; const _rc = _bigR2(); if (_rc) await Promise.all([_rc.delete("cache/swr/" + encodeURIComponent("uq:comp") + ".json"), _rc.delete("cache/swr/" + encodeURIComponent("uq:comppb") + ".json")]); } catch (e) {}
       try { await log(env.DB, "INFO", null, "[COMP] 채점 올림 " + Object.keys(all.markets).map(function (g) { const x = all.markets[g]; return g.toUpperCase() + " " + x.day + " " + x.policy + " ×" + x.exposure + " " + x.buy.length + "종"; }).join(" · ")); } catch (e) {}
       return Response.json({ ok: true, markets: Object.keys(all.markets) }, { headers: cors });
     }

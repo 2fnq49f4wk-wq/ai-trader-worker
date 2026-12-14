@@ -598,8 +598,8 @@
   function L(ko, en) { return EN() ? en : ko; }
   var CPS = null, CPS_AT = 0, CPB = null, CPB_AT = 0;
   function compPull() {
-    if (Date.now() - CPS_AT > 600000) { CPS_AT = Date.now(); fetch('/api/uq-composite').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.markets) { CPS = j; if (root && data) render(); } }).catch(function () {}); }
-    if (Date.now() - CPB_AT > 3600000) { CPB_AT = Date.now(); fetch('/api/uq-composite-pb').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pb) { CPB = j; if (root && data) render(); } }).catch(function () {}); }
+    if (Date.now() - CPS_AT > 600000) { CPS_AT = Date.now(); fetch('/api/uq-composite').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.markets && Object.keys(j.markets).length) { CPS = j; if (root && data) render(); } else CPS_AT = Date.now() - 540000; }).catch(function () { CPS_AT = Date.now() - 540000; }); }   // [V33.978] 빈 응답이면 1분 뒤 다시(종전: 10분·1시간 동안 '불러오는 중')
+    if (Date.now() - CPB_AT > 3600000) { CPB_AT = Date.now(); fetch('/api/uq-composite-pb').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pb && Object.keys(j.pb).length) { CPB = j; if (root && data) render(); } else CPB_AT = Date.now() - 3540000; }).catch(function () { CPB_AT = Date.now() - 3540000; }); }
   }
   var CMK = ['us', 'kr', 'cn', 'jp', 'alt'];
   function cmName(k) { return { us: L('🇺🇸 미국', '🇺🇸 US'), kr: L('🇰🇷 한국', '🇰🇷 Korea'), cn: L('🇨🇳 중국', '🇨🇳 China'), jp: L('🇯🇵 일본', '🇯🇵 Japan'), alt: L('채권·원자재', 'Bonds & commodities') }[k]; }
