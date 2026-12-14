@@ -83,8 +83,20 @@
     if (!kr) return p >= 1000 ? Math.round(p) : p >= 100 ? Math.round(p * 2) / 2 : p >= 10 ? Math.round(p * 10) / 10 : Math.round(p * 100) / 100;
     var t = p >= 500000 ? 1000 : p >= 200000 ? 500 : p >= 50000 ? 100 : p >= 20000 ? 50 : p >= 5000 ? 10 : p >= 2000 ? 5 : 1; return Math.round(p / t) * t;
   }
-  function money(p, kr) { if (p == null || !isFinite(p)) return "—"; p = tick(p, kr); return kr ? p.toLocaleString() + "원" : (p >= 100 ? p.toFixed(p >= 1000 ? 0 : 1).replace(/\.0$/, "") : p.toFixed(2)) + "달러"; }
-  function rng(a, z, kr) { var A = tick(a, kr), Z = tick(z, kr); if (A === Z) return money(A, kr); return (kr ? A.toLocaleString() : (A >= 100 ? A.toFixed(A >= 1000 ? 0 : 1).replace(/\.0$/, "") : A.toFixed(2))) + "~" + money(Z, kr); }
+  /* [V33.974] 영어 화면 — 사용자 12/13 "영어버전도 꼭". 금액은 $·₩ 앞붙임, 문장은 EN 일 때만 받는 /stock-analysis-en.js 가 통째로 바꾼다(한국어 사용자 비용 0) */
+  var EN = false; try { EN = window.luxLang && window.luxLang.get ? window.luxLang.get() === "en" : localStorage.getItem("lux-lang") === "en"; } catch (e) {}
+  var SRCV = ((document.currentScript && document.currentScript.src) || "").split("?v=")[1] || "";
+  var num = function (p, kr) { return kr ? p.toLocaleString() : (p >= 100 ? p.toFixed(p >= 1000 ? 0 : 1).replace(/\.0$/, "") : p.toFixed(2)); };
+  function money(p, kr) { if (p == null || !isFinite(p)) return "—"; p = tick(p, kr); return EN ? (kr ? "₩" : "$") + num(p, kr) : num(p, kr) + (kr ? "원" : "달러"); }
+  function rng(a, z, kr) { var A = tick(a, kr), Z = tick(z, kr); if (A === Z) return money(A, kr); return EN ? (kr ? "₩" : "$") + num(A, kr) + "–" + num(Z, kr) : num(A, kr) + "~" + money(Z, kr); }
+  var enQ = null;
+  function enLoad(cb) {
+    if (cb) (enQ = enQ || []).push(cb);
+    if (enLoad.s) return; enLoad.s = 1;
+    var sc = document.createElement("script"); sc.src = "/stock-analysis-en.js?v=" + encodeURIComponent(SRCV);
+    sc.onload = function () { var q = enQ || []; enQ = []; q.forEach(function (f) { try { f(); } catch (e) {} }); };
+    document.head.appendChild(sc);
+  }
   var pct = function (v, d) { return v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d == null ? 1 : d) + "%"; };
 
   function techRead(bars, kr) {
@@ -394,6 +406,11 @@
     document.head.appendChild(s);
   }
   function view(sym, o) {
+    if (!EN) return viewKo(sym, o);
+    if (window.luxSaEn) return window.luxSaEn(viewKo(sym, o));
+    enLoad((o && o.redraw) || null); return '<div class="emp">Loading analysis…</div>';
+  }
+  function viewKo(sym, o) {
     o = o || {}; css();
     var c = load(sym, o.redraw || function () {}), kr = isKr(sym);
     if (c.bars == null) return '<div class="emp">차트·실적 자료를 받는 중…</div>';

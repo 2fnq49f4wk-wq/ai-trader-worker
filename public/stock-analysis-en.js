@@ -1,0 +1,212 @@
+/* [V33.974] 종목 AI 분석(stock-analysis.js) 영어판 — 사용자 12/13 "영어버전도 꼭 만들고 · 번역 안된거 직접 라이브 화면 보면서 고쳐".
+   분석 글은 조각을 이어 붙여 만들어서 단어 사전(i18n g)으로 바꾸면 한영이 섞였다("long-term 횡보 · 저항 ... breakout 관건").
+   이 파일은 영어 화면일 때만 받는다(한국어 사용자 비용 0). 문장 단위 규칙 → 짧은 이름표 → 남은 단위 순서로 바꾼다.
+   금액은 stock-analysis.js 가 영어일 때 이미 $350.5 · ₩190,000–192,100 꼴로 만든다(공백 없는 한 덩어리 = \S+). */
+(function () {
+  "use strict";
+  var big = function (eok) {   // 억원 → ₩T/B
+    var v = parseFloat(String(eok).replace(/,/g, "")) * 1e8; if (!isFinite(v)) return eok;
+    var a = Math.abs(v), u = a >= 1e12 ? ["T", 1e12] : a >= 1e9 ? ["B", 1e9] : ["M", 1e6], x = v / u[1];
+    return "₩" + (+x.toFixed(Math.abs(x) >= 1000 ? 0 : 1)) + u[0];
+  };
+  var MID = { "추세 지속": "trend intact", "조정 중": "pullback", "반등 시도": "rebound attempt", "기술적 반등": "technical bounce", "하락 지속": "ongoing decline", "박스 상단": "top of range", "박스 하단": "bottom of range" };
+  var PH = { "고점권 상승": "rising near highs", "중기 조정": "medium-term pullback", "조정 뒤 반등 시도": "rebound after pullback", "기술적 반등": "technical bounce", "반등 시도": "rebound attempt", "하락 지속": "ongoing decline", "박스 상단": "top of range", "박스 하단": "bottom of range" };
+  var LK = { "장기 상승": "Long-term uptrend", "장기 하락": "Long-term downtrend", "장기 횡보": "Long-term sideways" };
+  var SECT = { "미국 반도체": "US semiconductors", "미국 빅테크·소프트웨어": "US big tech & software", "한국 반도체": "KR semiconductors", "한국 2차전지": "KR batteries", "미국 금융": "US financials", "미국 항공우주": "US aerospace", "미국 데이터·클라우드": "US data & cloud", "미국 소비재": "US consumer", "미국 자동차": "US autos" };
+  var PEER = { "현금기준 영업수익성": "Cash operating profitability", "영업수익성\\(RMW\\)": "Operating profitability (RMW)", "영업수익성": "Operating profitability", "총이익성 GP/A": "Gross profitability GP/A" };
+  var R = [
+    ["용어 · <b>지지</b> 하락을 받쳐 준 가격대 · <b>저항</b> 상승을 막아 온 가격대 · <b>매물대</b> 과거 거래가 몰린 가격대 · <b>이동평균선</b> 최근 N일 평균 가격 · <b>RSI</b> 과열(70↑)·과매도(30↓) 지표 · <b>종가</b> 하루 마감 가격",
+     "Terms · <b>Support</b> a price zone that has held declines · <b>Resistance</b> a price zone that has capped rallies · <b>Volume shelf</b> a zone of heavy past trading · <b>Moving average</b> average price over the last N days · <b>RSI</b> overbought (70↑) / oversold (30↓) gauge · <b>Close</b> end-of-day price"],
+    // ── 국면(phaseText) ──
+    [/장기 상승 추세\((\d+)일 이동평균선 위 · 1년 흐름이 위쪽\) 속에서 /g, "Within a long-term uptrend (above the $1-day moving average · 1-year direction up), "],
+    [/장기 하락 추세\((\d+)일 이동평균선 아래 · 1년 흐름이 아래쪽\) 속에서 /g, "Within a long-term downtrend (below the $1-day moving average · 1-year direction down), "],
+    [/장기 횡보\(뚜렷한 방향 없음\) 속에서 /g, "Within a long-term sideways range (no clear direction), "],
+    ["고점권 상승을 이어 가는 국면입니다.", "the stock keeps climbing near its highs."],
+    ["중기 조정(오른 뒤 잠시 내려오는 구간)이 진행 중입니다.", "a medium-term pullback (a dip after a rise) is under way."],
+    ["조정을 마치고 반등을 시도하는 국면입니다.", "it is trying to rebound after a pullback."],
+    ["기술적 반등(일시적 되돌림)이 나왔지만, 추세 전환은 아직 확인되지 않았습니다.", "a technical bounce (temporary retracement) has appeared, but a trend reversal is not confirmed yet."],
+    ["낙폭을 줄이며 반등을 시도하는 국면입니다.", "it is trimming losses and trying to rebound."],
+    ["하락이 이어지는 국면입니다.", "the decline is continuing."],
+    ["박스권(일정한 가격 범위) 상단을 두드리는 국면입니다.", "it is testing the top of its trading range."],
+    ["박스권 하단에서 힘을 모으는 국면입니다.", "it is building strength at the bottom of its trading range."],
+    // ── 수급·거래량(ctrlText · volText) ──
+    [/ 최근 5일 평균 거래량은 20일 평균의 ([\d.]+)배로 관심이 몰리는 중이다\./g, " 5-day average volume is $1x the 20-day average — interest is building."],
+    [/ 최근 5일 평균 거래량은 20일 평균의 ([\d.]+)배로 거래가 식어 있다\./g, " 5-day average volume is $1x the 20-day average — trading has cooled."],
+    [/ 최근 5일 평균 거래량은 20일 평균의 ([\d.]+)배로 평소 수준이다\./g, " 5-day average volume is $1x the 20-day average — a normal level."],
+    [/ 최근 20일 평균의 1\.5배 넘게 터진 날은 상승 (\d+)회 · 하락 (\d+)회로 매집 흔적이 우세하다\./g, " Volume spikes (over 1.5x the 20-day average): $1 up days · $2 down days — signs of accumulation."],
+    [/ 최근 20일 평균의 1\.5배 넘게 터진 날은 상승 (\d+)회 · 하락 (\d+)회로 물량이 나오는 흔적이 우세하다\./g, " Volume spikes (over 1.5x the 20-day average): $1 up days · $2 down days — signs of distribution."],
+    [/ 최근 20일 평균의 1\.5배 넘게 터진 날은 상승 (\d+)회 · 하락 (\d+)회로 비슷하다\./g, " Volume spikes (over 1.5x the 20-day average): $1 up days · $2 down days — roughly even."],
+    [/최근 20일 상승일 거래량이 하락일의 ([\d.]+)배/g, "up-day volume over the last 20 days is $1x down-day volume"],
+    ["수급(사고파는 힘)은 매수 우위입니다 — ", "Order flow (buying vs selling pressure) favors buyers — "],
+    ["수급(사고파는 힘)은 매도 우위입니다 — ", "Order flow (buying vs selling pressure) favors sellers — "],
+    ["수급(사고파는 힘)은 팽팽합니다 — ", "Order flow (buying vs selling pressure) is balanced — "],
+    [", OBV(누적 거래량)도 상승 중", ", and OBV (cumulative volume) is rising"],
+    [", OBV(누적 거래량)도 하락 중", ", and OBV (cumulative volume) is falling"],
+    // ── 가격대(levelText) ──
+    ["저항(상승을 막아 온 가격) ", "Resistance (price that has capped rallies) "],
+    ["매물대(과거 거래가 몰려 본전 매도가 나오기 쉬운 가격대)", "a volume shelf (heavy past trading, where break-even sellers tend to appear)"],
+    ["(이 평균 가격선을 되찾아야 회복)", " (must be reclaimed for a recovery)"],
+    ["직전 스윙 고점(최근 상승이 꺾인 자리)", "the last swing high (where the latest rally stalled)"],
+    [/ 넘어야 반등이 추세로 이어지고, 장기 추세 회복은 (\d+)일선\((\S+?)\) 회복이 먼저입니다\./g, " Clearing it turns a bounce into a trend; a long-term recovery first needs the $1-day MA ($2) reclaimed."],
+    [" 다음으로 넘어야 할 가격입니다.", " It is the next price to clear."],
+    [" 종가로 넘어서면 상승 전환 신호입니다.", " A close above it signals an upturn."],
+    ["1년 신고가 부근이라 위쪽 매물(팔려고 대기하는 물량)이 거의 없습니다.", "Near a 1-year high, so there is little overhead supply (shares waiting to be sold)."],
+    ["지지(하락을 받쳐 준 가격) ", "Support (price that has held declines) "],
+    [" — 아래쪽 매물대.", " — a volume shelf below."],
+    [" — 직전 스윙 저점.", " — the last swing low."],
+    [" 종가(하루 마감 가격)가 이 아래로 내려가면 조정이 길어질 수 있습니다.", " A close (end-of-day price) below it could extend the pullback."],
+    [/현재가\((\S+?)\)는 매물대 (\S+) 안에 있어 단기 등락이 잦을 수 있습니다\./g, "The current price ($1) sits inside the volume shelf $2, so short-term swings may be frequent."],
+    // ── 단기(shortText) ──
+    ["(과열권 70↑ — 추격보다 눌림 확인)", " (overbought 70↑ — wait for a dip rather than chase)"],
+    ["(과매도권 30↓ — 반등 여지)", " (oversold 30↓ — room to bounce)"],
+    ["(30~70 보통 구간)", " (normal 30–70 range)"],
+    [/최근 5일 (\S+) · RSI/g, "5d $1 · RSI"],
+    [" · 60일 고점 대비 ", " · vs 60d high "],
+    [/ · (\d+)일선 (위|아래)(?=$| ·|<)/g, function (m, n, w) { return " · " + (w === "위" ? "above" : "below") + " " + n + "-day MA"; }],
+    // ── 실적(미국) ──
+    [/최근 (\d+)분기 중 (\d+)번 컨센서스를 넘었다\(평균 서프라이즈 (\S+?)\)\./g, "Beat consensus in $2 of the last $1 quarters (avg surprise $3)."],
+    [/이번 분기 EPS 컨센서스 ([\d.]+)달러/g, "This quarter's EPS consensus $$$1"],
+    [/\(전년 같은 분기 대비 (\S+?)\)/g, " ($1 YoY)"],
+    [/최근 30일 사이 이번 분기 EPS 전망이 (\S+) 올라갔다\(상향\)\./g, "This quarter's EPS estimate rose $1 over the last 30 days (revised up)."],
+    [/최근 30일 사이 이번 분기 EPS 전망이 (\S+) 내려갔다\(하향\)\./g, "This quarter's EPS estimate fell $1 over the last 30 days (revised down)."],
+    ["올해 EPS 성장 전망 ", "EPS growth forecast this year "],
+    [" · 내년 ", " · next year "],
+    [" · 1년 뒤 실적 기준 ", " · forward (1y) "],
+    [" — 이익이 늘 것으로 보여 앞으로의 PER 이 더 낮다.", " — earnings are expected to grow, so the forward PER is lower."],
+    [" — 이익이 줄 것으로 보여 앞으로의 PER 이 더 높다.", " — earnings are expected to shrink, so the forward PER is higher."],
+    [" — 이익 성장 속도에 비해 싼 편이다.", " — cheap relative to earnings growth."],
+    [" — 성장 대비 무난한 수준이다.", " — reasonable relative to growth."],
+    [" — 성장 속도에 비해 비싼 편이라 기대가 이미 많이 반영돼 있다.", " — expensive relative to growth; a lot of optimism is already priced in."],
+    ["매출총이익률 ", "Gross margin "],
+    [/순이익률 최근 (\d+)분기 /g, "Net margin, last $1 quarters "],
+    [" — 마진이 개선되는 중이다.", " — margins are improving."],
+    [" — 마진이 줄고 있어 확인이 필요하다.", " — margins are shrinking; worth checking."],
+    [" — 마진은 안정적이다.", " — margins are stable."],
+    // ── 실적(한국) ──
+    [/([\d,]+)억원/g, function (m, a) { return big(a); }],
+    [/(\S+) 분기 실적: 매출 /g, "$1 quarter results: revenue "],
+    [/다음 (\S+) 분기 컨센서스: 영업이익 /g, "Next $1 quarter consensus: operating profit "],
+    [" · 직전 분기 대비 ", " · vs prior quarter "],
+    [/지금 가격 기준 PER ([\d.]+)배\(최근 4분기 EPS 합 ([\d,]+)원\)/g, "PER at the current price $1x (trailing 4-quarter EPS ₩$2)"],
+    [/ — 최근 (\d+)분기 말 PER ([\d.]+)~([\d.]+)배 가운데 (높은 쪽|낮은 쪽|중간쯤)에 있다\./g, function (m, n, a, b, w) { return " — " + ({ "높은 쪽": "at the high end", "낮은 쪽": "at the low end", "중간쯤": "in the middle" })[w] + " of its " + a + "–" + b + "x range over the last " + n + " quarter-ends."; }],
+    [/(\d{4})년 컨센서스 EPS ([\d,]+)원 기준 PER ([\d.]+)배/g, "PER on $1 consensus EPS ₩$2: $3x"],
+    [" — 이익이 줄 것으로 보인다.", " — earnings are expected to shrink."],
+    [/PER ([\d.]+)배 \((\S+) 기준\)\./g, "PER $1x (as of $2)."],
+    [" · 영업이익률 ", " · operating margin "],
+    ["영업이익률 ", "Operating margin "],
+    [" · 영업이익 ", " · operating profit "],
+    [" · 매출 ", " · revenue "],
+    // ── 업종 비교 · 재무 ──
+    [/같은 업종\((.+?) · (\d+)종목\) 중앙값과 비교: /g, function (m, s, n) { return "Vs the sector median (" + (SECT[s] || s) + " · " + n + " stocks): "; }],
+    [" — 업종보다 돈을 잘 번다.", " — more profitable than the sector."],
+    [" — 업종보다 수익성이 낮다.", " — less profitable than the sector."],
+    [/재무 건전성 F-스코어 (\d+)\/(\d+)\((튼튼|약함|보통)\) · 최근 회계연도 /g, function (m, a, b, w) { return "Financial health F-score " + a + "/" + b + " (" + ({ "튼튼": "strong", "약함": "weak", "보통": "average" })[w] + ") · latest fiscal year "; }],
+    // ── 차트×실적 연결(linkText) ──
+    ["실적 자료가 아직 없어 차트만으로 분석했습니다.", "No earnings data yet — analyzed from the chart only."],
+    ["실적이 추세를 받쳐 주는 구도입니다. 조정이 와도 실적이 하단을 지지할 가능성이 있습니다.", "Earnings back the trend. Even in a pullback, earnings may support the downside."],
+    ["주가는 버티지만 실적은 약합니다. 실적 개선 없이는 상승이 오래가기 어렵습니다.", "The price is holding up but earnings are weak. Without better earnings, gains are hard to sustain."],
+    ["실적은 좋은데 주가는 눌려 있습니다. 저항 돌파(추세 회복 신호)를 확인한 뒤 접근하는 편이 안전합니다.", "Earnings are good but the price is held down. Safer to wait for a resistance breakout (a trend-recovery signal)."],
+    ["주가와 실적이 함께 약합니다. 서두를 이유가 적은 구간입니다.", "Both price and earnings are weak. Little reason to hurry."],
+    ["실적은 중립입니다. 당분간은 저항·지지 중 어느 쪽이 먼저 깨지는지가 방향을 정합니다.", "Earnings are neutral. For now, whichever breaks first — resistance or support — sets the direction."],
+    // ── 시장 대비(rsRead) ──
+    [/최근 20일 (\S+) · 60일 (\S+) — /g, "20d $1 · 60d $2 — "],
+    [/최근 20일 (\S+) — /g, "20d $1 — "],
+    [/(코스피|코스닥|S&amp;P500|S&P500)\(20일 (\S+) · 60일 (\S+?)\)보다 20일 /g, function (m, k, a, b) { return "vs " + ({ "코스피": "KOSPI", "코스닥": "KOSDAQ" }[k] || k) + " (20d " + a + " · 60d " + b + "): 20d "; }],
+    [/ · 60일 ([+−][\d.]+%p)/g, " · 60d $1"],
+    ["시장보다 강한 종목이다(시장 대비 강세).", "Stronger than the market (outperforming)."],
+    ["시장보다 약한 종목이다(시장 대비 약세) — 시장이 올라도 따라가지 못하고 있다.", "Weaker than the market (underperforming) — it is not keeping up even when the market rises."],
+    ["20일과 60일의 강약이 엇갈려 시장 대비 우열이 뚜렷하지 않다.", "20-day and 60-day strength disagree, so there is no clear edge vs the market."],
+    // ── 애널리스트(analystRead) ──
+    [/평균 목표가 (\S+?)\(현재가 대비 (\S+?)\)/g, "Avg price target $1 ($2 vs current)"],
+    [" · 범위 ", " · range "],
+    [/현재가와 목표가 차이가 (\S+)로 매우 크다 — 최근 급등락 전에 낸 목표가가 섞였을 수 있어 그대로 믿기보다 방향만 참고하는 편이 낫다\./g, "The gap between price and target is $1 — very large. Targets set before recent big moves may be mixed in, so use it for direction only."],
+    [/투자의견 매수 (\d+) · 중립 (\d+) · 매도 (\d+)명\(매수 비율 (\d+)%\)/g, "Ratings: buy $1 · hold $2 · sell $3 (buy share $4%)"],
+    [/ · 평균 점수 ([\d.]+)\(1=강력매수 · 5=강력매도\)/g, " · avg score $1 (1 = strong buy · 5 = strong sell)"],
+    [/최근 30일 의견 (\d+)건\(상향 (\d+) · 하향 (\d+)(?: · 신규 (\d+))?\)/g, function (m, n, u, d, i) { return "Rating actions in the last 30 days: " + n + " (up " + u + " · down " + d + (i ? " · new " + i : "") + ")"; }],
+    [/최근 30일 의견 (\d+)건\(대부분 기존 의견 유지\)/g, "Rating actions in the last 30 days: $1 (mostly reiterated)"],
+    ["현재가가 평균 목표가를 이미 넘어섰다 — 주가가 애널리스트 눈높이보다 앞서 있어 추가 상승은 실적 상향이 받쳐 줘야 한다.", "The price is already above the average target — it is ahead of analysts, so further gains need upward earnings revisions."],
+    [/목표가 평균까지 (\S+) · 저항\((\S+?)\) 위에 있어, 저항을 넘기면 컨센서스상 올라갈 여지가 남는다\./g, "$1 to the average target, which sits above resistance ($2) — clearing resistance leaves consensus upside."],
+    [/목표가 평균이 저항\((\S+?)\) 안에 있어, 저항 근처에선 목표가 도달 부담이 생길 수 있다\./g, "The average target sits inside resistance ($1), so selling into the target may weigh near resistance."],
+    [/목표가 평균\((\S+?)\)이 저항\((\S+?)\)보다 낮아, 저항을 넘으려면 목표가 상향이 따라와야 한다\./g, "The average target ($1) is below resistance ($2); clearing resistance needs target upgrades."],
+    [/목표가 평균까지 (\S+) 남았고 위쪽에 두꺼운 매물대가 없어 기술적 저항은 약한 편이다\./g, "$1 left to the average target, with no thick supply above — technical resistance is light."],
+    [/ · 애널리스트 (\d+)명/g, " · $1 analysts"],
+    [/애널리스트 (\d+)명/g, "$1 analysts"],
+    // ── 시나리오 ──
+    [/종가 기준 (\S+) 위 안착 시 → 다음 목표 /g, "If it closes and holds above $1 → next target "],
+    ["없음 — 위쪽 매물대가 얇아 추가 상승 여지가 열려 있습니다.", "none — overhead supply is thin, leaving room to run."],
+    [/1년 신고가 부근 — 고점\((\S+?)\) 돌파를 이어 가는지가 관건입니다\./g, "Near a 1-year high — the key is whether it keeps breaking the high ($1)."],
+    ["가까운 저항이 뚜렷하지 않습니다.", "No clear nearby resistance."],
+    [/종가 기준 (\S+) 이탈 시 → 다음 지지 /g, "If it closes below $1 → next support "],
+    ["없음 — 아래 매물대가 얇아 낙폭이 커질 수 있습니다.", "none — support below is thin, so the drop could deepen."],
+    [/가까운 지지가 뚜렷하지 않습니다 — ATR\(하루 평균 변동폭 (\S+?)\)의 2배 아래인 (\S+)를 손절 참고선으로 봅니다\./g, "No clear nearby support — use $2 (2× ATR below; average daily range $1) as a stop reference."],
+    [/손익비\(기대 수익 ÷ 감수할 손실\): 위 (목표 중앙|저항)까지 (\S+) 대 아래 (지지 이탈|2×ATR)까지 (\S+) → /g, function (m, a, b, c, d) { return "Reward/risk (expected gain ÷ accepted loss): " + b + " to " + (a === "저항" ? "resistance" : "target midpoint") + " vs " + d + " to " + (c === "지지 이탈" ? "support break" : "2×ATR") + " → "; }],
+    [" (위쪽이 유리한 편)", " (upside favored)"],
+    [" (아래 위험이 더 큰 자리)", " (downside risk is larger)"],
+    // ── 요약 줄(summaryText) ──
+    [/(장기 상승|장기 하락|장기 횡보)·(고점권 상승|중기 조정|조정 뒤 반등 시도|기술적 반등|반등 시도|하락 지속|박스 상단|박스 하단)/g, function (m, a, b) { return LK[a] + " · " + PH[b]; }],
+    [/저항 (\S+) 돌파가 관건/g, "key: break resistance $1"],
+    [/지지 (\S+) 확인이 관건/g, "key: support $1 must hold"],
+    ["뚜렷한 저항 없음", "no clear resistance"],
+    [/ · 실적 (우호|부담|중립)/g, function (m, w) { return " · earnings " + ({ "우호": "supportive", "부담": "a drag", "중립": "neutral" })[w]; }],
+    [/실적 발표 (\d+\/\d+)/g, "earnings $1"],
+    // ── 체크포인트 ──
+    [/다음 earnings (\d+\/\d+)/g, "Next earnings $1"],
+    ["(오늘)", " (today)"],
+    [" — 발표 전후 변동성이 커지므로 비중은 미리 정해 두세요.", " — volatility rises around the report, so set your position size in advance."],
+    [/종가가 저항 (\S+) 위에서 끝나고 거래량이 20일 평균 이상이면 돌파 신뢰도가 높습니다\./g, "A close above resistance $1 on volume at or above the 20-day average makes a breakout more reliable."],
+    [/종가가 지지 (\S+) 아래로 내려가면 지지 이탈 — 조정이 길어질 수 있습니다\./g, "A close below support $1 breaks support — the pullback could extend."],
+    [/RSI (\d+) 과열권 — 눌림\(일시 하락\) 때 20일선\((\S+?)\)을 지키는지 확인하세요\./g, "RSI $1 is overbought — on a dip, check that the 20-day MA ($2) holds."],
+    [/20일선\(최근 한 달 평균 가격 (\S+?)\)을 종가로 되찾아야 단기 흐름이 살아납니다\./g, "A close back above the 20-day MA (1-month average price $1) is needed to revive the short-term trend."],
+    ["시장 대비 약세 — 상대 강도(시장보다 강한지)가 돌아서야 반등이 오래갑니다.", "Weak vs the market — relative strength must turn for a rebound to last."],
+    // ── 차트 근거 ──
+    [/(\d+)일선 (\S+) \(20일 기울기 (\S+?)\) · 50일선 (\S+) · 하루 평균 변동폭\(ATR\) /g, "$1-day MA $2 (20d slope $3) · 50-day MA $4 · average daily range (ATR) "],
+    ["저항: ", "Resistance: "],
+    [" — 최근 120일 동안 거래가 가장 많이 쌓인 가격대(사 둔 사람이 많아 본전 매물이 나오는 자리)", " — the price zone with the most trading in the last 120 days (many holders, so break-even selling appears)"],
+    [/ — 위쪽에 두꺼운 매물대·스윙 고점이 가까이 없어 (\d+)일선을 첫 회복 관문으로 본다/g, " — no thick supply or swing high nearby above, so the $1-day MA is the first recovery hurdle"],
+    [" — 최근 120일의 직전 스윙 고점", " — the last swing high in the past 120 days"],
+    ["지지: ", "Support: "],
+    [" — 거래가 많이 쌓인 아래쪽 가격대", " — a heavily traded zone below"],
+    [" — 직전 스윙 저점", " — the last swing low"],
+    // ── 그림 · 이름표 ──
+    [/최근 9개월 가격 · 50일선 · (\d+)일선 · 매물대/g, "Price over 9 months · 50-day MA · $1-day MA · volume shelves"],
+    ["핵심 가격대", "Key price levels"],
+    ["투자의견 분포", "Rating distribution"],
+    [">목표 ", ">Target "], [">애널리스트 평균 ", ">Analyst avg "], [">저항 ", ">Resistance "], [">지지 ", ">Support "],
+    [">가격<", ">Price<"], [">다음 목표<", ">Next target<"], [">애널리스트 평균<", ">Analyst avg<"], [">저항<", ">Resistance<"], [">지지<", ">Support<"], [">현재가<", ">Price<"], [">목표<", ">Target<"],
+    ["분기 영업이익(억원)", "Quarterly operating profit (₩100M)"], ["분기 EPS(달러)", "Quarterly EPS ($)"],
+    ["</i>실제 <i", "</i>Actual <i"], ["</i>컨센서스</span>", "</i>Consensus</span>"], ["</i>예상</span>", "</i>Estimate</span>"], [" (전망)", " (est.)"], ["이번 분기", "This qtr"],
+    [/>장기 (상승|하락|횡보)</g, function (m, w) { return ">Long-term " + ({ "상승": "up", "하락": "down", "횡보": "sideways" })[w] + "<"; }],
+    [/<span>중기 ([^<]+)</g, function (m, w) { return "<span>Mid-term " + (MID[w] || w) + "<"; }],
+    [/>수급 (매수 우위|매도 우위|팽팽)</g, function (m, w) { return ">Flows: " + ({ "매수 우위": "buyers lead", "매도 우위": "sellers lead", "팽팽": "balanced" })[w] + "<"; }],
+    [/>실적 (우호|부담|중립)</g, function (m, w) { return ">Earnings: " + ({ "우호": "supportive", "부담": "a drag", "중립": "neutral" })[w] + "<"; }],
+    [/>시장 대비 (강함|약함|엇갈림)</g, function (m, w) { return ">vs market: " + ({ "강함": "strong", "약함": "weak", "엇갈림": "mixed" })[w] + "<"; }],
+    [/매수 의견 (\d+)%/g, "Buy ratings $1%"],
+    ["<h5>시나리오</h5>", "<h5>Scenarios</h5>"], ["</i>상승 시나리오</b>", "</i>Upside scenario</b>"], ["</i>하락 시나리오</b>", "</i>Downside scenario</b>"],
+    ["<h5>체크포인트</h5>", "<h5>Checkpoints</h5>"], ["<h5>애널리스트 · 시장 대비</h5>", "<h5>Analysts · vs market</h5>"], ["<h5>차트 근거</h5>", "<h5>Chart evidence</h5>"],
+    ["<h5>실적 · 재무 · 업종 비교</h5>", "<h5>Earnings · financials · sector comparison</h5>"], ["<h5>밸류에이션 · 수익성</h5>", "<h5>Valuation · profitability</h5>"],
+    ["실적 자료를 받는 중…", "Loading earnings data…"], ["차트·실적 자료를 받는 중…", "Loading chart and earnings data…"],
+    ["일봉이 60개보다 적어 아직 분석하지 않습니다(신규 상장 등).", "Fewer than 60 daily bars — not analyzed yet (e.g. a new listing)."],
+    ["규칙으로 쓴 해설이며 예측이 아닙니다 · 가격대는 최근 1년 일봉에서 계산 · 실적·컨센서스: ", "Rule-based commentary, not a forecast · price levels from the last year of daily bars · earnings &amp; consensus: "],
+    [" · 목표가: ", " · price targets: "],
+    [" · 업종 비교: 같은 업종 재무 중앙값(표본 5 이상) · 투자 권유 아님", " · sector comparison: median financials of the same sector (n ≥ 5) · not investment advice"],
+    ["네이버 증권(기업 재무 · 컨센서스=FnGuide)", "Naver Finance (company financials · consensus = FnGuide)"],
+    ["네이버 증권(기업 재무 · 컨센서스=에프앤가이드)", "Naver Finance (company financials · consensus = FnGuide)"],
+    ["네이버 금융 종목분석(에프앤가이드)", "Naver Finance analyst reports (FnGuide)"],
+    ["(발표 컨센서스)", "(published consensus)"],
+    ["Yahoo Finance(발표 실적 · 애널리스트 컨센서스)", "Yahoo Finance (reported results · analyst consensus)"],
+    // ── 남은 단위 ──
+    [/(\d+)일선/g, "$1-day MA"],
+    [/(\d+)일 /g, "$1d "],
+    [/([\d.]+)배/g, "$1x"],
+    [/([\d,.]+)달러/g, "$$$1"],
+    [/([\d,]+)원/g, "₩$1"],
+    [/(\d) 위(?=[ ·.<]|$)/g, "$1 above"], [/(\d) 아래(?=[ ·.<]|$)/g, "$1 below"],
+    [/-day MA 위/g, "-day MA above"], [/-day MA 아래/g, "-day MA below"],
+    ["코스피", "KOSPI"], ["코스닥", "KOSDAQ"]
+  ];
+  Object.keys(PEER).forEach(function (k) { R.push([new RegExp(k, "g"), PEER[k]]); });
+  window.luxSaEn = function (h) {
+    for (var i = 0; i < R.length; i++) { var a = R[i][0]; h = typeof a === "string" ? h.split(a).join(R[i][1]) : h.replace(a, R[i][1]); }
+    return h;
+  };
+})();

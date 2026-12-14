@@ -1,0 +1,221 @@
+{n}월 {n}일 ({n})	{n}/{n}
+{n}위까지 보기	Show top {n}
+가상 {n}억 원으로 연습해 보기	Practice with ₩{n}00M in virtual cash
+국내주식	Korean stocks
+해외주식	US stocks
+급상승	Top gainers
+급하락	Top losers
+인기	Popular
+내린 종목 {n}	Down {n}
+오른 종목 {n}	Up {n}
+누르면 AI가 설명해 줘요	Tap for an AI explanation
+더 많은 정보 보기 ▾	Show more ▾
+많이 올랐어요	Up a lot
+조금 올랐어요	Up a little
+조금 내렸어요	Down a little
+많이 내렸어요	Down a lot
+주요 지수	Major indices
+진짜 돈 없이 사고팔아 보세요 · 무료	Buy and sell without real money · free
+상해종합	Shanghai Composite
+상해	Shanghai
+닛케이	Nikkei
+🇨🇳 상해	🇨🇳 Shanghai
+🇯🇵 닛케이	🇯🇵 Nikkei
+🇨🇳 상하이	🇨🇳 Shanghai
+🇯🇵 도쿄	🇯🇵 Tokyo
+🇰🇷 서울	🇰🇷 Seoul
+🇺🇸 뉴욕	🇺🇸 New York
+누르면 다크 모드	Tap for dark mode
+누르면 라이트 모드	Tap for light mode
+대시보드 초보자 전문가 전환	Switch dashboard between beginner and expert
+라이트	Light
+다크	Dark
+글라스	Glass
+사이드바 접기	Collapse sidebar
+사이드바 펼치기	Expand sidebar
+시장 시계	Market clock
+엔진 · 엔진 자동 작동 중 · 마지막 실행: {n}초 전	Engine · running automatically · last run {n}s ago
+연결 진단	Connection check
+전문	Expert
+초보	Beginner
+화면 모드: 라이트 — 누르면 다크	Display mode: light — tap for dark
+화면 모드: 다크 — 누르면 라이트	Display mode: dark — tap for light
+연결 · LIVE · {n}초 전	Connection · LIVE · {n}s ago
+장외	Closed
+장중 · LIVE	In session · LIVE
+{n}단계 · 네이버 · {n}초	{n} levels · Naver · {n}s
+{n}단계 · 실시간(상하이) · {n}초	{n} levels · live (Shanghai) · {n}s
+최우선 호가 · 나스닥 · {n}초	Top of book · Nasdaq · {n}s
+지금은 호가가 비어 있습니다(장 시작 전·마감 후). 정규장 {n}:{n}~{n}:{n} 에 {n}단계 잔량이 들어옵니다.	The order book is empty now (before the open or after the close). {n}-level depth arrives during regular hours {n}:{n}–{n}:{n}.
+지금은 호가가 비어 있습니다(장 시작 전·마감 후). 프리·정규·애프터 시간에 최우선 호가와 체결이 들어옵니다.	The order book is empty now (before the open or after the close). Top-of-book quotes and trades arrive in pre-market, regular and after-hours sessions.
+AI 는 매수 직전에 이 호가를 확인해 기록합니다(관측 단계 — 성과 검증 뒤 매도벽 관문으로 씁니다).	The AI checks and logs this order book right before buying (observation stage — after validation it becomes a sell-wall gate).
+매수 잔량	Bid size
+매도 잔량	Ask size
+호가 간격	Spread
+호가 · 체결	Order book · trades
+오늘은 아직 투표가 없어요 — 이 종목이 오를지 내릴지 첫 표를 던져 보세요	No votes yet today — be the first to vote up or down on this stock
+투자심리 · 오늘의 투표	Sentiment · today's vote
+{n} 회색지대	{n} gray zone
+이 종목의 일봉·기업 자료가 아직 없다	No daily bars or company data for this stock yet
+재무항목이 없어 건너뛴 지표: 매출/원가/판관비/자기자본	Skipped for missing financials: revenue/COGS/SG&A/equity
+· 매출총이익률 개선	· gross margin improving
+· 신주발행 없음	· no new share issuance
+· 자산회전율 개선	· asset turnover improving
+전체 데이터 보기 (시세표 · 뉴스 · 투자심리 · 재무 평가)	Full data (quotes · news · sentiment · financial scores)
+AI 분석	AI analysis
+컨센서스	Consensus
+{n}/{n}({n})	{n}/{n}
+🇺🇸 근원 PCE	🇺🇸 Core PCE
+뉴스 분위기 점수 {n} ({n} 부정 ~ {n} 긍정)	News sentiment score {n} ({n} negative to {n} positive)
+뉴스 분위기 점수 {n} ×{n}	News sentiment score {n} ×{n}
+부정	Negative
+긍정	Positive
+분위기 긍정	Mood positive
+분위기 부정	Mood negative
+분위기 중립	Mood neutral
+섹터별 뉴스 분위기	News sentiment by sector
+{n} · 비밀번호 확인값만 저장	{n} · only a password check value is stored
+리퀴드 글라스 효과	Liquid glass effect
+일본 계좌 처음부터	Reset Japan account
+중국 계좌 처음부터	Reset China account
+화면 · 유리	Display · glass
+({n}/{n} · 실전 데이터 수집 · 손절·노출 상한은 유지) · {n}일 회전	({n}/{n} · collecting live data · stops and exposure caps kept) · {n}-day turnover
+{n} / {n} 종목이 봉 날짜를 갖고 있다. {n}% 가 되면 소급생성이 근사 없이 정확한 봉을 고른다.	{n} / {n} symbols have bar dates. At {n}% the backfill picks exact bars without approximation.
+{n} 작동 · 모델 구조	{n} How it works · model structure
+{n}시간 전 · 오래됨	{n}h ago · stale
+{n}일 머리 하위 절반 신규 매수 안 함 · {n}일은 OMNI-Q	No new buys in the bottom half of the {n}-day head · {n}-day uses OMNI-Q
+/ 상한 {n}배 — 열림 · 갭 손실 예산 ₩{n}({n}×ATR) · 자투리 문턱 ₩{n} 미만 정리 · 장 시작 {n}분 손절 대기	/ cap {n}x — open · gap-loss budget ₩{n} ({n}×ATR) · odd lots under ₩{n} cleaned up · stops wait {n}m after the open
+⚙ 관리자 및 개발자 메뉴	⚙ Admin & developer menu
+관리자 및 개발자 메뉴 열기	Open admin & developer menu
+🇨🇳 중국	🇨🇳 China
+🇯🇵 일본	🇯🇵 Japan
+🇺🇸 미국	🇺🇸 US
+🇰🇷 한국	🇰🇷 Korea
+AI 자기 교정	AI self-correction
+CHOSEN · 고름	CHOSEN
+FIRED · 뜬 신호	FIRED
+NODE DOSSIER · 노드 역할	NODE DOSSIER
+OMNI 성능 · 관문 지표	OMNI performance · gate metrics
+OMNI-Q 후보 선별 모델의 성능 관문 — 노드·역할은 위 AI 코어에서 점을 눌러 봅니다	Performance gates of the OMNI-Q candidate model — tap a point on the AI core above to see each node's role
+UNIFIED-Q 통합 모델 — 점을 눌러 노드 역할 보기	UNIFIED-Q unified model — tap a point to see the node's role
+UNIFIED-Q 통합 모델 · 피처 {n} → 머리 {n} · 나무 {n}그루 · 분기 {n}	UNIFIED-Q unified model · {n} features → {n} heads · {n} trees · {n} splits
+공황 국면 — 추세·모멘텀 쉼(VT_TREND)	Panic regime — trend & momentum paused (VT_TREND)
+관문 자세히	Gate details
+구체의 점을 누르거나 위 묶음·목록에서 고르면 그 뉴런의 연결만 밝게 남고 역할이 여기 나옵니다.	Tap a point on the sphere or pick one from the groups or list above — only that neuron's links stay lit and its role appears here.
+기대 수익/건	Expected return/trade
+기록만	Log only
+기록만(그늘) · 결과 붙은 표본 {n}/{n} — 통계로 맞으면 자동으로 켜짐	Log only (shadow) · {n}/{n} samples with outcomes — turns on automatically once statistically proven
+노드 고르기	Pick a node
+대체 슬리브(원자재·미국채·한국채) 규칙	Alternative sleeve (commodities · US bonds · KR bonds) rules
+돈치안 {n}일 돌파	Donchian {n}-day breakout
+매매법 AI(실행·청산) · 후보 OMNI-Q + ★UNIFIED-Q 장기 거르기★	Playbook AI (execution · exits) · candidates from OMNI-Q + ★UNIFIED-Q long-term filter★
+매수 엔진	Buy engine
+미국·한국 실행 엔진 · 실시간 판정 — 모델 설명·검증은 {n} 모델 구조	US & KR execution engine · live decisions — model details and validation in {n} Model structure
+보유 중	Holding
+사유	Reason
+상위 {n}% 승률 · 하한 {n}% · t {n} · 구간 {n}/{n} · 모의 초과 {n}% · 실전 손절 넣으면 {n}%	Top {n}% win rate · lower bound {n}% · t {n} · periods {n}/{n} · simulated excess {n}% · with live stops {n}%
+성적 관문 열림	Performance gate open
+성적 관문 닫힘	Performance gate closed
+시험	Trial
+시험 · OMNI-Q 추세	Trial · OMNI-Q trend
+실전 · {n}일 사용	Live · uses {n}-day
+실전 · 장기 {n}일 사용	Live · uses long-term {n}-day
+실전 결과로 기대수익을 갱신해 크기를 스스로 조절 · 멈추지 않고 학습 크기(×{n})로 계속	Updates expected return from live results and sizes itself · never stops, keeps going at learning size (×{n})
+아시아 엔진 + ★UNIFIED-Q 거르기★	Asia engine + ★UNIFIED-Q filter★
+위험 관문	Risk gate
+이 차선은 베이즈 크기를 적용하지 않습니다(참고 수치)	This lane does not apply Bayesian sizing (reference figure)
+이길 확률	Win probability
+이치모쿠 구름 돌파	Ichimoku cloud breakout
+저변동 추세	Low-volatility trend
+하이킨아시 전환	Heikin-Ashi reversal
+전체 모델 구조 열기	Open full model structure
+종목 · 채점	Symbols · scored
+차선 · 매매법	Lane · playbook
+참고 ×{n}	Ref ×{n}
+체결 보호 켜짐(호가 간격·쫓아 사기·잔량) · 최근 {n}건 — 그대로 {n}	Fill protection on (spread · chasing · depth) · last {n} — passed {n}
+통과 단기 {n}일·{n}일 중 하한 최고	Best lower bound among passing short-term {n}-day · {n}-day heads
+통과 단기 {n}일·장기 {n}일 중 하한 최고	Best lower bound among passing short-term {n}-day · long-term {n}-day heads
+통과 머리 중 여유가 가장 큰 것으로 하위 절반 제외·상위 {n}% 우선 · 호가·T{n} 그대로	Uses the passing head with the most margin: skip the bottom half · top {n}% first · order book & T+{n} unchanged
+통과 머리 중 여유가 가장 큰 것으로 하위 절반은 사지 않고 상위 {n}% 를 먼저	Uses the passing head with the most margin: never buys the bottom half, top {n}% first
+통합 AI 운용 현황 · UNIFIED-Q	Unified AI status · UNIFIED-Q
+통합 모델 {n}일 머리 하위 절반 종목은 새로 사지 않는다(executeBuy 마지막 관문) · {n}일 단기는 OMNI-Q 가 더 강해 그대로	No new buys in the bottom half of the unified model's {n}-day head (final executeBuy gate) · for {n}-day short-term OMNI-Q is stronger, so unchanged
+통합 모델 관문(머리별 · 씨앗 {n}개 평균)	Unified model gates (per head · average of {n} seeds)
+통합 모델이 아직 어느 머리도 관문을 못 넘어 기록만(넘으면 하위 절반 거르기가 자동으로 켜짐)	No head of the unified model has passed its gate yet — log only (the bottom-half filter turns on automatically once one passes)
+호가 알파	Order-book alpha
+호가창	Order book
+미국·한국·일본·중국 주식과 채권·원자재를 한 번에 배운 순위 모델이 시장마다 같은 날 순위를 냅니다(워커 CPU {n}). 머리는 단기 {n}일 · {n}일 · 장기 {n}일 셋이고, 표본 밖 관문(상위 {n}% 승률 하한 > {n}% · 연도 {n}% 이상 비용 뺀 초과 > {n} · 씨앗 {n}개 평균)을 넘은 머리만 실제 매수에 씁니다. 학습은 이 서비스 밖(학습 컨테이너)에서 하고 동결한 모델로 매일 채점합니다. 모든 매수는 알라딘식 리스크 엔진(종목 {n}% · 섹터 {n}% 집중 한도 · VaR)을 거칩니다.	One ranking model trained jointly on US, Korean, Japanese and Chinese stocks plus bonds and commodities ranks each market on the same day (worker CPU {n}). It has three heads — short-term {n}-day · {n}-day · long-term {n}-day — and only heads that pass the out-of-sample gates (top-{n}% win-rate lower bound > {n}% · net excess > {n} in at least {n}% of years · average of {n} seeds) are used for real buys. Training happens outside this service (a training container); a frozen model scores daily. Every buy passes the Aladdin-style risk engine (per-name {n}% · per-sector {n}% concentration caps · VaR).
+≈ ${n} · 환율 {n}	≈ ${n} · FX {n}
+AI 일본·중국 계좌	AI Japan & China accounts
+KR 평가손익	KR unrealized P&L
+US 평가손익	US unrealized P&L
+기타 {n}종목	{n} others
+미국 주식	US stocks
+한국 주식	KR stocks
+미국 포트폴리오	US portfolio
+한국 포트폴리오	KR portfolio
+비중 · 평가액 · 수익률	Weight · value · return
+자산 종류별 비중	Weight by asset type
+전 종목 · 비중순	All holdings · by weight
+전체 자산 · {n}개 계좌 합산	Total assets · {n} accounts combined
+전체 자산 한눈에	All assets at a glance
+점선 = 시작 자본	Dashed line = starting capital
+총자산 · 수익률 곡선	Total assets · return curve
+총자산 곡선	Equity curve
+최대 낙폭 {n}%	Max drawdown {n}%
+투자 중	Invested
+일본	Japan
+중국	China
+(수치=내부 결정론 엔진 · 서술=온플랫폼 AI · 외부 Claude/{n}rd-party API 미사용 · 모든 수치는 원장·시세 실데이터)	(figures = internal deterministic engine · narrative = on-platform AI · no external Claude/{n}rd-party API · all figures from real ledger and quote data)
+{n}년 {n}월 전	{n}/{n} earlier
+LUX-AI 월간 운용 리포트 — {n}년 {n}월	LUX-AI monthly report — {n}/{n}
+요약	Summary
+🇰🇷 한국주식 월합계	🇰🇷 Korean stocks monthly total
+🇺🇸 미국주식 월합계	🇺🇸 US stocks monthly total
+📜 채권(미국) 월합계	📜 Bonds (US) monthly total
+📜 채권(한국) 월합계	📜 Bonds (KR) monthly total
+채권(미국) 누적 실현손익	Bonds (US) cumulative realized P&L
+채권(한국) 누적 실현손익	Bonds (KR) cumulative realized P&L
+주식이 어려워?	Stocks feel hard?
+AI가 대신 보고 설명해 줌	AI watches and explains them for you
+AI가 분석을 돕는 모의투자 · 실제 돈 없이 연습 · 무료	Paper trading with AI analysis · practice without real money · free
+AI 설명	AI explains
+종목 누르면 AI가 말로 설명	Tap a stock and the AI explains it in plain words
+지금 흐름 · 넘어야 할 가격 · 시나리오	Current trend · price to clear · scenarios
+"지금은 오르는 흐름이에요"	"It's in an uptrend right now"
+AI 매매 공개	AI trades in the open
+AI가 뭘 왜 샀는지 그대로 공개	See exactly what the AI bought and why
+실시간 · 숨김 없음 · 시작금 ${n} · ₩{n}만	Live · nothing hidden · starting cash ${n} · ₩{n}0K
+실시간 수익률 순위	Live return ranking
+친구랑 바로 비교 · 닉네임만 있으면 끝	Compare with friends instantly · just a nickname
+AI봇	AI bot
+나	Me
+소개 넘기기	Swipe intro
+{n}초 만에 시작하기	Start in {n} seconds
+이미 계정 있음 · 로그인	Have an account · Log in
+⇩ 홈 화면에 앱으로 설치	⇩ Install as an app on your home screen
+나중에 · 대시보드 구경하기	Later · Look around the dashboard
+이메일·전화번호 안 받음 · 닉네임 + 비밀번호만	No email or phone number · just a nickname + password
+닉네임 + 비밀번호면 끝	Just a nickname + password
+{n}초 만에 시작하세요	Start in {n} seconds
+다시 오셨네요	Welcome back
+회원가입	Sign up
+2~12자 한글·영문·숫자	2–12 characters: Korean, letters or numbers
+{n}자 이상	At least {n} characters
+가입하고 시작하기	Sign up and start
+수집 항목 보기	See what we collect
+{n}월 {n}일 (월)	{n}/{n} (Mon)
+{n}/{n}(월)	{n}/{n} (Mon)
+{n}월 {n}일 (화)	{n}/{n} (Tue)
+{n}/{n}(화)	{n}/{n} (Tue)
+{n}월 {n}일 (수)	{n}/{n} (Wed)
+{n}/{n}(수)	{n}/{n} (Wed)
+{n}월 {n}일 (목)	{n}/{n} (Thu)
+{n}/{n}(목)	{n}/{n} (Thu)
+{n}월 {n}일 (금)	{n}/{n} (Fri)
+{n}/{n}(금)	{n}/{n} (Fri)
+{n}월 {n}일 (토)	{n}/{n} (Sat)
+{n}/{n}(토)	{n}/{n} (Sat)
+{n}월 {n}일 (일)	{n}/{n} (Sun)
+{n}/{n}(일)	{n}/{n} (Sun)
+채점 범위(시장별 종목 수): 🇺🇸 미국 {n} · 🇰🇷 한국 {n} · 🇯🇵 일본 {n} · 🇨🇳 중국 {n} · 채권·원자재 {n} — 범위 밖 종목은 거르기 없이 종전 엔진 판단(전 종목으로 넓히는 학습 진행 중)	Scoring coverage (symbols per market): 🇺🇸 US {n} · 🇰🇷 Korea {n} · 🇯🇵 Japan {n} · 🇨🇳 China {n} · bonds & commodities {n} — symbols outside it use the previous engine with no filter (training to cover every symbol is in progress)
+채점 범위(시장별 종목 수): 🇺🇸 미국 {n} · 🇰🇷 한국 {n} · 🇯🇵 일본 {n} · 🇨🇳 중국 {n} — 범위 밖 종목은 거르기 없이 종전 엔진 판단(전 종목으로 넓히는 학습 진행 중)	Scoring coverage (symbols per market): 🇺🇸 US {n} · 🇰🇷 Korea {n} · 🇯🇵 Japan {n} · 🇨🇳 China {n} — symbols outside it use the previous engine with no filter (training to cover every symbol is in progress)
