@@ -296,7 +296,7 @@ html body #page-detail .detail-dcell{min-width:0}
 /* [V33.822] 사이드바는 화면 아래까지 꽉 — 빈 곳 없이: 메뉴 칸이 남는 높이를 받아 버튼 사이를 고르게 벌린다(버튼 높이는 최대 64px) */
 @media (min-width:761px){
   html:not(.lux-dz) body nav.sidebar.sidebar{height:calc(100vh - 16px)!important;height:calc(100dvh - 16px)!important;max-height:none!important}
-  html:not(.lux-dz) body nav.sidebar.sidebar .sb-nav{flex:1 1 auto!important;display:flex!important;flex-direction:column!important;justify-content:space-evenly!important;min-height:0}
+  html:not(.lux-dz) body nav.sidebar.sidebar .sb-nav{flex:1 1 auto!important;display:flex!important;flex-direction:column!important;justify-content:space-evenly!important;min-height:max-content!important}   /* [V33.977] 0 이면 낮은 창에서 메뉴가 도구 밑으로 겹쳤다 — 내용보다 작아지지 않고 사이드바가 스크롤 */
   html:not(.lux-dz) body nav.sidebar.sidebar .sb-nav .nav-item{flex:1 1 0!important;min-height:40px!important;max-height:60px!important;height:auto!important;margin:0!important;display:flex!important;align-items:center}
   html:not(.lux-dz) body nav.sidebar.sidebar .sb-nav .nav-item[style*="none"]{display:none!important}
   html:not(.lux-dz) body nav.sidebar.sidebar .sb-nav .sb-mode-w{flex:none!important;margin:6px 0!important}
@@ -687,3 +687,10 @@ html.lux-dz .fv-idx-chg{flex:none;font-size:min(15px,9cqi)!important}
 /* (그리드 칸 안에서 margin:0 auto 면 내용 폭으로 줄어든다 → width:100% 로 칸을 채우고 max-width 로만 묶는다) */
 @media (min-width:2200px){ html body main.content>.page{width:100%;max-width:min(2240px,calc(100vw - 320px))!important} }
 @media (min-width:3000px){ html body main.content>.page{max-width:min(2900px,calc(100vw - 360px))!important} }
+/* [V33.977] 사용자 12/14 "컴퓨터 창 모드로 크기 자유자재로 조절해도 비율 파괴되지 않게".
+   ① 낮은 창(높이 ~600 이하)에서 사이드바 메뉴(.sb-nav)가 flex-shrink 로 눌려 글자가 아래 도구(MAP·언어·테마) 밑으로 겹쳤다 → 줄지 않게 하고 사이드바 자체가 세로로 스크롤.
+   ② 실시간 순위 2열 전환을 창 폭(≥900px)이 아니라 카드 폭으로 — 760px 창은 넓은 카드에 1열(반이 빈칸), 900px 창은 좁은 카드에 2열(가격 줄바꿈)이었다. */
+html nav.sidebar{overscroll-behavior:contain;scrollbar-width:thin}
+html #easyDash .c:has(.ezr){container-type:inline-size}
+@container (min-width:0px){html #easyDash .ezr{column-count:1}}
+@container (min-width:540px){html #easyDash .ezr{column-count:2;column-gap:32px}}
