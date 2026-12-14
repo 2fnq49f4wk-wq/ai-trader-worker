@@ -1,0 +1,39 @@
+// [V33.976] 종합 판단 AI(스택 3층) 실전 계약 — 사용자 12/14 "한국 중국 미국 실전 전환".
+//   ① 채점기·동결 모델·레시피가 저장소에 있고 GitHub Actions 가 UQ 뒤에 채점·업로드한다(워커 CPU 0)
+//   ② 워커: R2 uq/composite.json 10분 기억 · 6일 지난 결과는 쓰지 않는다 · policy switch 만 실전
+//   ③ 미·한 executeBuy: 실전이면 COMP 차선 말고는 신규 매수 거부 · COMP 는 곱셈 사슬(시험차선·ATR갭·최소비중·UQ 하위절반·한국 회전)을 건너뛰되 예산·호가·리스크엔진·알라딘 상한은 지난다
+//   ④ comp 포지션은 메인 루프 청산(STRATEGIES)에 들지 않고 차선이 재난 손절·교체로만 판다 · 중국은 주간 교체 · 일본은 그림자
+import { readFileSync, existsSync, statSync } from "node:fs";
+let fails = 0;
+const chk = (ok, good, bad) => { console.log((ok ? "  ok   " : "  FAIL ") + (ok ? good : bad)); if (!ok) fails++; };
+const R = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const S = R("src/index.js"), W = R(".github/workflows/unified-q.yml");
+for (const f of ["score_composite.py", "common.py", "omq_core.py", "comp_upload.py", "composite_recipe.json", "models/meta_v1_s7.txt.gz", "models/omq_us.txt.gz", "models/omq_cn_cols.json"])
+  chk(existsSync(new URL("../trainer/composite/" + f, import.meta.url)), "trainer/composite/" + f, "★trainer/composite/" + f + " 없음★");
+const rec = JSON.parse(R("trainer/composite/composite_recipe.json"));
+chk(rec.policy && rec.policy.us === "switch" && rec.policy.kr === "switch" && rec.policy.cn === "switch" && rec.policy.jp === "shadow" && rec.policy.alt === "keep_current",
+  "레시피 policy 미·한·중 switch · 일 shadow · 대체 keep", "★레시피 policy 가 사용자 결정과 다르다★");
+chk(rec.name_cap <= 0.15 && rec.exposure && rec.exposure.bear_mult === 0.6, "종목 15% · 약세 노출 ×0.6", "★위험층 v2 값이 바뀌었다★");
+chk(!/scratchpad|\/tmp\//.test(R("trainer/composite/score_composite.py") + R("trainer/composite/common.py")), "채점기 경로가 저장소 기준", "★채점기에 컨테이너 임시 경로가 남았다★");
+chk(/score_composite\.py --no-fetch/.test(W) && /comp_upload\.py/.test(W) && W.indexOf("score_composite") > W.indexOf("uq_upload.py"), "GHA: UQ 업로드 뒤 종합 판단 채점·업로드", "★GHA 종합 판단 단계가 없다★");
+chk(/_M\.get\("uq\/composite\.json"\)/.test(S) && /__compMem\.at < 600000/.test(S), "워커: R2 uq/composite.json 10분 기억", "★종합 판단 읽기가 없다★");
+chk(/maxAgeMs: 6 \* 86400000/.test(S), "6일 지난 채점은 실전에 안 쓴다", "★신선도 한도가 없다★");
+chk(/const ENTRY_ROUTES = new Set\(\[[^\]]*"COMP"/.test(S) && /if \(signal && signal\.isComp\) return "COMP";/.test(S), "진입 꼬리표 COMP", "★COMP 꼬리표가 없다★");
+chk(/if \(compLive\(await compLoad\(null\), market, Date\.now\(\)\)\) \{ await logEvery\(DB, "INFO", "compblock:/.test(S), "미·한 실전이면 다른 신규 매수 거부", "★다른 매수 차단이 없다★");
+chk(/perfGateCheck === "function" && !_isComp/.test(S) && /strategy !== "scalp" && !_isComp\) \{   \/\/ \[V33\.976\]/.test(S), "COMP 는 시험차선·ATR갭 사슬을 건너뛴다", "★COMP 가 곱셈 사슬에 다시 걸린다★");
+const eb = S.slice(S.indexOf("async function executeBuy("), S.indexOf("async function executeSell("));
+chk(/riskPreTradeCheck\(DB/.test(eb) && /aladdinPreTradeCheck\(/.test(eb) && /obBuyCheck\(/.test(eb) && !/_isComp[^\n]*riskPreTradeCheck/.test(eb), "COMP 도 리스크엔진·알라딘 상한·호가를 지난다", "★COMP 가 위험 상한을 건너뛴다★");
+chk(/const STRATEGIES = \["trend", "scalp", "snap"\];/.test(S), "comp 포지션은 메인 루프 청산 밖(STRATEGIES 에 없음)", "★STRATEGIES 가 바뀌었다 — comp 청산 이중 적용 확인★");
+chk(/cash = await runCompositeLane\(DB, market, mcfg, portfolioValue, cash/.test(S), "사이클이 COMP 차선을 부른다", "★COMP 차선 호출이 없다★");
+chk(/getState\(DB, "comp_state", null, true\)/.test(S) && /if \(JSON\.stringify\(ST\) !== S0\) await setState\(DB, "comp_state", ST\)/.test(S), "상태 1행 · 바뀔 때만 쓴다", "★comp_state 쓰기 규칙★");
+chk(/asiaStep\(g, S, q, now, [^\n]*UQ, CP\)/.test(S) && /const CPL = !!\(cp && cp\.policy === "switch"/.test(S), "중국 asiaStep 종합 판단 실전 · 일본 그림자(policy shadow)", "★아시아 연결이 없다★");
+// 기능: compFor / compKeep
+const grab = (name) => { const i = S.indexOf("function " + name + "("); let d = 0, j = S.indexOf("{", i); for (let k = j; k < S.length; k++) { if (S[k] === "{") d++; else if (S[k] === "}") { d--; if (!d) return S.slice(i, k + 1); } } };
+const env = new Function(S.match(/const COMP = \{[^\n]*\};/)[0] + "\n" + grab("compFor") + "\n" + grab("compLive") + "\n" + grab("compKeep") + "\nreturn {compFor, compLive, compKeep};")();
+const now = Date.parse("2026-12-14T15:00:00Z");
+const sc = {}; for (let i = 0; i < 100; i++) sc["S" + i] = (i + 1) / 100;
+const M = { markets: { us: { day: "2026-12-11", policy: "switch", buy: Array.from({ length: 10 }, (_, i) => ({ s: "S" + (99 - i), w: 0.06 })), scores: sc }, jp: { day: "2026-12-11", policy: "shadow", buy: [{ s: "A", w: .1 }], scores: {} }, kr: { day: "2026-12-01", policy: "switch", buy: [{ s: "B", w: .1 }], scores: {} } } };
+chk(env.compLive(M, "us", now) && !env.compLive(M, "jp", now) && !env.compLive(M, "kr", now), "실전 판정: us switch ✓ · jp shadow ✗ · kr 13일 묵음 ✗", "★compLive 판정 오류★");
+chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !env.compKeep(M.markets.us, "S70") && !env.compKeep(M.markets.us, "ZZZ"), "유지 띠 q ≥ 1−2K/N(K10·N100 → 0.8) · 점수 없으면 판다", "★compKeep 띠 오류★");
+console.log(fails === 0 ? "\n✓ 종합 판단 AI 실전 계약 통과" : "\n✗ " + fails + "건 실패");
+process.exit(fails ? 1 : 0);

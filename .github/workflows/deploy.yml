@@ -410,6 +410,8 @@ jobs:
         run: node tools/check-asia-daily.mjs
       - name: Unified-Q model check
         run: node tools/check-unified-q.mjs
+      - name: Composite AI live contract
+        run: node tools/check-composite.mjs
       - name: Responsive layout check
         run: node tools/check-responsive.mjs
       # [V33.365] ★성능이 안 나오던 실체★ — R2 스냅샷 분기는 offset 으로, D1 분기는 cursorTs 로

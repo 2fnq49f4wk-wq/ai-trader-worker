@@ -10,7 +10,7 @@ chk(!/DB\.prepare|setState\(/.test(ep) && /M\.put\("uq\/all\.json"/.test(ep) && 
 const uf = S.slice(S.indexOf("function uqFor("), S.indexOf("function uqFor(") + 1500);
 chk(/G\[x\[0\]\] && G\[x\[0\]\]\.speak/.test(uf) && /6 \* 86400000/.test(uf), "관문 ①② 통과(발언) 머리 · 6일 안 점수만 매수에 사용", "uqFor 가 관문/신선도를 안 본다");
 chk(/if \(ur != null && ur < 0\.5\) continue;/.test(S) && /\(b\.top \? 1 : 0\) - \(a\.top \? 1 : 0\)/.test(S), "중국: 하위 절반 제외 · 상위 10% 우선", "asiaStep 통합 모델 거르기 없음");
-chk(/asiaStep\(g, S, q, now, g === "cn" \? function \(s\) \{ return fetchOrderBook\(s, 2500\); \} : null, UQ\)/.test(S), "아시아 엔진이 통합 점수를 넘긴다", "asiaStep 에 UQ 전달 없음");
+chk(/asiaStep\(g, S, q, now, g === "cn" \? function \(s\) \{ return fetchOrderBook\(s, 2500\); \} : null, UQ(, CP)?\)/.test(S), "아시아 엔진이 통합 점수를 넘긴다", "asiaStep 에 UQ 전달 없음");
 chk(/Date\.now\(\) - __uqMem\.at < 600000/.test(S), "점수는 10분에 한 번만 R2 에서 읽는다", "uqLoad 캐시 없음");
 chk(/!github\.event\.repository\.private/.test(W) && /python3 score_only\.py --no-fetch/.test(W) && /uq_upload\.py/.test(W) && !/train_unified\.py --eval/.test(W), "GHA: 공개일 때만 · 동결 모델 채점만(학습은 학습 컨테이너) · 업로드", "unified-q 워크플로 결함");
 chk(/trainer\/unified_q\/raw\//.test(G) && /trainer\/unified_q\/\*\.pkl/.test(G), "원시 데이터·체크포인트는 커밋 안 함", ".gitignore 누락");
@@ -29,12 +29,12 @@ chk(/news_collect\.py/.test(W) && /continue-on-error: true/.test(W), "GHA 가 �
 chk(/def asset_feats_pb\(/.test(T) && /import strategy_catalog as CAT/.test(T) && /V1_ONLY/.test(T) && /kind="mergesort"/.test(T), "v2: 매매법 신호 피처 · 한국 v1 피처 고정 · 안정 정렬", "v2 학습기 변경이 빠졌다");
 const PO = fs.readFileSync("public/playbook-observatory.js", "utf8");
 chk(/fetch\('\/api\/unified-q-struct'\)/.test(PO) && /function uqScene\(NO, x\)/.test(PO) && /NO\.omniCore\(x\.d, x\.st\)/.test(PO) && /fetch\('\/api\/omni-structure'\)/.test(PO), "AI 작동원리 구체 = UNIFIED-Q(같은 omniCore 그림 · 못 받으면 옛 OMNI 구조)", "작동원리 구체가 통합 모델을 안 그린다");
-chk(/function uqPanel\(\)/.test(PO) && /uqPanel\(\) \+/.test(PO) && /통합 AI 운용 현황 · UNIFIED-Q/.test(PO), "AI 작동원리 맨 위 = 시장별 매수 엔진·통합 모델 관문 표", "통합 AI 운용 현황 패널 없음");
+chk(/function uqPanel\(\)/.test(PO) && /uqPanel\(\) \+/.test(PO) && /1층 · UNIFIED-Q 머리별 관문/.test(PO), "AI 작동원리 맨 위 = 시장별 매수 엔진·통합 모델 관문 표", "통합 AI 운용 현황 패널 없음");
 const RC = JSON.parse(fs.readFileSync("trainer/unified_q/uq3_recipe.json", "utf8"));
 const mfiles = Object.values(RC.members || {}).flat();
 chk(mfiles.length >= 3 && mfiles.every((f) => fs.existsSync("trainer/unified_q/" + f)) && RC.heads && RC.heads.us && RC.heads.us.h60, "v3 동결 모델 파일이 처방과 맞다(머리 h5·h20·h60)", "동결 모델 파일 누락/처방 불일치");
 chk(/const pick = \[\["h5", m\.scores\], \["h20", m\.heads && m\.heads\.r20\], \["h60", m\.heads && m\.heads\.r60\]\]/.test(S), "uqFor: 관문 넘은 머리 중 가장 여유 있는(lb 최대) 것의 순위", "머리별 선택 없음");
 chk(/\.sort\(function \(a, b\) \{ return \(\+\(G\[b\[0\]\]\.lb\) \|\| 0\) - \(\+\(G\[a\[0\]\]\.lb\) \|\| 0\); \}\)\[0\]/.test(S), "경계선 머리보다 여유 있는 머리를 실전에", "머리 선택이 lb 순이 아니다");
-chk(/BUY 거부 \[UNIFIED-Q " \+ _u\.head \+ " 하위 절반\]/.test(S) && /strategy !== "hedge" && !\(signal && signal\.isInvLane\)\) \{\s*try \{ const _u = uqFor\(await uqLoad\(null\), market, Date\.now\(\)\)/.test(S), "미·한 실전: executeBuy 마지막 관문에서 통과 머리 하위 절반 거부(헤지·인버스 제외)", "미·한 UNIFIED-Q 매수 관문 없음");
+chk(/BUY 거부 \[UNIFIED-Q " \+ _u\.head \+ " 하위 절반\]/.test(S) && /strategy !== "hedge"( && !_isComp)? && !\(signal && signal\.isInvLane\)\) \{\s*try \{ const _u = uqFor\(await uqLoad\(null\), market, Date\.now\(\)\)/.test(S), "미·한 실전: executeBuy 마지막 관문에서 통과 머리 하위 절반 거부(헤지·인버스 제외)", "미·한 UNIFIED-Q 매수 관문 없음");
 chk(/b\.kind === "sent"/.test(S) && /"uqsent\/" \+ day/.test(S) && /sent_upload\.py/.test(W), "뉴스 감성(NLP): GHA 채점 → R2 uqsent · 화면 요약", "감성 저장 경로 없음");
 if (fail) { console.log("\n✗ " + fail + "건 실패"); process.exit(1); } console.log("\n✓ UNIFIED-Q 계약 통과");

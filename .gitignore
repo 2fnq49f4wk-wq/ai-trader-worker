@@ -12,3 +12,5 @@ trainer/unified_q/model_*.txt
 trainer/unified_q/scores_latest.json
 trainer/unified_q/metrics*.json
 trainer/unified_q/__pycache__/
+trainer/composite/composite_latest.json
+trainer/composite/__pycache__/

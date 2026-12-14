@@ -227,3 +227,10 @@ AI봇	AI bot
 고를 매매법 없음	No playbook to pick
 검증 미통과 — 기록만(그림자)	Not validated — log only (shadow)
 평가 대기(앞으로 당김)	Awaiting evaluation (pulled forward)
+종합 판단 AI 1층 입력 → 실전	Composite AI Layer 1 input → live
+종합 판단 AI 1층 입력 → 그림자	Composite AI Layer 1 input → shadow
+통과 머리 점수가 메타 학습기로 들어가 순위·비중을 정한다(단독 거르기 아님)	Passing head scores feed the meta learner, which sets rank and weight (no longer a standalone filter)
+종합 판단은 목록만 기록 · 아시아 엔진은 통과 머리로 하위 절반 제외	Composite logs its list only · the Asia engine skips the bottom half using the passing head
+주간 교체 매수 목록의 입력 · T{n}·로트 {n}·호가 확인 그대로	Input to the weekly rotation buy list · T+{n} · {n}-share lots · order-book check unchanged
+통과 · {n}일 사용	Passing · uses {n}-day
+통과 · 장기 {n}일 사용	Passing · uses long-term {n}-day

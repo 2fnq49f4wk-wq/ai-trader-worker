@@ -62,3 +62,16 @@ jobs:
           BASE_URL: ${{ steps.url.outputs.url }}
           TRAIN_KEY: ${{ secrets.TRAIN_KEY }}
         run: python3 trainer/unified_q/uq_upload.py
+      # [V33.976] ★종합 판단 AI(스택 3층)★ — UQ 채점 뒤 같은 일봉으로 OMNI-Q 대용 + 메타 학습기 → 위험층 v2 매수 목록(약 1.5분 · 학습 없음).
+      #   워커는 R2 uq/composite.json 을 10분 기억으로 읽어 미·한(runCompositeLane)·중국(asiaStep) 실전, 일본 그림자.
+      - name: 종합 판단 채점(학습 없음)
+        env:
+          UQ_THREADS: "2"
+        run: |
+          cd trainer/composite
+          python3 score_composite.py --no-fetch
+      - name: 종합 판단 결과 올리기
+        env:
+          BASE_URL: ${{ steps.url.outputs.url }}
+          TRAIN_KEY: ${{ secrets.TRAIN_KEY }}
+        run: python3 trainer/composite/comp_upload.py

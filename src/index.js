@@ -3091,8 +3091,9 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
   return sd <= (market === "kr" ? 1.7 : 1.4) ? "저변동 " + sd.toFixed(2) + "%" : null;
 }
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
-const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV"]);   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.975";
+const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
+//   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
+const _BUILD_VER = "V33.976";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -21849,6 +21850,7 @@ function laneBayesMult(L, market, lane, tagStrat, pb) {
    실적 관문 구역 안에 둔다 — 관문 검사(tools/check-perf-gate)가 이 구역만 떼어 돌리므로, 밖에 두면 참조 오류가 catch 에 삼켜져 '막지 않음' 으로 샌다. */
 function _entryTag(signal) {
   // [V33.582] 패닉 단타는 PANIC 으로 따로 센다 — 평시 규칙 단타(kr:RULE:SCALP 막힘)의 성적으로 폭락날 인버스 단타를 막지 않는다(자기 성적으로 판정)
+  if (signal && signal.isComp) return "COMP";   // [V33.976] 종합 판단 AI(스택 3층)
   if (signal && signal.isInvLane) return "INV";   // [V33.797] 국면 인버스 차선 — 자기 성적으로 센다
   return (signal && signal.isPanicScalp) ? "PANIC" : (signal && signal.isSurgeScalp) ? "SURGE" : (signal && signal.isAiScalp) ? "AI-SCALP" : (signal && signal.isOmniQ) ? "AI-Q" : (signal && signal.isPair) ? "PAIR" : (signal && signal.isStratRoute) ? "SROUTE" : (signal && signal.isAiPrimary) ? "AI" : "RULE";
 }
@@ -22205,14 +22207,20 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
   if (typeof ENTRY_ROUTES_ONLY !== "undefined" && ENTRY_ROUTES_ONLY && (market === "us" || market === "kr") && !ENTRY_ROUTES.has(_entryTag(signal))) {   // [V33.649] 마지막 관문(앞에서 이미 안 만든다)
     await log(DB, "INFO", symbol, "BUY 거부 [V33.649 신규 매수는 OMNI-Q·매매법 AI 만] " + _entryTag(signal)); return cash;
   }
+  /* [V33.976] ★종합 판단 실전 시장(미·한 policy switch)은 그 차선만 새로 산다★ — 사용자 12/14 "실전 전환" · 11/? "규칙 엔진 사용하지 마라".
+     헤지·인버스·규칙·OMNI-Q·매매법 신규 매수 모두 거부. 이미 가진 종목은 각자 청산 규칙대로 정리되며 풀린 현금을 종합 판단이 쓴다. */
+  const _isComp = !!(signal && signal.isComp);
+  if ((market === "us" || market === "kr") && !_isComp) {
+    try { if (compLive(await compLoad(null), market, Date.now())) { await logEvery(DB, "INFO", "compblock:" + market, symbol, "BUY 거부 [V33.976 종합 판단 실전 — 신규 매수는 COMP 차선만] " + _entryTag(signal), 3600000); return cash; } } catch (e) {}
+  }
   /* [V33.970] ★UNIFIED-Q 실전(미·한)★ — 통합 모델이 이 시장 관문을 넘은 머리(지금 미·한 = 60일 장기)로, 그 순위 하위 절반 종목은 새로 사지 않는다.
      헤지·인버스 차선·점수 없는 종목(ETF 등)은 그대로. 좁히기만 한다(크기·청산 불변). 점수는 R2 uq/all.json(10분 기억) — D1 0. */
-  if ((market === "us" || market === "kr") && strategy !== "hedge" && !(signal && signal.isInvLane)) {
+  if ((market === "us" || market === "kr") && strategy !== "hedge" && !_isComp && !(signal && signal.isInvLane)) {
     try { const _u = uqFor(await uqLoad(null), market, Date.now()), _r = _u ? _u.sc[symbol] : null;
       if (_r != null && +_r < 0.5) { await logEvery(DB, "INFO", "uqlow:" + market, symbol, "BUY 거부 [UNIFIED-Q " + _u.head + " 하위 절반] 순위 상위 " + Math.round((1 - _r) * 100) + "%"); return cash; } } catch (e) {}
   }
   /* [V33.907] ① 한국 회전 상한(KR_RISK 주석) — 최근 30일 한국 매수 명목 ≥ 자본 × krTurnoverCapX 면 한국 신규 매수 금지. 헤지·인버스 차선(노출 줄이는 매수)은 제외 · 청산은 이 함수 밖 */
-  if (market === "kr" && strategy !== "hedge" && !(signal && signal.isInvLane)) {
+  if (market === "kr" && strategy !== "hedge" && !_isComp && !(signal && signal.isInvLane)) {   // [V33.976] 종합 판단은 주간 교체(연 10~21배) 자체가 회전 설계
     try {
       const _kt = await krTurnoverGet(DB, cfg, false);
       if (_kt && _kt.blocked) {
@@ -22229,7 +22237,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
   qty = _extGuard.qty;
 
   // [V33.459] 실적 관문 — 이 시장에서 이 진입 주체·전략이 원장상 지고 있으면 막거나(7일) 반 크기로 시험한다
-  const _pg = (typeof perfGateCheck === "function") ? await perfGateCheck(DB, market, signal, strategy) : { ok: true, mult: 1 };
+  const _pg = (typeof perfGateCheck === "function" && !_isComp) ? await perfGateCheck(DB, market, signal, strategy) : { ok: true, mult: 1 };   // [V33.976] 종합 판단은 표본 밖 백테스트로 이미 판정(시험차선·실적 관문 배수 사슬 끔)
   if (!_pg.ok) {
     try { await shadowRecord(DB, market, symbol, price, _pg.key); } catch (e) {}   // 그림자 원장은 그대로(시험 차선으로 들여도 '막혔을 후보' 로 센다)
     /* [V33.797] 시험 차선 — 막힌 매수를 작은 크기로 들여 성과를 잰다(PROBE_LANE 주석) */
@@ -22283,7 +22291,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
   }
 
   /* [V33.946] ① 종목당 최소 비중(POS_MIN_W) — 크기 배수 사슬을 다 지난 뒤 · 아래 위험 상한(리스크 엔진·예산·ATR 갭) 앞 */
-  if ((market === "us" || market === "kr") && strategy !== "hedge" && strategy !== "scalp" && !(signal && (signal.isInvLane || signal.probe || (typeof _regimeScalp === "function" && _regimeScalp(signal)))) && !(signal && signal.bayes && signal.bayes.k < 0.3) && price > 0) {
+  if ((market === "us" || market === "kr") && strategy !== "hedge" && strategy !== "scalp" && !_isComp && !(signal && (signal.isInvLane || signal.probe || (typeof _regimeScalp === "function" && _regimeScalp(signal)))) && !(signal && signal.bayes && signal.bayes.k < 0.3) && price > 0) {
     try {
       const _capM = await mktRiskCapital(DB, cfg, market), _minQ = Math.floor(_capM * POS_MIN_W / price);
       if (_minQ > qty) { _szNote(signal, "최소비중" + Math.round(POS_MIN_W * 1000) / 10 + "%", _minQ / Math.max(1, qty)); qty = _minQ; }
@@ -22382,7 +22390,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
     try {
       const _cap = await mktRiskCapital(DB, cfg, market);
       let _atrCapQ = Infinity;
-      if (_cap > 0 && dailyAtr > 0 && strategy !== "scalp") {
+      if (_cap > 0 && dailyAtr > 0 && strategy !== "scalp" && !_isComp) {   // [V33.976] 종합 판단 크기 = 자본 × w(위험층 v2) — ATR 갭 상한은 곱셈 사슬의 하나라 끔(자투리 문턱은 유지)
         const _r1 = getStrategyRules(cfg, strategy, market);
         const _sp1 = (opts && typeof opts.stopPctOverride === "number") ? opts.stopPctOverride : (_r1.stopLossPct || cfg.stopLoss || 5);
         const _st1 = _omqStop != null ? _omqStop
@@ -22398,7 +22406,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
       }
       const _sm = stubMinNotional(market, _cap);
       /* [V33.925] 관문 열림이면 배수가 겹쳐 문턱 밑으로 떨어진 수량을 ★문턱까지 올린다★(조용한 0건 방지) — ATR 갭 상한·현금(maxQty)·원래 수량 ×4 안에서만 */
-      if ((globalThis.__LUX_GATES_OPEN === true) && qty > 0 && price > 0 && qty * price < _sm) {
+      if ((globalThis.__LUX_GATES_OPEN === true) && !_isComp && qty > 0 && price > 0 && qty * price < _sm) {
         const _need = Math.ceil(_sm / price);
         if (_need <= _atrCapQ && _need <= maxQty && _need <= qty * 4) { _szNote(signal, "문턱올림", _need / qty); qty = _need; }
       }
@@ -24002,8 +24010,9 @@ async function asiaQuotes(env, g) {
 }
 function asiaEquity(S, q) { let eq = S.cash; for (const s in S.pos) { const p = S.pos[s], v = q[s]; eq += p.q * (v && v[0] > 0 ? v[0] : p.px); } return eq; }
 /* 한 번의 판단(순수 함수 — 게이트가 직접 돌린다): S = 계좌 상태 · q = 시세 사본 · now · ob(sym) = 호가(중국만 · 없으면 null) */
-async function asiaStep(g, S, q, now, ob, uq) {
+async function asiaStep(g, S, q, now, ob, uq, cp) {
   const A = ASIA_AI[g], R = ASIA_AI_RULE, L = asiaLocal(g, now), acts = [];
+  const CPL = !!(cp && cp.policy === "switch" && cp.buy && cp.buy.length);   // [V33.976] 종합 판단 실전(중국) — 규칙 매수·−3%/+6%/7일 청산 대신 주간 교체
   const iq = q[A.idx], ipx = iq && iq[0] > 0 ? iq[0] : null;
   S.snap = (S.snap || []).filter(function (x) { return now - x.t < 40 * 60000 && x.day === L.day; });
   const px = {}; for (const s in q) if (s !== A.idx && q[s] && q[s][0] > 0) px[s] = q[s][0];
@@ -24012,13 +24021,18 @@ async function asiaStep(g, S, q, now, ob, uq) {
   const s5 = ago(5), s15 = ago(15);
   const frozen = !ipx || (s15 && s15.i === ipx && S.snap.filter(function (x) { return x.i === ipx; }).length >= 4);
   if (S.dayKey !== L.day) { S.dayKey = L.day; S.day0 = asiaEquity(S, q); S.buysToday = 0; }
+  if (cp) S.comp = { day: cp.day, policy: cp.policy, exposure: cp.exposure, top: cp.buy.slice(0, 12).map(function (b) { return { s: b.s, q: b.q, p: b.p, e5: b.e5, w: b.w }; }) };   // 화면·그림자(일본)
+  const _minsC = L.m, _winC = _minsC >= A.open + 30 && _minsC < A.close - 45 && !(_minsC >= A.lunch[0] - 5 && _minsC < A.lunch[1] + 10);
+  S.compRebDue = !!(CPL && _winC && !frozen && (!(S.compReb > 0) || now - S.compReb >= COMP.rebalMs));
   // 1) 매도
   for (const s of Object.keys(S.pos)) {
     const p = S.pos[s], v = q[s], c = v && v[0] > 0 ? v[0] : null; if (!c || frozen) continue;
     p.pk = Math.max(p.pk || p.px, c);
     if (A.t1 && p.day === L.day) continue;   // 중국 T+1
     const r = c / p.px - 1, held = (now - p.t) / 86400000;
-    const why = r <= -R.cutLoss ? "손절 −3%" : r >= R.takeGain ? "익절 +6%" : (p.pk / p.px - 1 >= R.trailArm && c <= p.pk * (1 - R.trail)) ? "고점 대비 −2%" : held >= R.maxHeldD ? "보유 7일" : null;
+    /* [V33.976] 종합 판단 실전: 재난 손절(−15%) + 교체일에 유지 띠(q ≥ 1−2K/N) 밖이면 판다 — 학습기 백테스트와 같은 규칙 */
+    const why = CPL ? (r <= -COMP.stopPct / 100 ? "재난 손절 −" + COMP.stopPct + "%" : (S.compRebDue && !compKeep(cp, s)) ? "종합 판단 교체(순위 밖)" : null)
+      : r <= -R.cutLoss ? "손절 −3%" : r >= R.takeGain ? "익절 +6%" : (p.pk / p.px - 1 >= R.trailArm && c <= p.pk * (1 - R.trail)) ? "고점 대비 −2%" : held >= R.maxHeldD ? "보유 7일" : null;
     if (!why) continue;
     const fill = c * (1 - A.slip), gross = fill * p.q, fee = gross * A.sellFee;
     S.cash += gross - fee; const pnl = (fill * (1 - A.sellFee)) / (p.px * (1 + A.buyFee)) - 1;
@@ -24031,7 +24045,33 @@ async function asiaStep(g, S, q, now, ob, uq) {
   const brake = S.day0 > 0 && eq / S.day0 - 1 <= -R.dayLossBrake;
   const idxDay = iq && typeof iq[1] === "number" ? iq[1] : 0, idxM15 = s15 && s15.i > 0 && ipx ? (ipx / s15.i - 1) * 100 : null;
   S.last = { t: now, eq: Math.round(eq), idxDay: idxDay, idxM15: idxM15 == null ? null : +idxM15.toFixed(2), frozen: !!frozen, brake: brake, inWin: inWin, cand: [] };
-  if (!frozen && inWin && !brake && Object.keys(S.pos).length < R.maxPos && s15 && s5 && idxDay >= R.idxDayMin && idxM15 != null && idxM15 >= R.idxM15Min) {
+  if (CPL) {
+    /* [V33.976] 종합 판단 매수 — 교체일에 상위 K(아직 안 가진 것)를 목록으로 정하고(S.compPend), 호가 확인·로트 100 으로 산다. 못 산 것은 다음 단계에 다시(교체일 목록 안에서만) */
+    if (S.compRebDue) { S.compPend = cp.buy.filter(function (b) { return !S.pos[b.s]; }).map(function (b) { return { s: b.s, w: b.w, q: b.q }; }); S.compReb = now; S.compRebDay = cp.day; }
+    S.last.comp = true; S.last.cand = (S.compPend || []).slice(0, 5).map(function (b) { return { s: b.s, q: b.q, w: b.w }; });
+    if (!frozen && inWin && Array.isArray(S.compPend) && S.compPend.length) {
+      const left = [];
+      for (const b of S.compPend) {
+        const v = q[b.s]; if (S.pos[b.s]) continue;
+        if (!v || !(v[0] > 0) || (S.cool || {})[b.s] > now) { left.push(b); continue; }
+        let buyPx = v[0] * (1 + A.slip), obNote = "";
+        if (ob) {
+          let bk = null; try { bk = await ob(b.s); } catch (e) {}
+          const sg = bk ? orderBookSignal(bk) : null;
+          if (sg && sg.spread != null && sg.spread > R.obSpreadMax) { S.cool = S.cool || {}; S.cool[b.s] = now + 30 * 60000; left.push(b); continue; }
+          if (sg && bk.ask && bk.ask[0] && bk.ask[0][0] > 0) buyPx = bk.ask[0][0];
+          obNote = sg ? " · 간격 " + sg.spread + "%" : " · 호가 없음";
+        }
+        const budget = Math.min(S.cash, eq * Math.min(b.w, 0.15)), lots = Math.floor(budget / (buyPx * R.lot * (1 + A.buyFee)));
+        if (lots < 1) continue;   // 예산이 1로트보다 작으면 이번 교체에선 건너뛴다
+        const qn = lots * R.lot, cost = buyPx * qn * (1 + A.buyFee);
+        S.cash -= cost; S.pos[b.s] = { q: qn, px: +buyPx.toFixed(4), t: now, day: L.day, pk: buyPx, nm: (v[6] || "").slice(0, 40), comp: 1 };
+        S.buysToday = (S.buysToday || 0) + 1;
+        acts.push({ t: now, side: "B", s: b.s, nm: (v[6] || "").slice(0, 40), q: qn, px: +buyPx.toFixed(4), why: "종합 판단 순위 상위 " + Math.max(1, Math.round((1 - b.q) * 100)) + "% · 비중 " + Math.round(b.w * 1000) / 10 + "%" + obNote });
+      }
+      S.compPend = left;
+    }
+  } else if (!frozen && inWin && !brake && Object.keys(S.pos).length < R.maxPos && s15 && s5 && idxDay >= R.idxDayMin && idxM15 != null && idxM15 >= R.idxM15Min) {
     const mc = []; for (const s in q) if (s !== A.idx && q[s] && q[s][3] > 0) mc.push(q[s][3]); mc.sort(function (a, b) { return a - b; });
     const med = mc.length ? mc[Math.floor(mc.length / 2)] : 0, cands = [];
     for (const s in q) {
@@ -24072,6 +24112,33 @@ async function asiaStep(g, S, q, now, ob, uq) {
 }
 /* [V33.962] UNIFIED-Q 점수(R2 MODELS uq/all.json) — 아시아 엔진이 10분에 한 번만 읽는다 */
 let __uqMem = { at: 0, v: null };
+/* [V33.976] ★종합 판단 AI(스택 3층) 실전 — 사용자 12/14 "한국 중국 미국 실전 전환"★
+   1층 UNIFIED-Q 머리(h5·h20·h60) + OMNI-Q 대용(일봉 팩터 LightGBM) → 2층 메타 학습기(씨앗 3) 순위 q · 보정 승률 p · 기대 5일 초과 e5
+   → 3층 위험층 v2(상위 K 동일가중 · 종목 15% · 지수 200일선 아래면 노출 ×0.6 · 계좌 낙폭 −15% → ×0.5, −7.5% 회복 시 해제).
+   표본 밖 2020~2026(비용·로트·T+1): 한국 샤프 1.40/MDD −27%(현행 근사 0.87) · 미국 1.18/−30%(1.09) · 중국 1.14/−32%(0.49). 일본은 t 1.0 → 그림자, 대체자산은 현행.
+   채점은 GitHub Actions(score_composite.py · 워커 CPU 0) → R2 uq/composite.json → 여기서 10분 기억(D1 0).
+   policy: switch = 이 경로만 새로 산다(미·한 executeBuy 가 다른 신규 매수를 막는다) · shadow = 목록만 기록 · keep_current = 종전 그대로. */
+const COMP = { enabled: true, maxAgeMs: 6 * 86400000, rebalMs: 6.5 * 86400000, stopPct: 15, openDelayMin: 10, tryGapMs: 5 * 60000 };
+let __compMem = { at: 0, v: null };
+async function compLoad(env) {
+  if (Date.now() - __compMem.at < 600000) return __compMem.v;
+  const _M = (env && env.MODELS) || _bigR2();
+  let v = null; try { const o = _M ? await _M.get("uq/composite.json") : null; v = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+  __compMem = { at: Date.now(), v: v }; return v;
+}
+/* 시장 g 의 종합 판단 결과 — policy 와 무관하게 6일 안이면 반환(화면·그림자용). 실전 여부는 compLive. */
+function compFor(C, g, now) {
+  const m = C && C.markets && C.markets[g]; if (!m || !Array.isArray(m.buy)) return null;
+  const d = Date.parse(String(m.day || "") + "T00:00:00Z"); if (!(d > 0) || now - d > COMP.maxAgeMs) return null;
+  return m;
+}
+function compLive(C, g, now) { const m = compFor(C, g, now); return !!(COMP.enabled && m && m.policy === "switch" && m.buy.length); }
+/* 보유 유지 띠: 순위 q ≥ 1 − 2K/N 이면 유지(학습기 bt.py 와 같은 규칙) · 점수 없으면 판다 */
+function compKeep(m, sym) {
+  const sc = m && m.scores ? m.scores[sym] : null; if (sc == null) return false;
+  const N = Math.max(1, Object.keys(m.scores).length), K = Math.max(1, m.buy.length);
+  return +sc >= 1 - 2 * K / N;
+}
 async function uqLoad(env) {
   if (Date.now() - __uqMem.at < 600000) return __uqMem.v;
   const _M = (env && env.MODELS) || _bigR2();   // [V33.970] executeBuy 처럼 env 가 없는 곳에서도
@@ -24102,7 +24169,8 @@ async function asiaAiRun(env) {
       if (!S || !(S.start > 0)) S = { v: 1, start: A.start, cash: A.start, pos: {}, hist: [], eqh: [], t0: now };
       const q = await asiaQuotes(env, g); if (!q) continue;
       const UQ = open ? uqFor(await uqLoad(env), g, now) : null;   // [V33.962] 통합 모델(관문 통과 시장만 · 지금은 중국)
-      if (open) await asiaStep(g, S, q, now, g === "cn" ? function (s) { return fetchOrderBook(s, 2500); } : null, UQ);
+      const CP = open ? compFor(await compLoad(env), g, now) : null;   // [V33.976] 종합 판단(중국 = 실전 · 일본 = 그림자)
+      if (open) await asiaStep(g, S, q, now, g === "cn" ? function (s) { return fetchOrderBook(s, 2500); } : null, UQ, CP);
       const eq = asiaEquity(S, q);
       if (closeMark) { if (S.closedDay === L.day) continue; S.closedDay = L.day; S.eqh = (S.eqh || []).filter(function (x) { return x[0] !== L.day; }).concat([[L.day, Math.round(eq)]]).slice(-400); S.snap = []; }
       await M.put("asia_ai/" + g + ".json", JSON.stringify(S));
@@ -27823,6 +27891,8 @@ async function runTradingCycle(env) {
       try { cash = await runTailRiskHedge(DB, market, mcfg, portfolioValue, crashGate.vixValue || 0, cash, { panic: !!crashGate.panic }); } catch (e) {}
       // [V33.797] 국면 인버스 차선 — 정식 국면 폭락·하락이면 AI 몫 일부를 인버스 ETF 로(INV_LANE 주석) · 같은 사이클 · 평시 D1 0
       try { cash = await runInverseLane(DB, market, mcfg, portfolioValue, cash, { canon: regime && regime.canon, canTrade: canTrade, dailyLoss: !!crashGate.dailyLoss }); } catch (e) {}
+      // [V33.976] 종합 판단 AI(스택 3층) 실전 차선 — 미·한 신규 매수는 이 차선만(COMP 주석) · 자기 청산(재난 손절 · 주간 교체)
+      try { cash = await runCompositeLane(DB, market, mcfg, portfolioValue, cash, { canTrade: canTrade, dailyLoss: !!crashGate.dailyLoss }); } catch (e) { try { await logEvery(DB, "ERROR", "comp:" + market, null, "[COMP] 차선 오류 " + e.message, 3600000); } catch (e2) {} }
 
       // [V52] SCALP 당일 손실 한도 — 세션 시작 이후 scalp 청산 PnL%(합)가 한도 이하면
       //   그날 해당 시장의 scalp 신규진입을 전면 중단(연속 칼날·틸트 방지). 사이클당 1쿼리.
@@ -34838,6 +34908,44 @@ async function handleRequest(request, env, ctx, _inner) {
         let j = null; try { const o = env.PUB && await env.PUB.get("pub/f/uq_struct.js"); j = o ? JSON.parse(await o.text()) : null; } catch (e) {}
         return j || { empty: true };
       });
+    }
+    /* [V33.976] 종합 판단 AI(스택 3층) — GET = 화면 요약(swrJson 10분 · PUB) · POST = GitHub Actions 채점 결과(학습 키) → R2 uq/composite.json(워커 실전) + PUB 요약 */
+    if (path === "/api/uq-composite" && request.method === "GET") {
+      return await swrJson("uq:comp", 10 * 60000, 24 * 3600000, async function () {
+        let j = null; try { const o = env.PUB && await env.PUB.get("pub/f/uq_comp.js"); j = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+        return j || { markets: {} };
+      });
+    }
+    if (path === "/api/uq-composite-pb" && request.method === "GET") {
+      return await swrJson("uq:comppb", 60 * 60000, 7 * 24 * 3600000, async function () {
+        let j = null; try { const o = env.PUB && await env.PUB.get("pub/f/uq_pb.js"); j = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+        return j || { pb: {} };
+      });
+    }
+    if (path === "/api/uq-composite" && request.method === "POST") {
+      const au = _trainAuthed(); if (!au.ok) return Response.json({ error: au.msg }, { status: au.code, headers: cors });
+      let b = null; try { b = await request.json(); } catch (e) {}
+      const mk = b && b.markets && typeof b.markets === "object" ? b.markets : null;
+      if (!mk || !Object.keys(mk).length) return Response.json({ error: "markets 없음" }, { status: 400, headers: cors });
+      const M = env.MODELS, PUB = env.PUB; if (!M || !PUB) return Response.json({ error: "R2 미바인딩" }, { status: 503, headers: cors });
+      const now = Date.now(), all = { model: String(b.model || "composite"), at: now, scoredAt: _num(b.scoredAt, now), markets: {} };
+      const sum = { _pubAt: now, model: all.model, scoredAt: all.scoredAt, markets: {} };
+      const POL = { switch: 1, shadow: 1, keep_current: 1 };
+      for (const g of ["us", "kr", "jp", "cn", "alt"]) {
+        const m = mk[g]; if (!m || !Array.isArray(m.buy)) continue;
+        const sc = {}; let n = 0; for (const k in (m.scores || {})) { const v = +m.scores[k]; if (isFinite(v) && n < 1500) { sc[k] = v; n++; } }
+        const buy = m.buy.slice(0, 40).filter(function (x) { return x && typeof x.s === "string"; }).map(function (x) { return { s: x.s.slice(0, 20), w: Math.max(0, Math.min(0.15, _num(x.w, 0))), q: _num(x.q, 0), p: _num(x.p, 0.5), e5: _num(x.e5, 0), radj: _num(x.radj, 0) }; });
+        const pol = POL[m.policy] ? m.policy : "shadow";
+        const dd = Array.isArray(m.dd_brake) && m.dd_brake.length === 3 ? m.dd_brake.map(function (v) { return _num(v, 0); }) : [-0.15, -0.075, 0.5];
+        all.markets[g] = { day: String(m.day || ""), policy: pol, exposure: Math.max(0, Math.min(1, _num(m.exposure, 1))), bear: !!m.bear, dd_brake: dd, buy: buy, scores: sc, news_weight: _num(m.news_weight, 0), news_days: _num(m.news_days, 0) };
+        sum.markets[g] = { day: all.markets[g].day, policy: pol, exposure: all.markets[g].exposure, bear: !!m.bear, n: n, news_weight: all.markets[g].news_weight, news_days: all.markets[g].news_days, buy: buy.slice(0, 15) };
+      }
+      await M.put("uq/composite.json", JSON.stringify(all));
+      await PUB.put("pub/f/uq_comp.js", JSON.stringify(sum), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=600, s-maxage=600" } });
+      if (b.pb && typeof b.pb === "object" && JSON.stringify(b.pb).length < 400000) await PUB.put("pub/f/uq_pb.js", JSON.stringify({ at: now, pb: b.pb }), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=3600, s-maxage=3600" } });
+      __compMem = { at: 0, v: null };
+      try { await log(env.DB, "INFO", null, "[COMP] 채점 올림 " + Object.keys(all.markets).map(function (g) { const x = all.markets[g]; return g.toUpperCase() + " " + x.day + " " + x.policy + " ×" + x.exposure + " " + x.buy.length + "종"; }).join(" · ")); } catch (e) {}
+      return Response.json({ ok: true, markets: Object.keys(all.markets) }, { headers: cors });
     }
     if (path === "/api/unified-q" && request.method === "GET") {
       return await swrJson("uq:sum", 10 * 60000, 24 * 3600000, async function () {
@@ -54374,6 +54482,76 @@ function invExitWhy(canon, lev, pnlPct, ageDays) {
   if (canon === "BEAR" && lev > 1) return "delever";
   return null;
 }
+/* [V33.976] ★종합 판단 AI 실전 차선(미·한)★ — COMP 주석. strategy "comp" 포지션은 메인 루프 청산(STRATEGIES = trend·scalp·snap)에 들지 않고 여기서만 판다.
+   ① 매 사이클(5분에 한 번): 재난 손절(진입가 −15%) ② 교체일(6.5일마다 · 학습기 5거래일): 유지 띠 밖 보유를 팔고 상위 K 중 안 가진 것을 목록(pend)으로 정한다
+   ③ 목록은 정규장 시작 10분 뒤부터 산다: 수량 = 시장 자본 × w(노출 0.6/1.0 이미 곱함) × 낙폭 브레이크 ÷ 가격. 못 산 것은 다음 사이클에 다시(교체일 목록 안에서만).
+   상태 1행(comp_state)은 바뀔 때만 쓴다 · 시세는 평가 루프가 쓴 quote:종목(30분 안) — 사람 수와 무관. */
+async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
+  if (!COMP.enabled || (market !== "us" && market !== "kr") || !(equity > 0)) return cash;
+  const now = Date.now(), C = await compLoad(null), m = compFor(C, market, now);
+  if (!m || m.policy !== "switch" || !m.buy.length) return cash;
+  if (!(o && o.canTrade)) return cash;
+  const T = globalThis.__compTry || (globalThis.__compTry = {});
+  if (now - _num(T[market], 0) < COMP.tryGapMs) return cash;
+  T[market] = now;
+  let openTs = null;
+  try {
+    const _d = new Date(now), _t = marketLocalTime(market, _d), _w = marketWindows(market, _d);
+    if (_t && _w) for (const pp of _winParts(_w.regular)) {
+      if ((pp.days || [1, 2, 3, 4, 5]).indexOf(_t.day) >= 0 && _t.totalMin >= pp.a && _t.totalMin < pp.b) { openTs = (now - now % 60000) - (_t.totalMin - pp.a) * 60000; break; }
+    }
+  } catch (e) {}
+  if (!(openTs > 0)) return cash;   // 정규장 밖 — 사지도 팔지도 않는다(시간외 체결 비용·얇은 호가)
+  const _px = async function (sym) {
+    try { const q = await getState(DB, "quote:" + sym, null); if (q && q.price > 0 && now - _num(q.ts, 0) < 30 * 60000 && _num(q.ts, 0) >= openTs) return q.price; } catch (e) {}
+    return null;
+  };
+  let ST; try { ST = (await getState(DB, "comp_state", null, true)) || {}; } catch (e) { return cash; }   // 엄격 읽기 — 실패하면 쓰지 않는다(check-rmw)
+  const S0 = JSON.stringify(ST), S = ST[market] || (ST[market] = {});
+  // 낙폭 브레이크(학습기 위험층 v2): 시장 자본 고점 대비 −15% 면 ×0.5, −7.5% 위로 회복하면 해제
+  const B = Array.isArray(m.dd_brake) ? m.dd_brake : [-0.15, -0.075, 0.5];
+  S.peak = Math.max(_num(S.peak, 0), equity);
+  const dd = equity / S.peak - 1;
+  if (!S.brake && dd <= B[0]) S.brake = 1; else if (S.brake && dd >= B[1]) S.brake = 0;
+  const brakeMult = S.brake ? B[2] : 1;
+  const positions = await getPositions(DB, market), held = [];
+  for (const k in positions) { const p = positions[k]; if (p && p.strategy === "comp" && p.qty > 0) held.push(p); }
+  const due = !(S.reb > 0) || now - S.reb >= COMP.rebalMs;
+  // ── 청산 ──
+  for (const p of held) {
+    const px = await _px(p.symbol); if (!(px > 0)) continue;
+    const pnl = (px / p.avg - 1) * 100, stop = p.meta && typeof p.meta.stopPrice === "number" ? p.meta.stopPrice : p.avg * (1 - COMP.stopPct / 100);
+    const why = px <= stop ? "재난 손절" : (due && !compKeep(m, p.symbol)) ? "교체(순위 밖 q " + (m.scores && m.scores[p.symbol] != null ? (+m.scores[p.symbol]).toFixed(2) : "—") + ")" : null;
+    if (!why) continue;
+    const r = await executeSell(DB, market, p.symbol, p, p.qty, px, "[COMP] " + why + " " + (pnl >= 0 ? "+" : "") + pnl.toFixed(1) + "%", mcfg, cash);
+    if (r && r.cash != null) cash = r.cash;
+  }
+  // ── 교체일: 살 목록 ──
+  if (due && now - openTs >= COMP.openDelayMin * 60000) {
+    const hs = new Set(held.map(function (p) { return p.symbol; }));
+    S.pend = m.buy.filter(function (b) { return !hs.has(b.s); }).map(function (b) { return { s: b.s, w: b.w, q: b.q, p: b.p, e5: b.e5 }; });
+    S.reb = now; S.day = m.day; S.exp = m.exposure;
+    await log(DB, "INFO", null, "[COMP] " + market.toUpperCase() + " 교체 " + m.day + " · 노출 ×" + m.exposure + (S.brake ? " · 낙폭 브레이크 ×" + B[2] : "") + " · 살 목록 " + S.pend.length + " · 보유 " + held.length);
+  }
+  // ── 매수 ──
+  if (!(o && o.dailyLoss) && Array.isArray(S.pend) && S.pend.length && now - openTs >= COMP.openDelayMin * 60000) {
+    const cap = await mktRiskCapital(DB, mcfg, market), left = [];
+    for (const b of S.pend) {
+      if (positions[b.s + "::comp"] && positions[b.s + "::comp"].qty > 0) continue;
+      const px = await _px(b.s); if (!(px > 0)) { left.push(b); continue; }
+      const qty = Math.floor((cap > 0 ? cap : equity) * Math.min(b.w, 0.15) * brakeMult / px);
+      if (qty <= 0) continue;
+      const sig = { name: "COMPOSITE", isComp: true, detail: "순위 상위 " + Math.max(1, Math.round((1 - b.q) * 100)) + "% · 승률 " + Math.round(_num(b.p, 0.5) * 100) + "% · 기대 5일 초과 " + _num(b.e5, 0).toFixed(2) + "% · 비중 " + Math.round(b.w * brakeMult * 1000) / 10 + "% (" + m.day + ")" };
+      const c0 = cash;
+      cash = await executeBuy(DB, market, b.s, "comp", qty, px, sig, null, mcfg, cash, { stopPctOverride: COMP.stopPct, equity: equity });
+      if (cash === c0) left.push(b);   // 안 샀다(현금·호가·위험 상한) — 다음 사이클에 다시
+    }
+    S.pend = left;
+  }
+  if (JSON.stringify(ST) !== S0) await setState(DB, "comp_state", ST);
+  return cash;
+}
+
 async function runInverseLane(DB, market, mcfg, equity, cash, o) {
   if (!INV_LANE.enabled || (market !== "us" && market !== "kr") || !(equity > 0)) return cash;
   const canon = (o && o.canon && o.canon.canon) || "NEUTRAL", inRoute = !!INV_LANE.budgetFrac[canon];

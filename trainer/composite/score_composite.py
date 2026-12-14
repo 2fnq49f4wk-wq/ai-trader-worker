@@ -1,0 +1,61 @@
+"""복합 판단(스택) 채점 전용 — 학습 없음 · GitHub Actions 2 vCPU · ≤3분 목표.
+Layer1: UNIFIED-Q v3(h5/h20/h60 · umodel3 동결) + OMNI-Q 대용(동물원 일봉 팩터 LightGBM · 최근 420거래일만 계산) + 매매법 발화(설명·청산용, 메타 가중 0)
+Layer2: 메타 V1(씨앗 3 순위 평균) → 백분위 q · 보정 P(초과>0) · E[초과5일] · 위험조정 = E/vol20
+Layer3: 상위 K 동일가중 · 이름 15% 상한 · 그룹 노출 = 1.0(강세) / 0.6(지수 200일선 아래, us·kr) · 낙폭 브레이크(−15% → 0.5, −7.5% 회복 시 해제)는 워커가 계좌 낙폭으로 적용
+뉴스 감성: 시점 안전 이력 ≥250 거래일 전까지 가중 0(아래 news_weight).
+사용: python3 score_composite.py [--no-fetch]   출력: composite_latest.json"""
+import gzip, json, os, sys, time
+import numpy as np, pandas as pd, lightgbm as lgb
+HERE = os.path.dirname(os.path.abspath(__file__)); U = os.environ.get("UQ_DIR", os.path.join(HERE, "..", "unified_q"))
+sys.path.insert(0, HERE); sys.path.insert(0, U); sys.path.append(os.path.join(HERE, "..", "modal"))
+import train_unified as tu
+T0 = time.time()
+def lb(fn, base):
+    with gzip.open(os.path.join(base, fn), "rt") as f: return lgb.Booster(model_str=f.read())
+def news_weight(rec):
+    p = os.path.join(U, "news", "history_days.json")   # news_collect 가 쌓은 시점 안전 감성 일수(없으면 0)
+    n = json.load(open(p)).get("days", 0) if os.path.exists(p) else 0
+    return (0.0 if n < rec["news"]["min_days"] else rec["news"].get("w_after", 0.0)), n
+def main():
+    rec = json.load(open(os.path.join(HERE, "composite_recipe.json"))); uq = json.load(open(os.path.join(U, "uq3_recipe.json")))
+    df, meta_ = tu.build(fetch="--no-fetch" not in sys.argv[1:]); t_build = time.time() - T0
+    UB = {mb: [lb(f, U) for f in fs] for mb, fs in uq["members"].items()}
+    MB = [lb(f, HERE) for f in rec["members"]]
+    import common, omq_core
+    out = {}; nw, nd = news_weight(rec)
+    for g, heads in uq["heads"].items():
+        sub = df[df.grp == g]; days = np.sort(sub.date.unique()); last = days[-1]; x = sub[sub.date == last].copy()
+        for h, spec in heads.items():                      # UQ 머리(평활 = 최근 sm 거래일 순위 평균 → 재순위)
+            sm = int(spec.get("smooth", 1)); xs = sub[sub.date.isin(days[-sm:])]; acc = pd.Series(0.0, index=xs.index)
+            for mb in spec["members"]:
+                p = pd.Series(sum(b.predict(xs[uq["cols"][mb]].values) for b in UB[mb]), index=xs.index); acc += p.groupby(xs.date).rank(pct=True)
+            r = acc.groupby(xs.date).rank(pct=True).groupby(xs.sym).mean()
+            x["uq_" + h] = r.reindex(x.sym.values).rank(pct=True).values
+        P = common.panel(g, years=2); P = {k: v.iloc[-420:] for k, v in P.items()}   # OMNI 대용: 최근 420거래일만
+        D = omq_core.ohlcv(P); names = json.load(open(os.path.join(HERE, "models", "omq_%s_cols.json" % g)))
+        X, nm = omq_core.zoo(D, set(names)); X = X[-1][:, [nm.index(n) for n in names]] if set(names) <= set(nm) else None
+        if X is not None:
+            om = pd.Series(lb("models/omq_%s.txt.gz" % g, HERE).predict(X), index=D["close"].columns).rank(pct=True)
+            x["omq"] = om.reindex(x.sym.values).values
+        else: x["omq"] = 0.5
+        x["gc"] = rec["gc"][g]
+        for c in rec["cols"]:
+            if c not in x.columns: x[c] = x.get("raw_" + c[4:], np.nan) if c.startswith("raw_") else np.nan
+        sc = sum(b.predict(x[rec["cols"]].values.astype(np.float32)) for b in MB) / len(MB)
+        q = pd.Series(sc, index=x.sym.values).rank(pct=True); C = rec["cal"][g]
+        pwin = np.interp(q.values, C["q"], C["p"]); e5 = np.interp(q.values, C["q"], C["e5"])
+        vol = x["raw_vol20"].values if "raw_vol20" in x else np.full(len(x), C["vol_med"])
+        k = rec["K"][g]; top = q.sort_values(ascending=False).index[:k]
+        w = pd.Series(min(1.0 / k, rec["name_cap"]), index=top)
+        bear = float(x["ix_ma200"].iloc[0]) <= 0 if "ix_ma200" in x else False
+        expo = rec["exposure"]["bear_mult"] if (bear and g in rec["exposure"]["groups_regime"]) else 1.0
+        out[g] = {"day": str(pd.Timestamp(last).date()), "policy": rec["policy"][g], "exposure": expo, "bear": bool(bear),
+                  "dd_brake": rec["exposure"]["dd_brake"], "buy": [{"s": s, "w": round(float(w[s] * expo), 4), "q": round(float(q[s]), 4),
+                  "p": round(float(pwin[q.index.get_loc(s)]), 3), "e5": round(float(e5[q.index.get_loc(s)]) * 100, 3),
+                  "radj": round(float(e5[q.index.get_loc(s)] / max(1e-3, vol[q.index.get_loc(s)])), 3)} for s in top],
+                  "scores": {s: round(float(v), 4) for s, v in q.items()}, "news_weight": nw, "news_days": nd}
+    tot = {g: sum(b["w"] for b in out[g]["buy"]) for g in out}
+    json.dump({"model": "composite-v1", "scoredAt": int(time.time() * 1000), "targetExposure": tot, "markets": out}, open(os.path.join(HERE, "composite_latest.json"), "w"), ensure_ascii=False)
+    print("채점 %.0fs (build %.0fs)" % (time.time() - T0, t_build), {g: (out[g]["day"], out[g]["exposure"], [b["s"] for b in out[g]["buy"][:3]]) for g in out})
+if __name__ == "__main__":
+    main()
