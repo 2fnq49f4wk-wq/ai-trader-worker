@@ -40,6 +40,31 @@
     '#pbObs .kcm-c.live .cm-p{color:var(--k-good);border-color:rgba(61,220,151,.5)}#pbObs .kcm-c.shadow .cm-p{color:var(--k-warn)}',
     '#pbObs .kcm-m{color:var(--k-sub);font-size:11.5px;font-variant-numeric:tabular-nums}#pbObs .kcm-n{color:var(--k-dim);font-size:11px;line-height:1.45}#pbObs .kcm table{width:100%;font-size:11.5px}',
     '#pbObs .k-bt td small,#pbObs .k-pb td small{display:block;color:var(--k-sub);font-size:10.5px}#pbObs .k-bt td.hl{font-weight:700;color:var(--k-good)}#pbObs .bt-n{margin:8px 0 0;color:var(--k-sub);font-size:11.5px;line-height:1.5}',
+    /* [V33.979] 고급 디자인 */
+    '#pbObs .k-panel{border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 40%),var(--k-panel);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -28px rgba(0,10,30,.55)}html[data-theme="light"] #pbObs .k-panel{background:linear-gradient(180deg,#fff,#fbfcfe);box-shadow:0 1px 0 #fff inset,0 18px 40px -30px rgba(20,40,80,.28)}',
+    '#pbObs .kx-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 18px 12px;border-bottom:1px solid var(--k-line)}#pbObs .kx-h h3{margin:3px 0 0;font-size:17px;font-weight:650;letter-spacing:-.3px}#pbObs .kx-h small{color:var(--k-sub);font-size:11px;font-family:var(--k-mono);max-width:100%}',
+    '#pbObs .kx-kick{font-family:var(--k-mono);font-size:10px;letter-spacing:2.4px;color:var(--k-acc);text-transform:uppercase}',
+    '#pbObs .kx-hero{padding-top:0}#pbObs .kx-rib{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0 -16px 8px;padding:14px 18px;border-bottom:1px solid var(--k-line);background:linear-gradient(90deg,rgba(57,208,255,.08),rgba(61,220,151,.05) 50%,transparent)}',
+    '#pbObs .kx-st{display:flex;align-items:center;gap:10px;min-width:0}#pbObs .kx-st b{font-size:13px;letter-spacing:.2px}#pbObs .kx-st span{font-family:var(--k-mono);font-size:11px;color:var(--k-sub)}',
+    '#pbObs .kx-dot{width:9px;height:9px;border-radius:50%;background:var(--k-dim);flex:0 0 auto}#pbObs .kx-dot.on{background:var(--k-good);box-shadow:0 0 0 0 rgba(61,220,151,.5);animation:kxPulse 2.4s ease-out infinite}@keyframes kxPulse{70%{box-shadow:0 0 0 9px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}',
+    '#pbObs .kx-kpis{display:flex;gap:0;flex-wrap:wrap}#pbObs .kx-kpi{display:flex;flex-direction:column;gap:1px;padding:0 16px;border-left:1px solid var(--k-line);min-width:96px}#pbObs .kx-kpi span{font-size:10.5px;color:var(--k-sub);letter-spacing:.3px}#pbObs .kx-kpi b{font-family:var(--k-mono);font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}#pbObs .kx-kpi b em,#pbObs .kx-k dd em{font-style:normal;font-size:.55em;color:var(--k-sub);margin-left:3px;font-weight:500}#pbObs .kx-kpi small{font-size:10.5px;color:var(--k-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}',
+    '#pbObs .kx-k{position:relative;border-radius:16px;padding:14px 16px 13px;background:linear-gradient(150deg,rgba(255,255,255,.06),rgba(255,255,255,.01));overflow:hidden}html[data-theme="light"] #pbObs .kx-k{background:linear-gradient(150deg,#fff,#f6f8fc)}#pbObs .kx-k:before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:2px;border-radius:2px;background:linear-gradient(var(--k-acc),transparent)}#pbObs .kx-k.on:before{background:linear-gradient(var(--k-good),transparent)}',
+    '#pbObs .kx-no{position:absolute;right:14px;top:10px;font-family:var(--k-mono);font-size:22px;font-weight:700;color:var(--k-line);letter-spacing:-1px}#pbObs .kx-k dd{font-size:30px;letter-spacing:-.5px}',
+    '#pbObs .kcf{grid-template-columns:minmax(0,1.25fr) 22px minmax(0,1fr) 22px minmax(0,1.1fr) 22px minmax(0,1fr);gap:6px;padding:16px 18px 18px}#pbObs .kcf-b{border-radius:16px;padding:14px 14px 12px;position:relative}#pbObs .kcf-t{display:flex;align-items:center;gap:8px}',
+    '#pbObs .kcf-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;font-family:var(--k-mono);font-size:11px;font-weight:700;color:var(--k-acc);border:1px solid rgba(57,208,255,.35);background:rgba(57,208,255,.08)}#pbObs .kcf-b.ex .kcf-n{color:var(--k-good);border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.08)}#pbObs .kcf-b b{font-size:15px;margin:8px 0 8px}',
+    '#pbObs .kcf-a{position:relative;align-self:center;height:2px;width:100%;background:linear-gradient(90deg,var(--k-line),var(--k-acc))}#pbObs .kcf-a:after{content:"";position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left:6px solid var(--k-acc);border-right:0}',
+    '@container (max-width:900px){#pbObs .kcf{grid-template-columns:minmax(0,1fr)}#pbObs .kcf-a{transform:none;width:2px;height:18px;justify-self:center;background:linear-gradient(var(--k-line),var(--k-acc))}#pbObs .kcf-a:after{right:-3px;top:auto;bottom:-2px;border:4px solid transparent;border-top:6px solid var(--k-acc);border-bottom:0}}',
+    '#pbObs .kcm{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;padding:16px 18px 18px}#pbObs .kcm-c{border-radius:16px;padding:14px 14px 12px;gap:8px;background:linear-gradient(160deg,rgba(255,255,255,.04),transparent 60%)}#pbObs .kcm-c.live{border-color:rgba(61,220,151,.4)}#pbObs .kcm-c.shadow{border-style:dashed}',
+    '#pbObs .kcm-p{display:inline-flex;align-items:center;gap:6px}#pbObs .kcm-p i{width:6px;height:6px;border-radius:50%;background:var(--k-dim)}#pbObs .kcm-c.live .kcm-p{color:var(--k-good);border-color:rgba(61,220,151,.45)}#pbObs .kcm-c.live .kcm-p i{background:var(--k-good);animation:kxPulse 2.4s ease-out infinite}#pbObs .kcm-c.shadow .kcm-p{color:var(--k-warn)}#pbObs .kcm-c.shadow .kcm-p i{background:var(--k-warn)}',
+    '#pbObs .kcm-th,#pbObs .kcm-l li{display:grid;grid-template-columns:16px minmax(0,1.1fr) minmax(40px,1fr) 38px 52px 40px;gap:6px;align-items:center}#pbObs .kcm-th{font-size:10px;color:var(--k-dim);letter-spacing:.4px;padding:4px 0 2px;border-bottom:1px solid var(--k-line)}',
+    '#pbObs .kcm-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}#pbObs .kcm-l li{font-size:11.5px;padding:5px 0;border-bottom:1px dashed var(--k-line);font-variant-numeric:tabular-nums}#pbObs .kcm-l li:last-child{border-bottom:0}#pbObs .kcm-i{font-family:var(--k-mono);font-size:10px;color:var(--k-dim)}#pbObs .kcm-s{font-family:var(--k-mono);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pbObs .kcm-w{color:var(--k-sub)}',
+    '#pbObs .kcm-bar{height:5px;border-radius:5px;background:var(--k-line);overflow:hidden}#pbObs .kcm-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--k-acc),var(--k-good))}#pbObs .kcm-l .num,#pbObs .kcm-th .num{text-align:right}',
+    '#pbObs .kbt{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;padding:16px 18px 10px}#pbObs .kbt-c{border:1px solid var(--k-line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:7px}',
+    '#pbObs .kbt-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}#pbObs .kbt-h b{font-size:14px}#pbObs .kbt-h span{font-size:10.5px;color:var(--k-dim);font-family:var(--k-mono)}',
+    '#pbObs .kbt-r{display:grid;grid-template-columns:86px minmax(0,1fr) 52px;grid-template-areas:"l t v" ". s s";gap:1px 8px;align-items:center;font-size:11.5px}#pbObs .kbt-l{grid-area:l;color:var(--k-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pbObs .kbt-t{grid-area:t;height:7px;border-radius:7px;background:var(--k-line);overflow:hidden}#pbObs .kbt-r b{grid-area:v;text-align:right;font-variant-numeric:tabular-nums}#pbObs .kbt-r small{grid-area:s;font-size:10px;color:var(--k-dim)}',
+    '#pbObs .kbt-t i{display:block;height:100%;border-radius:7px;background:var(--k-dim)}#pbObs .kbt-r.k1 .kbt-t i,#pbObs .kbt-r.k2 .kbt-t i{background:rgba(57,208,255,.55)}#pbObs .kbt-r.k3 .kbt-t i{background:repeating-linear-gradient(90deg,var(--k-dim) 0 4px,transparent 4px 7px)}#pbObs .kbt-r.hl .kbt-t i{background:linear-gradient(90deg,var(--k-acc),var(--k-good))}#pbObs .kbt-r.hl b,#pbObs .kbt-r.hl .kbt-l{color:var(--k-good);font-weight:700}',
+    '@container (max-width:640px){#pbObs .kx-rib{margin:0 -12px 8px;padding:12px 14px}#pbObs .kx-kpis{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px 0}#pbObs .kx-kpi{padding:0 10px;min-width:0}#pbObs .kx-h{padding:14px 14px 10px}#pbObs .kcf,#pbObs .kcm,#pbObs .kbt{padding:12px 12px 14px}#pbObs .kx-k dd{font-size:24px}#pbObs .kx-no{display:none}#pbObs .kx-hero .kx-rib{grid-row:1}#pbObs .kx-hero .ko-c{grid-row:2}}',
+    '@media (max-width:700px){#pbObs .kx-no{display:none}#pbObs .kx-hero .kx-rib{grid-row:1}#pbObs .kx-hero .ko-c{grid-row:2}}',
     '#pbObs .k-pb tr.sig td:first-child{color:var(--k-acc);font-weight:600}#pbObs .k-pb .k-h{flex-wrap:wrap;gap:8px}',
     '@media (max-width:760px){#pbObs{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}',
     '@container (max-width:640px){#pbObs .uqr{grid-template-columns:1fr auto;row-gap:3px}#pbObs .uqr .e,#pbObs .uqr .g{grid-column:1/-1}#pbObs .uqr .s{grid-row:1;grid-column:2}#pbObs .uqr.hd{display:none}}',
@@ -611,47 +636,60 @@
     jp: [[20.9, 0.95, -33], [32.0, 1.26, -36], [20.4, 1.09, -24], [14.8, 0.70, null], 'shadow'],
     alt: [[4.8, 1.00, -11], [2.4, 0.22, -44], [1.4, 0.17, -26], [4.2, null, null], 'keep']
   };
+  /* [V33.979] 고급 디자인 — 위 띠(실전 상태·핵심 숫자) · 1~3층 번호 카드 · 판단 흐름 레일 · 시장 카드 순위 막대 · 백테스트 막대 비교 */
+  function kh(kick, title, sub) { return '<div class="kx-h"><div><span class="kx-kick">' + kick + '</span><h3>' + title + '</h3></div>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
+  function compRibbon(M, live, heads) {
+    var nb = 0; live.forEach(function (k) { nb += (M[k].buy || []).length; });
+    var day = live.length ? M[live[0]].day : null, nd = 0; for (var k in M) nd = Math.max(nd, M[k].news_days || 0);
+    var kp = function (lab, val, sub) { return '<div class="kx-kpi"><span>' + lab + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+    return '<div class="kx-rib"><div class="kx-st"><i class="kx-dot' + (live.length ? ' on' : '') + '"></i><b>' + (live.length ? L('실전 운용 중', 'LIVE') : L('채점 대기', 'STANDBY')) + '</b><span>composite-v1' + (day ? ' · ' + esc(L('채점 ', 'scored ') + day) : '') + '</span></div>' +
+      '<div class="kx-kpis">' + kp(L('실전 시장', 'Live markets'), live.length + '<em>/5</em>', esc(live.map(function (k) { return cmName(k).split(' ').pop(); }).join(' · ') || '—')) +
+        kp(L('1층 통과 머리', 'L1 heads passing'), heads, 'UNIFIED-Q') +
+        kp(L('담을 종목', 'Target names'), nb, L('실전 시장 합계', 'across live markets')) +
+        kp(L('교체 주기', 'Rotation'), '6.5<em>' + L('일', 'd') + '</em>', L('재난 손절 −15%', 'disaster stop −15%')) +
+        kp(L('뉴스 이력', 'News history'), nd + '<em>/250</em>', L('250일 전 가중 0', 'weight 0 until 250')) + '</div></div>';
+  }
   function compHero() {
     compPull();
     var M = (CPS && CPS.markets) || {}, live = CMK.filter(function (k) { return M[k] && M[k].policy === 'switch'; });
     var U = (UQS && UQS.markets) || {}, heads = 0; for (var k in U) { var G = U[k].gates || {}; for (var h in G) if (G[h] && G[h].speak) heads++; }
     var exp = live.map(function (k) { return cmName(k).split(' ').pop() + ' ×' + M[k].exposure; }).join(' · ') || '—';
     orbitLv = { n: 0, f: Math.min(12, heads), c: live.length, a: 0 };
-    var card = function (lab, val, sub, cls) { return '<div class="ko-k' + (cls ? ' ' + cls : '') + '"><span class="k-lab">' + lab + '</span><dd>' + val + '</dd><small>' + sub + '</small></div>'; };
+    var card = function (no, lab, val, unit, sub, cls) { return '<div class="ko-k kx-k' + (cls ? ' ' + cls : '') + '"><span class="kx-no">' + no + '</span><span class="k-lab">' + lab + '</span><dd>' + val + (unit ? '<em>' + unit + '</em>' : '') + '</dd><small>' + sub + '</small></div>'; };
     var day = live.length ? M[live[0]].day : null;
-    return '<section class="k-panel k-orbit k-comp">' +
-      '<div class="ko-side">' + card('LAYER 1 · ' + L('입력', 'INPUTS'), heads, L('UNIFIED-Q 통과 머리 + OMNI-Q 대용', 'UNIFIED-Q passing heads + OMNI-Q proxy'), heads ? 'on' : '') +
-        card('LAYER 2 · ' + L('메타', 'META'), '3', L('씨앗 3개 메타 학습기 → 순위·승률·기대 초과', '3-seed meta learner → rank · win prob · expected excess')) + '</div>' +
+    return '<section class="k-panel k-orbit k-comp kx-hero">' + compRibbon(M, live, heads) +
+      '<div class="ko-side">' + card('01', 'LAYER 1 · ' + L('입력', 'INPUTS'), heads, L('머리', 'heads'), L('UNIFIED-Q 통과 머리 + OMNI-Q 대용', 'UNIFIED-Q passing heads + OMNI-Q proxy'), heads ? 'on' : '') +
+        card('02', 'LAYER 2 · ' + L('메타', 'META'), '3', L('씨앗', 'seeds'), L('메타 학습기 → 순위·승률·기대 초과', 'meta learner → rank · win prob · expected excess')) + '</div>' +
       '<div class="ko-c"><div class="ko-slot"></div><div class="ko-core"><span class="k-lab">COMPOSITE · ' + L('종합 판단 AI', 'STACKED AI') + '</span><strong>' +
         esc(live.length ? L(live.map(function (k) { return cmName(k).split(' ').pop(); }).join('·') + ' 실전', live.map(function (k) { return cmName(k).split(' ').pop(); }).join(' · ') + ' live') : L('채점 대기', 'Awaiting scores')) + '</strong></div></div>' +
-      '<div class="ko-side">' + card('LAYER 3 · ' + L('위험층', 'RISK'), '15%', L('종목 상한 · 약세 노출 ×0.6 · 낙폭 −15% ×0.5', 'per-name cap · bear exposure ×0.6 · −15% drawdown ×0.5')) +
-        card('EXPOSURE · ' + L('목표 노출', 'TARGET'), live.length, esc(exp), live.length ? 'on' : '') + '</div>' +
+      '<div class="ko-side">' + card('03', 'LAYER 3 · ' + L('위험층', 'RISK'), '15', '%', L('종목 상한 · 약세 노출 ×0.6 · 낙폭 −15% ×0.5', 'per-name cap · bear exposure ×0.6 · −15% drawdown ×0.5')) +
+        card('04', 'EXPOSURE · ' + L('목표 노출', 'TARGET'), live.length ? Math.round(100 * live.reduce(function (a, k) { return a + (+M[k].exposure || 0); }, 0) / live.length) : '—', live.length ? '%' : '', esc(exp), live.length ? 'on' : '') + '</div>' +
       '<p class="ko-why">' + esc(L('여러 AI 를 한 모델로 합치지 않고 층으로 쌓습니다. 1층이 각자 순위를 내면 2층 메타 학습기가 그 순위들을 표본 밖 성적으로 섞어 종목마다 순위·승률·기대 5일 초과를 내고, 3층 위험층이 상위 종목을 같은 비중으로 담되 종목 15% · 지수 200일선 아래면 노출 60% · 계좌 낙폭 −15% 면 절반으로 줄입니다. 6.5일마다 교체하고, 순위가 띠 밖으로 밀린 보유만 팝니다.',
         'Several AIs are stacked in layers instead of merged into one model. Layer 1 models each produce a ranking; the Layer 2 meta learner blends them by out-of-sample performance into a rank, win probability and expected 5-day excess for every stock; Layer 3 holds the top names at equal weight with a 15% per-name cap, 60% exposure when the index is below its 200-day line, and half size after a −15% account drawdown. It rotates every 6.5 days and sells only holdings whose rank falls out of the keep band.')) +
         (day ? ' <em>' + esc(L('채점일 ', 'Scored ') + day) + '</em>' : '') + '</p><div class="ko-dslot"></div></section>';
   }
   function compFlow() {
     var M = (CPS && CPS.markets) || {}, nd = 0; for (var k in M) nd = Math.max(nd, M[k].news_days || 0);
-    var box = function (tag, title, items, cls) { return '<div class="kcf-b ' + (cls || '') + '"><span class="k-lab">' + tag + '</span><b>' + title + '</b><ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>'; };
-    return '<section class="k-panel k-cflow"><div class="k-h"><b>' + L('판단 흐름 · 3층 스택', 'Decision flow · 3-layer stack') + '</b><small>' + L('채점 = GitHub Actions(워커 CPU 0) · 매일 장 마감 뒤', 'Scoring = GitHub Actions (worker CPU 0) · daily after the close') + '</small></div><div class="kcf">' +
-      box('LAYER 1', L('입력 모델', 'Input models'), [
+    var box = function (no, tag, title, items, cls) { return '<div class="kcf-b ' + (cls || '') + '"><div class="kcf-t"><span class="kcf-n">' + no + '</span><span class="k-lab">' + tag + '</span></div><b>' + title + '</b><ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>'; };
+    return '<section class="k-panel k-cflow">' + kh('DECISION FLOW', L('판단 흐름 · 3층 스택', 'Decision flow · 3-layer stack'), L('채점 = GitHub Actions(워커 CPU 0) · 매일 장 마감 뒤', 'Scoring = GitHub Actions (worker CPU 0) · daily after the close')) + '<div class="kcf">' +
+      box('01', 'LAYER 1', L('입력 모델', 'Input models'), [
         L('UNIFIED-Q — 미·한·일·중·채권·원자재 통합 LightGBM · 머리 5일·20일·60일', 'UNIFIED-Q — one LightGBM across US/KR/JP/CN/bonds/commodities · 5/20/60-day heads'),
         L('OMNI-Q 대용 — 일봉 팩터 261개(qlib158 · academic · alpha101) LightGBM', 'OMNI-Q proxy — LightGBM on 261 daily factors (qlib158 · academic · alpha101)'),
         L('매매법 55종 — 발화·국면별 성적은 설명·청산 근거(메타 가중 0: 표본 밖 기여 없음)', '55 playbooks — fires and per-regime stats for explanation and exits (meta weight 0: no out-of-sample gain)'),
         L('뉴스 감성 — 매일 채점·축적 중 · 이력 ' + nd + '/250일 전까지 가중 0', 'News sentiment — scored and stored daily · weight 0 until 250 days of history (' + nd + ' now)')]) +
-      '<i class="kcf-a" aria-hidden="true">→</i>' +
-      box('LAYER 2', L('메타 학습기', 'Meta learner'), [
+      '<i class="kcf-a" aria-hidden="true"></i>' +
+      box('02', 'LAYER 2', L('메타 학습기', 'Meta learner'), [
         L('씨앗 3개 LightGBM 평균 · 시장 안 순위 q', '3-seed LightGBM average · within-market rank q'),
         L('보정표 → 승률 p(초과 > 0) · 기대 5일 초과 e5', 'Calibration → win probability p(excess > 0) · expected 5-day excess e5'),
         L('위험조정 = e5 ÷ 20일 변동성', 'Risk-adjusted = e5 ÷ 20-day volatility')]) +
-      '<i class="kcf-a" aria-hidden="true">→</i>' +
-      box('LAYER 3', L('위험층 v2', 'Risk layer v2'), [
+      '<i class="kcf-a" aria-hidden="true"></i>' +
+      box('03', 'LAYER 3', L('위험층 v2', 'Risk layer v2'), [
         L('상위 K(미 15 · 한·중 12) 동일 비중 · 종목 15% 상한', 'Top K (US 15 · KR/CN 12) equal weight · 15% per-name cap'),
         L('지수 200일선 아래면 노출 ×0.6(미·한)', 'Index below 200-day line → exposure ×0.6 (US/KR)'),
         L('계좌 낙폭 −15% → ×0.5 · −7.5% 회복 시 해제', 'Account drawdown −15% → ×0.5 · released above −7.5%'),
         L('알라딘식 리스크 엔진 · 섹터 35% · 호가 확인은 그대로', 'Aladdin-style risk engine · 35% sector cap · order-book check kept')]) +
-      '<i class="kcf-a" aria-hidden="true">→</i>' +
-      box('EXECUTION', L('실행', 'Execution'), [
+      '<i class="kcf-a" aria-hidden="true"></i>' +
+      box('04', 'EXECUTION', L('실행', 'Execution'), [
         L('정규장 시작 10분 뒤 매수 · 6.5일마다 교체', 'Buys 10 min after the open · rotates every 6.5 days'),
         L('유지 띠: 순위 q ≥ 1 − 2K/N 이면 보유', 'Keep band: hold while rank q ≥ 1 − 2K/N'),
         L('재난 손절 −15% · 미·한 신규 매수는 이 경로만', 'Disaster stop −15% · the only new-buy path in US/KR')], 'ex') +
@@ -662,20 +700,23 @@
     var cards = CMK.map(function (k) {
       var m = M[k], pl = cmPol(m ? m.policy : (k === 'jp' ? 'shadow' : k === 'alt' ? 'keep_current' : 'switch'));
       var top = m && m.buy ? m.buy.slice(0, 5) : [];
-      var rows = top.map(function (b) { return '<tr><td>' + esc(b.s) + '</td><td class="num">' + Math.round(b.q * 100) + '</td><td class="num">' + Math.round(b.p * 100) + '%</td><td class="num ' + cls(b.e5) + '">' + pct(b.e5) + '</td><td class="num">' + (b.w * 100).toFixed(1) + '%</td></tr>'; }).join('');
-      return '<div class="kcm-c ' + pl[0] + '"><div class="kcm-h"><b>' + cmName(k) + '</b><span class="kcm-p">' + pl[1] + '</span></div>' +
+      var eMx = top.reduce(function (a, b) { return Math.max(a, +b.e5 || 0); }, 0) || 1;
+      var rows = top.map(function (b, i) { return '<li><span class="kcm-i">' + (i + 1) + '</span><span class="kcm-s" title="' + esc(b.s) + ' · ' + L('순위 상위 ', 'rank top ') + Math.max(1, Math.round((1 - b.q) * 100)) + '%">' + esc(String(b.s).replace(/\.(KS|KQ|SS|SZ|T)$/, '')) + '</span><span class="kcm-bar"><i style="width:' + Math.max(4, Math.min(100, Math.round(100 * Math.max(0, +b.e5 || 0) / eMx))) + '%"></i></span><span class="num">' + Math.round(b.p * 100) + '%</span><span class="num ' + cls(b.e5) + '">' + pct(b.e5) + '</span><span class="num kcm-w">' + (b.w * 100).toFixed(1) + '%</span></li>'; }).join('');
+      return '<div class="kcm-c ' + pl[0] + '"><div class="kcm-h"><b>' + cmName(k) + '</b><span class="kcm-p"><i></i>' + pl[1] + '</span></div>' +
         '<div class="kcm-m">' + (m ? esc(L('채점 ', 'Scored ') + m.day + ' · ' + L('노출 ×', 'exposure ×') + m.exposure + (m.bear ? L(' · 지수 200일선 아래', ' · index below 200-day') : '') + ' · ' + m.n + L('종목', ' symbols')) : esc(L('채점 대기', 'Awaiting scores'))) + '</div>' +
-        (rows ? '<table><thead><tr><th>' + L('상위', 'Top') + '</th><th class="num">' + L('순위', 'Rank') + '</th><th class="num">' + L('승률', 'Win') + '</th><th class="num">e5</th><th class="num">' + L('비중', 'Weight') + '</th></tr></thead><tbody>' + rows + '</tbody></table>' : '') +
-        '<small class="kcm-n">' + esc(k === 'jp' ? L('표본 밖 t 1.0 — 전환 기준 미달 · 목록만 기록', 'Out-of-sample t 1.0 — below the switch bar · list only') : k === 'alt' ? L('스택 샤프 0.22 < 현행 1.00 — 종전 규칙 유지', 'Stack Sharpe 0.22 < current 1.00 — previous rules kept') : k === 'cn' ? L('규칙 매수·−3%/+6%/7일 청산 대신 주간 교체 · T+1 · 로트 100', 'Weekly rotation replaces rule buys and −3%/+6%/7-day exits · T+1 · 100-share lots') : L('다른 신규 매수 차단 · 기존 보유는 각자 청산 규칙대로 정리', 'Other new buys blocked · existing holdings exit by their own rules')) + '</small></div>';
+        (rows ? '<div class="kcm-th"><span>#</span><span>' + L('상위 종목', 'Top picks') + '</span><span>' + L('기대 강도', 'Strength') + '</span><span class="num">' + L('승률', 'Win') + '</span><span class="num">e5</span><span class="num">' + L('비중', 'Wt') + '</span></div><ol class="kcm-l">' + rows + '</ol>' : '') +
+        '<small class="kcm-n">' + esc(k === 'jp' ? L('표본 밖 t 1.0 — 전환 기준 미달 · 12/15 개선안 17종 재검증(2024–26 보류 구간) 모두 미달 · 목록만 기록', 'Out-of-sample t 1.0 — below the switch bar · 17 improvement variants re-tested 12/15 (2024–26 holdout) all failed · list only') : k === 'alt' ? L('스택 샤프 0.22 < 현행 1.00 — 12/15 추세·역변동성·현금 대체 등 12종 재검증도 현행 미달 · 종전 규칙 유지', 'Stack Sharpe 0.22 < current 1.00 — 12 variants (trend, inverse-vol, cash fallback) re-tested 12/15 also below current · previous rules kept') : k === 'cn' ? L('규칙 매수·−3%/+6%/7일 청산 대신 주간 교체 · T+1 · 로트 100', 'Weekly rotation replaces rule buys and −3%/+6%/7-day exits · T+1 · 100-share lots') : L('다른 신규 매수 차단 · 기존 보유는 각자 청산 규칙대로 정리', 'Other new buys blocked · existing holdings exit by their own rules')) + '</small></div>';
     }).join('');
-    return '<section class="k-panel"><div class="k-h"><b>' + L('시장별 운용', 'By market') + '</b><small>' + L('순위 = 시장 안 백분위 · 승률 = 보정된 P(5일 초과 > 0)', 'Rank = within-market percentile · Win = calibrated P(5-day excess > 0)') + '</small></div><div class="kcm">' + cards + '</div></section>';
+    return '<section class="k-panel">' + kh('MARKETS', L('시장별 운용', 'By market'), L('막대 = 기대 5일 초과(시장 안 1위 대비) · 승률 = 보정된 P(5일 초과 > 0)', 'Bar = expected 5-day excess (vs the market\'s top pick) · Win = calibrated P(5-day excess > 0)')) + '<div class="kcm">' + cards + '</div></section>';
   }
   function compBT() {
     var f = function (x) { return x == null ? '—' : x; };
-    var cell = function (a, hl) { return '<td class="num' + (hl ? ' hl' : '') + '">' + f(a[0]) + '%<small>' + L('샤프 ', 'Sharpe ') + f(a[1]) + (a[2] != null ? ' · MDD ' + a[2] + '%' : '') + '</small></td>'; };
-    var rows = CMK.map(function (k) { var b = BT[k]; return '<tr><td>' + cmName(k) + '</td>' + cell(b[0]) + cell(b[1], b[4] === 'eq') + cell(b[2], b[4] === 'v2') + cell(b[3]) + '</tr>'; }).join('');
-    return '<section class="k-panel k-bt"><div class="k-h"><b>' + L('표본 밖 백테스트 · 2020-01 ~ 2026-12', 'Out-of-sample backtest · 2020-01 to 2026-12') + '</b><small>' + L('비용·로트·중국 T+1 반영 · 연복리 / 샤프 / 최대 낙폭', 'costs, lots and China T+1 included · CAGR / Sharpe / max drawdown') + '</small></div><div class="k-body k-scroll"><table><thead><tr><th>' + L('시장', 'Market') + '</th><th class="num">' + L('현행 엔진(근사)', 'Current engine (approx.)') + '</th><th class="num">' + L('종합 판단', 'Composite') + '</th><th class="num">' + L('+ 위험층 v2', '+ Risk layer v2') + '</th><th class="num">' + L('지수', 'Index') + '</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      '<p class="bt-n">' + esc(L('굵은 칸 = 실전에 쓰는 설정. 한국의 큰 이득은 2025년(+124%p)에 일부 기대고, 현행 엔진 수치는 근사치입니다. 재학습마다 5일 순위가 크게 바뀔 수 있어(같은 날 순위상관 일 0.19 · 중 0.22 · 미 0.64) 실전 성적을 계속 확인합니다.', 'Highlighted = the setting used live. Korea\'s large gain relies partly on 2025 (+124 pp), and current-engine numbers are approximations. 5-day ranks can shift a lot between retrains (same-day rank correlation JP 0.19 · CN 0.22 · US 0.64), so live results are monitored.')) + '</p></div></section>';
+    var mx = 0; CMK.forEach(function (k) { BT[k].slice(0, 4).forEach(function (a) { if (a[0] > mx) mx = a[0]; }); });
+    var lab = [L('현행 엔진(근사)', 'Current (approx.)'), L('종합 판단', 'Composite'), L('+ 위험층 v2', '+ Risk v2'), L('지수', 'Index')];
+    var bar = function (a, i, hl) { return '<div class="kbt-r k' + i + (hl ? ' hl' : '') + '"><span class="kbt-l">' + lab[i] + '</span><span class="kbt-t"><i style="width:' + Math.max(2, Math.round(100 * Math.max(0, a[0]) / mx)) + '%"></i></span><b class="num">' + f(a[0]) + '%</b><small class="num">' + L('샤프 ', 'Sh ') + f(a[1]) + (a[2] != null ? ' · MDD ' + a[2] + '%' : '') + '</small></div>'; };
+    var cards = CMK.map(function (k) { var b = BT[k]; return '<div class="kbt-c"><div class="kbt-h"><b>' + cmName(k) + '</b><span>' + (b[4] === 'v2' || b[4] === 'eq' ? L('실전 설정 강조', 'live setting highlighted') : b[4] === 'shadow' ? L('그림자', 'shadow') : L('현행 유지', 'unchanged')) + '</span></div>' + bar(b[0], 0) + bar(b[1], 1, b[4] === 'eq') + bar(b[2], 2, b[4] === 'v2') + bar(b[3], 3) + '</div>'; }).join('');
+    return '<section class="k-panel k-bt">' + kh('BACKTEST', L('표본 밖 백테스트 · 2020-01 ~ 2026-12', 'Out-of-sample backtest · 2020-01 to 2026-12'), L('비용·로트·중국 T+1 반영 · 연복리(막대) / 샤프 / 최대 낙폭', 'costs, lots and China T+1 included · CAGR (bar) / Sharpe / max drawdown')) + '<div class="kbt">' + cards + '</div>' +
+      '<p class="bt-n" style="padding:0 16px 14px">' + esc(L('강조 막대 = 실전에 쓰는 설정. 한국의 큰 이득은 2025년(+124%p)에 일부 기대고, 현행 엔진 수치는 근사치입니다. 재학습마다 5일 순위가 크게 바뀔 수 있어(같은 날 순위상관 일 0.19 · 중 0.22 · 미 0.64) 실전 성적을 계속 확인합니다.', 'Highlighted bar = the setting used live. Korea\'s large gain relies partly on 2025 (+124 pp), and current-engine numbers are approximations. 5-day ranks can shift a lot between retrains (same-day rank correlation JP 0.19 · CN 0.22 · US 0.64), so live results are monitored.')) + '</p></section>';
   }
   var pbMk = 'us';
   function pbBook() {
