@@ -24,14 +24,16 @@ def main():
     import common, omq_core
     out = {}; nw, nd = news_weight(rec)
     for g, heads in uq["heads"].items():
-        sub = df[df.grp == g]; days = np.sort(sub.date.unique()); last = days[-1]; x = sub[sub.date == last].copy()
+        sub = df[df.grp == g]
+        cnt = sub.groupby("date").size(); good = cnt[cnt >= 0.8 * cnt.tail(60).median()].index   # [V33.980] 끝날 원천이 비면(야후 null 봉) 그 날 빼고 — 종전: 알트가 한국 채권 3종만 남은 날을 '마지막 날'로 채점
+        sub = sub[sub.date <= good.max()]; days = np.sort(sub.date.unique()); last = days[-1]; x = sub[sub.date == last].copy()
         for h, spec in heads.items():                      # UQ 머리(평활 = 최근 sm 거래일 순위 평균 → 재순위)
             sm = int(spec.get("smooth", 1)); xs = sub[sub.date.isin(days[-sm:])]; acc = pd.Series(0.0, index=xs.index)
             for mb in spec["members"]:
                 p = pd.Series(sum(b.predict(xs[uq["cols"][mb]].values) for b in UB[mb]), index=xs.index); acc += p.groupby(xs.date).rank(pct=True)
             r = acc.groupby(xs.date).rank(pct=True).groupby(xs.sym).mean()
             x["uq_" + h] = r.reindex(x.sym.values).rank(pct=True).values
-        P = common.panel(g, years=2); P = {k: v.iloc[-420:] for k, v in P.items()}   # OMNI 대용: 최근 420거래일만
+        P = common.panel(g, years=2); P = {k: v.loc[:last].iloc[-420:] for k, v in P.items()}   # [V33.980] UQ 와 같은 채점일까지만(빈 끝날 행 제외)   # OMNI 대용: 최근 420거래일만
         D = omq_core.ohlcv(P); names = json.load(open(os.path.join(HERE, "models", "omq_%s_cols.json" % g)))
         X, nm = omq_core.zoo(D, set(names)); X = X[-1][:, [nm.index(n) for n in names]] if set(names) <= set(nm) else None
         if X is not None:

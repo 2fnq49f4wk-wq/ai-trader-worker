@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.979";
+const _BUILD_VER = "V33.980";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -34931,13 +34931,15 @@ async function handleRequest(request, env, ctx, _inner) {
       const now = Date.now(), all = { model: String(b.model || "composite"), at: now, scoredAt: _num(b.scoredAt, now), markets: {} };
       const sum = { _pubAt: now, model: all.model, scoredAt: all.scoredAt, markets: {} };
       const POL = { switch: 1, shadow: 1, keep_current: 1 };
+      /* [V33.980] 뉴스 이력 = R2 에 실제로 쌓인 감성 날 수(uqsent/<날짜>.json) — 채점기는 매번 빈 GHA 러너라 로컬 history_days.json 이 없어 늘 0 이었다(하루 1회 목록 조회) */
+      let newsDays = 0; try { let cur = null; do { const L = await M.list({ prefix: "uqsent/", limit: 1000, cursor: cur || undefined }); newsDays += (L.objects || []).length; cur = L.truncated ? L.cursor : null; } while (cur && newsDays < 5000); } catch (e) {}
       for (const g of ["us", "kr", "jp", "cn", "alt"]) {
         const m = mk[g]; if (!m || !Array.isArray(m.buy)) continue;
         const sc = {}; let n = 0; for (const k in (m.scores || {})) { const v = +m.scores[k]; if (isFinite(v) && n < 1500) { sc[k] = v; n++; } }
         const buy = m.buy.slice(0, 40).filter(function (x) { return x && typeof x.s === "string"; }).map(function (x) { return { s: x.s.slice(0, 20), w: Math.max(0, Math.min(0.15, _num(x.w, 0))), q: _num(x.q, 0), p: _num(x.p, 0.5), e5: _num(x.e5, 0), radj: _num(x.radj, 0) }; });
         const pol = POL[m.policy] ? m.policy : "shadow";
         const dd = Array.isArray(m.dd_brake) && m.dd_brake.length === 3 ? m.dd_brake.map(function (v) { return _num(v, 0); }) : [-0.15, -0.075, 0.5];
-        all.markets[g] = { day: String(m.day || ""), policy: pol, exposure: Math.max(0, Math.min(1, _num(m.exposure, 1))), bear: !!m.bear, dd_brake: dd, buy: buy, scores: sc, news_weight: _num(m.news_weight, 0), news_days: _num(m.news_days, 0) };
+        all.markets[g] = { day: String(m.day || ""), policy: pol, exposure: Math.max(0, Math.min(1, _num(m.exposure, 1))), bear: !!m.bear, dd_brake: dd, buy: buy, scores: sc, news_weight: _num(m.news_weight, 0), news_days: Math.max(_num(m.news_days, 0), newsDays) };
         sum.markets[g] = { day: all.markets[g].day, policy: pol, exposure: all.markets[g].exposure, bear: !!m.bear, n: n, news_weight: all.markets[g].news_weight, news_days: all.markets[g].news_days, buy: buy.slice(0, 15) };
       }
       await M.put("uq/composite.json", JSON.stringify(all));

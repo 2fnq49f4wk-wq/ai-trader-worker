@@ -24,6 +24,8 @@ def main():
     out = {}
     for g, heads in rec["heads"].items():
         sub = df[df["grp"] == g]
+        cnt = sub.groupby("date").size(); good = cnt[cnt >= 0.8 * cnt.tail(60).median()].index   # [V33.980] 끝날이 비면(야후 null 봉) 그 날 빼고 채점
+        sub = sub[sub["date"] <= good.max()]
         days = np.sort(sub["date"].unique())
         last = days[-1]
         x = sub[sub["date"] == last]
