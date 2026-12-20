@@ -1,0 +1,16 @@
+주말 휴장	Weekend closed
+거의 그대로예요	Almost unchanged
+많이 올랐어요	Up a lot
+조금 올랐어요	Up a little
+많이 내렸어요	Down a lot
+조금 내렸어요	Down a little
+매일 07:00 KST 갱신	updated daily at 07:00 KST
+(GitHub Actions 동기화)	(synced via GitHub Actions)
+GitHub Actions 동기화	synced via GitHub Actions
+나스닥 요약	Nasdaq summary
+일봉 캐시	daily-bar cache
+시각미상	time unknown
+거래 윈도우 외	Outside trading window
+거래 대기 중	Waiting to trade
+시세조회 버튼으로 종가 확인 가능	check closing prices with the Quote button
+자동갱신 대기중 (기본값 표시)	Waiting for auto-update (showing defaults)

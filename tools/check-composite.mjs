@@ -35,5 +35,9 @@ const sc = {}; for (let i = 0; i < 100; i++) sc["S" + i] = (i + 1) / 100;
 const M = { markets: { us: { day: "2026-12-11", policy: "switch", buy: Array.from({ length: 10 }, (_, i) => ({ s: "S" + (99 - i), w: 0.06 })), scores: sc }, jp: { day: "2026-12-11", policy: "shadow", buy: [{ s: "A", w: .1 }], scores: {} }, kr: { day: "2026-12-01", policy: "switch", buy: [{ s: "B", w: .1 }], scores: {} } } };
 chk(env.compLive(M, "us", now) && !env.compLive(M, "jp", now) && !env.compLive(M, "kr", now), "실전 판정: us switch ✓ · jp shadow ✗ · kr 13일 묵음 ✗", "★compLive 판정 오류★");
 chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !env.compKeep(M.markets.us, "S70") && !env.compKeep(M.markets.us, "ZZZ"), "유지 띠 q ≥ 1−2K/N(K10·N100 → 0.8) · 점수 없으면 판다", "★compKeep 띠 오류★");
+{ const SRC = R("src/index.js"); const fw = SRC.slice(SRC.indexOf("for (const posKey of Object.keys(c.positions))"), SRC.indexOf("for (const posKey of Object.keys(c.positions))") + 1500);
+  chk(/held\.strategy === "comp"\) continue;/.test(fw), "fastWatch 는 comp 포지션을 건너뛴다(추세 청산·래칫 금지)", "★fastWatch 가 종합 판단 포지션에 추세 청산·래칫을 건다★");
+  const ln = SRC.slice(SRC.indexOf("async function runCompositeLane("), SRC.indexOf("async function runCompositeLane(") + 6000);
+  chk(/stop = p\.avg \* \(1 - COMP\.stopPct \/ 100\);/.test(ln) && /breakEvenLocked: false, tp1Done: false/.test(ln), "재난 손절 = 평단 −15% 고정 · 올라간 손절선 되돌림", "★종합 판단 손절선이 meta.stopPrice(다른 경로가 올릴 수 있음)를 쓴다★"); }
 console.log(fails === 0 ? "\n✓ 종합 판단 AI 실전 계약 통과" : "\n✗ " + fails + "건 실패");
 process.exit(fails ? 1 : 0);

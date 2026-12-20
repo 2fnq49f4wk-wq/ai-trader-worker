@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.980";
+const _BUILD_VER = "V33.981";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -31666,6 +31666,7 @@ async function runFastWatch(env, cronStart) {
           //   메인 매도루프는 STRATEGIES(trend/scalp/snap)만 돌아 자동 제외되지만, fastWatch는 전 포지션을
           //   순회하므로 여기서 명시적으로 건너뛴다(안 그러면 헤지가 트레일/손절로 청산돼 슬리브가 붕괴).
           if (held.strategy === "hedge") continue;
+          if (held.strategy === "comp") continue;   // [V33.981] 종합 판단 포지션은 runCompositeLane 만 판다(재난 손절 −15% · 교체) — 종전: 여기서 추세 청산·본전 락·래칫이 붙어 미 7종 손절선이 평단 +6~9% 로 올라갔다(학습 백테스트에 없는 규칙)
           const q = quotes[held.symbol];
           if (!q) continue;
           /* [V33.331] 시간외 세션이면 ★시간외 체결가★ 로 판단한다.
@@ -54520,11 +54521,19 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
   const brakeMult = S.brake ? B[2] : 1;
   const positions = await getPositions(DB, market), held = [];
   for (const k in positions) { const p = positions[k]; if (p && p.strategy === "comp" && p.qty > 0) held.push(p); }
+  /* [V33.981] 다른 경로(옛 fastWatch)가 올려 둔 손절선·본전 락·1차 익절 표식을 설계값(평단 −15%)으로 되돌린다(화면 SL 상자·위험 합계도 맞게) */
+  for (const p of held) {
+    const m0 = p.meta || {}, s0 = p.avg * (1 - COMP.stopPct / 100);
+    if ((typeof m0.stopPrice === "number" && Math.abs(m0.stopPrice - s0) > s0 * 0.001) || m0.breakEvenLocked || m0.tp1Done) {
+      p.meta = Object.assign({}, m0, { stopPrice: s0, breakEvenLocked: false, tp1Done: false });
+      try { await savePosition(DB, market, p.symbol, "comp", p); await log(DB, "INFO", p.symbol, "[COMP] 손절선 되돌림 → 평단 −" + COMP.stopPct + "% (" + s0.toFixed(2) + ")"); } catch (e) {}
+    }
+  }
   const due = !(S.reb > 0) || now - S.reb >= COMP.rebalMs;
   // ── 청산 ──
   for (const p of held) {
     const px = await _px(p.symbol); if (!(px > 0)) continue;
-    const pnl = (px / p.avg - 1) * 100, stop = p.meta && typeof p.meta.stopPrice === "number" ? p.meta.stopPrice : p.avg * (1 - COMP.stopPct / 100);
+    const pnl = (px / p.avg - 1) * 100, stop = p.avg * (1 - COMP.stopPct / 100);   // [V33.981] 재난 손절은 평단 고정(다른 경로가 meta.stopPrice 를 올려도 무해)
     const why = px <= stop ? "재난 손절" : (due && !compKeep(m, p.symbol)) ? "교체(순위 밖 q " + (m.scores && m.scores[p.symbol] != null ? (+m.scores[p.symbol]).toFixed(2) : "—") + ")" : null;
     if (!why) continue;
     const r = await executeSell(DB, market, p.symbol, p, p.qty, px, "[COMP] " + why + " " + (pnl >= 0 ? "+" : "") + pnl.toFixed(1) + "%", mcfg, cash);
