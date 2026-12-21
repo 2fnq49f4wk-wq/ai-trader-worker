@@ -12,6 +12,11 @@
 
 ## Current handoff
 
+### V33.982 (2026-12-21) 종합 판단 손절선 되돌림이 안 돎 — 진단 로그 · 되돌림을 장 확인 앞으로
+- 실측(12-21 14:50 UTC 미 정규장): 미 comp 7종 stopPrice 여전히 평단 ×1.06~1.09 · '[COMP] 손절선 되돌림' 로그 없음 · 차선 오류 로그 없음 → 차선이 조용히 일찍 돌아가거나 저장이 예외(삼킴).
+- 수정: 되돌림을 정규장·호가·comp_state 확인 앞으로(DB 만 필요) · 저장 실패면 WARN 로그 · 일찍 돌아가는 이유(채점 없음/canTrade/정규장 밖/comp_state 실패)를 시간당 1줄 '[COMP] US 차선 건너뜀: …'.
+- 손절 판단은 V33.981 부터 평단 −15% 고정이라 그 사이 피해 없음(fastWatch 도 comp 건너뜀).
+
 ### V33.981 (2026-12-20) 주간 점검 — 종합 판단 손절선 래칫 버그 · EN 잔여 · 뉴스 중복
 - ★AI 평가 에이전트 발견(코드 확인)★ fastWatch(31668)가 hedge 만 건너뛰어 comp 포지션에도 추세 청산·본전 락·래칫이 붙음 → 미 7종(CIEN·MPWR·PWR·WDC·DDOG·STX·FTNT) 손절선이 평단 ×1.057~1.093(설계 ×0.85). runCompositeLane 은 meta.stopPrice 를 손절선으로 써 월요일부터 고점 대비 2~7% 되밀림에 '재난 손절' 로 팔 수 있었다(백테스트에 없는 규칙).
   수정: fastWatch comp 건너뜀 · 차선 손절 = 평단×0.85 고정 · 다음 차선 회차에 올라간 stopPrice/breakEvenLocked/tp1Done 되돌림(로그 '[COMP] 손절선 되돌림'). check-composite 2규칙 추가.

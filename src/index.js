@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.981";
+const _BUILD_VER = "V33.982";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -54494,11 +54494,21 @@ function invExitWhy(canon, lev, pnlPct, ageDays) {
 async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
   if (!COMP.enabled || (market !== "us" && market !== "kr") || !(equity > 0)) return cash;
   const now = Date.now(), C = await compLoad(null), m = compFor(C, market, now);
-  if (!m || m.policy !== "switch" || !m.buy.length) return cash;
-  if (!(o && o.canTrade)) return cash;
+  const _skip = async function (why) { try { await logEvery(DB, "INFO", "compskip:" + market + ":" + why, null, "[COMP] " + market.toUpperCase() + " 차선 건너뜀: " + why, 3600000); } catch (e) {} return cash; };   // [V33.982] 왜 안 도는지 시간당 1줄
+  if (!m || m.policy !== "switch" || !m.buy.length) return await _skip(!m ? "채점 없음/6일 지남" : "실전 아님/목록 0");
+  if (!(o && o.canTrade)) return await _skip("canTrade=false");
   const T = globalThis.__compTry || (globalThis.__compTry = {});
   if (now - _num(T[market], 0) < COMP.tryGapMs) return cash;
   T[market] = now;
+  /* [V33.982 장 밖에서도] 다른 경로(옛 fastWatch)가 올려 둔 손절선·본전 락·1차 익절 표식을 설계값(평단 −15%)으로 되돌린다(화면 SL 상자·위험 합계도 맞게) */
+  const _pn = await getPositions(DB, market), _heldNorm = []; for (const k in _pn) { const p = _pn[k]; if (p && p.strategy === "comp" && p.qty > 0) _heldNorm.push(p); }
+  for (const p of _heldNorm) {
+    const m0 = p.meta || {}, s0 = p.avg * (1 - COMP.stopPct / 100);
+    if ((typeof m0.stopPrice === "number" && Math.abs(m0.stopPrice - s0) > s0 * 0.001) || m0.breakEvenLocked || m0.tp1Done) {
+      p.meta = Object.assign({}, m0, { stopPrice: s0, breakEvenLocked: false, tp1Done: false });
+      try { await savePosition(DB, market, p.symbol, "comp", p); await log(DB, "INFO", p.symbol, "[COMP] 손절선 되돌림 → 평단 −" + COMP.stopPct + "% (" + s0.toFixed(2) + ")"); } catch (e) { try { await logEvery(DB, "WARN", "compnorm:" + market, p.symbol, "[COMP] 손절선 되돌림 실패 " + String(e && e.message || e).slice(0, 100), 3600000); } catch (e2) {} }
+    }
+  }
   let openTs = null;
   try {
     const _d = new Date(now), _t = marketLocalTime(market, _d), _w = marketWindows(market, _d);
@@ -54506,12 +54516,12 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
       if ((pp.days || [1, 2, 3, 4, 5]).indexOf(_t.day) >= 0 && _t.totalMin >= pp.a && _t.totalMin < pp.b) { openTs = (now - now % 60000) - (_t.totalMin - pp.a) * 60000; break; }
     }
   } catch (e) {}
-  if (!(openTs > 0)) return cash;   // 정규장 밖 — 사지도 팔지도 않는다(시간외 체결 비용·얇은 호가)
+  if (!(openTs > 0)) return await _skip("정규장 밖");   // 정규장 밖 — 사지도 팔지도 않는다(시간외 체결 비용·얇은 호가)
   const _px = async function (sym) {
     try { const q = await getState(DB, "quote:" + sym, null); if (q && q.price > 0 && now - _num(q.ts, 0) < 30 * 60000 && _num(q.ts, 0) >= openTs) return q.price; } catch (e) {}
     return null;
   };
-  let ST; try { ST = (await getState(DB, "comp_state", null, true)) || {}; } catch (e) { return cash; }   // 엄격 읽기 — 실패하면 쓰지 않는다(check-rmw)
+  let ST; try { ST = (await getState(DB, "comp_state", null, true)) || {}; } catch (e) { return await _skip("comp_state 읽기 실패 " + String(e && e.message || e).slice(0, 60)); }   // 엄격 읽기 — 실패하면 쓰지 않는다(check-rmw)
   const S0 = JSON.stringify(ST), S = ST[market] || (ST[market] = {});
   // 낙폭 브레이크(학습기 위험층 v2): 시장 자본 고점 대비 −15% 면 ×0.5, −7.5% 위로 회복하면 해제
   const B = Array.isArray(m.dd_brake) ? m.dd_brake : [-0.15, -0.075, 0.5];
@@ -54521,14 +54531,6 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
   const brakeMult = S.brake ? B[2] : 1;
   const positions = await getPositions(DB, market), held = [];
   for (const k in positions) { const p = positions[k]; if (p && p.strategy === "comp" && p.qty > 0) held.push(p); }
-  /* [V33.981] 다른 경로(옛 fastWatch)가 올려 둔 손절선·본전 락·1차 익절 표식을 설계값(평단 −15%)으로 되돌린다(화면 SL 상자·위험 합계도 맞게) */
-  for (const p of held) {
-    const m0 = p.meta || {}, s0 = p.avg * (1 - COMP.stopPct / 100);
-    if ((typeof m0.stopPrice === "number" && Math.abs(m0.stopPrice - s0) > s0 * 0.001) || m0.breakEvenLocked || m0.tp1Done) {
-      p.meta = Object.assign({}, m0, { stopPrice: s0, breakEvenLocked: false, tp1Done: false });
-      try { await savePosition(DB, market, p.symbol, "comp", p); await log(DB, "INFO", p.symbol, "[COMP] 손절선 되돌림 → 평단 −" + COMP.stopPct + "% (" + s0.toFixed(2) + ")"); } catch (e) {}
-    }
-  }
   const due = !(S.reb > 0) || now - S.reb >= COMP.rebalMs;
   // ── 청산 ──
   for (const p of held) {
