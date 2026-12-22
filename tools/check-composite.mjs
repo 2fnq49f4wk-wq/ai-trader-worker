@@ -39,5 +39,6 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
   chk(/held\.strategy === "comp"\) continue;/.test(fw), "fastWatch 는 comp 포지션을 건너뛴다(추세 청산·래칫 금지)", "★fastWatch 가 종합 판단 포지션에 추세 청산·래칫을 건다★");
   const ln = SRC.slice(SRC.indexOf("async function runCompositeLane("), SRC.indexOf("async function runCompositeLane(") + 6000);
   chk(/stop = p\.avg \* \(1 - COMP\.stopPct \/ 100\);/.test(ln) && /breakEvenLocked: false, tp1Done: false/.test(ln), "재난 손절 = 평단 −15% 고정 · 올라간 손절선 되돌림", "★종합 판단 손절선이 meta.stopPrice(다른 경로가 올릴 수 있음)를 쓴다★"); }
+{ const SRC = R("src/index.js"); chk(/slots = Math\.max\(0, m\.buy\.length - kept\)/.test(SRC) && /\.slice\(0, slots\)/.test(SRC) && /\.slice\(0, Math\.max\(0, cp\.buy\.length - _kept\)\)/.test(SRC), "교체 매수 = 빈 자리(K − 유지 보유)만 — 백테스트와 같은 종목 수", "★교체 때 유지 보유와 별개로 상위 K 를 다 사 종목 수·노출이 K 를 넘는다★"); }
 console.log(fails === 0 ? "\n✓ 종합 판단 AI 실전 계약 통과" : "\n✗ " + fails + "건 실패");
 process.exit(fails ? 1 : 0);

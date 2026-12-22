@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.982";
+const _BUILD_VER = "V33.983";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24047,7 +24047,7 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
   S.last = { t: now, eq: Math.round(eq), idxDay: idxDay, idxM15: idxM15 == null ? null : +idxM15.toFixed(2), frozen: !!frozen, brake: brake, inWin: inWin, cand: [] };
   if (CPL) {
     /* [V33.976] 종합 판단 매수 — 교체일에 상위 K(아직 안 가진 것)를 목록으로 정하고(S.compPend), 호가 확인·로트 100 으로 산다. 못 산 것은 다음 단계에 다시(교체일 목록 안에서만) */
-    if (S.compRebDue) { S.compPend = cp.buy.filter(function (b) { return !S.pos[b.s]; }).map(function (b) { return { s: b.s, w: b.w, q: b.q }; }); S.compReb = now; S.compRebDay = cp.day; }
+    if (S.compRebDue) { const _kept = Object.keys(S.pos || {}).filter(function (k) { return S.pos[k] && S.pos[k].q > 0; }).length; S.compPend = cp.buy.filter(function (b) { return !S.pos[b.s]; }).slice(0, Math.max(0, cp.buy.length - _kept)).map(function (b) { return { s: b.s, w: b.w, q: b.q }; }); S.compReb = now; S.compRebDay = cp.day; }   // [V33.983] 빈 자리(K − 유지 보유)만
     S.last.comp = true; S.last.cand = (S.compPend || []).slice(0, 5).map(function (b) { return { s: b.s, q: b.q, w: b.w }; });
     if (!frozen && inWin && Array.isArray(S.compPend) && S.compPend.length) {
       const left = [];
@@ -54533,18 +54533,21 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
   for (const k in positions) { const p = positions[k]; if (p && p.strategy === "comp" && p.qty > 0) held.push(p); }
   const due = !(S.reb > 0) || now - S.reb >= COMP.rebalMs;
   // ── 청산 ──
+  const sold = new Set();
   for (const p of held) {
     const px = await _px(p.symbol); if (!(px > 0)) continue;
     const pnl = (px / p.avg - 1) * 100, stop = p.avg * (1 - COMP.stopPct / 100);   // [V33.981] 재난 손절은 평단 고정(다른 경로가 meta.stopPrice 를 올려도 무해)
     const why = px <= stop ? "재난 손절" : (due && !compKeep(m, p.symbol)) ? "교체(순위 밖 q " + (m.scores && m.scores[p.symbol] != null ? (+m.scores[p.symbol]).toFixed(2) : "—") + ")" : null;
     if (!why) continue;
     const r = await executeSell(DB, market, p.symbol, p, p.qty, px, "[COMP] " + why + " " + (pnl >= 0 ? "+" : "") + pnl.toFixed(1) + "%", mcfg, cash);
-    if (r && r.cash != null) cash = r.cash;
+    if (r && r.cash != null) { cash = r.cash; sold.add(p.symbol); }
   }
   // ── 교체일: 살 목록 ──
   if (due && now - openTs >= COMP.openDelayMin * 60000) {
     const hs = new Set(held.map(function (p) { return p.symbol; }));
-    S.pend = m.buy.filter(function (b) { return !hs.has(b.s); }).map(function (b) { return { s: b.s, w: b.w, q: b.q, p: b.p, e5: b.e5 }; });
+    /* [V33.983] 빈 자리만 채운다(학습 백테스트 topk_weights 와 같게: 유지 띠 보유 + 새것 = K) — 종전: 유지한 것과 별개로 상위 K 중 안 가진 것을 다 사서 한국 2차 교체 뒤 14종(노출 70% · 목표 60%) */
+    const kept = held.filter(function (p) { return !sold.has(p.symbol); }).length, slots = Math.max(0, m.buy.length - kept);
+    S.pend = m.buy.filter(function (b) { return !hs.has(b.s); }).slice(0, slots).map(function (b) { return { s: b.s, w: b.w, q: b.q, p: b.p, e5: b.e5 }; });
     S.reb = now; S.day = m.day; S.exp = m.exposure;
     await log(DB, "INFO", null, "[COMP] " + market.toUpperCase() + " 교체 " + m.day + " · 노출 ×" + m.exposure + (S.brake ? " · 낙폭 브레이크 ×" + B[2] : "") + " · 살 목록 " + S.pend.length + " · 보유 " + held.length);
   }
