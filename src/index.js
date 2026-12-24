@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.985";
+const _BUILD_VER = "V33.986";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -38480,6 +38480,13 @@ async function handleRequest(request, env, ctx, _inner) {
            뒤에서 갱신(아이솔레이트당 10분에 한 번 · 공개 사본을 짓는 크론이 이 길을 부른다) — 주말·밤에도 2시간 주기. */
         globalThis.__newsStaleAt = Date.now();
         try { ctx.waitUntil((async function () { resetFetchBudget(80); await updateSectorNewsSentiment(env.DB, cfg, false); })().catch(function () {})); } catch (e) {}
+      }
+      /* [V33.986] 화면(뉴스 탭)은 받은 것을 전부 카드로 그린다 — 섹터당 120건(720장 · 응답 377KB)을 30건으로(최신순 그대로). 저장·분위기 점수는 120건 그대로. */
+      if (cached && cached.headlines) {
+        const _t = function (x) { const v = Date.parse((x && x.pub) || ""); return isFinite(v) ? v : 0; }, _h = {};
+        for (const g in cached.headlines) { const L = (cached.headlines[g] || []).filter(Boolean), im = L.filter(function (x) { return x.img; }), rest = L.filter(function (x) { return !x.img; }).sort(function (a, b) { return _t(b) - _t(a); });
+          _h[g] = im.concat(rest).slice(0, 30).sort(function (a, b) { return _t(b) - _t(a); }); }   // 사진 있는 기사 + 나머지 최신순 → 30건 · 최신순
+        cached = Object.assign({}, cached, { headlines: _h });
       }
       return Response.json(cached || { empty: true }, { headers: cors });
     }
