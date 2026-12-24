@@ -12,6 +12,11 @@
 
 ## Current handoff
 
+### V33.988 (2026-12-24) 5시간 성능 점검 — AI 작동원리 채점 표시가 옛 판
+- 실측(11:00Z): 재채점 뒤 PUB pub/f/uq_comp.js = kr/jp/cn 12-24 · /api/uq-composite = 12-23 16:04 판(kr 12-21)이 25분 넘게 그대로(x-lux-c l1·l2). POST 가 지우는 건 받은 아이솔레이트 L1·R2 사본뿐 — 다른 아이솔레이트·엣지 사본이 옛 값을 '새 시각'으로 계속 돌린 것으로 보임(원인 미확정 · swr refresh 잠금 의심).
+- 수정: playbook-observatory.js compPull 이 공개 사본(data.<host>/pub/f/uq_comp.js · uq_pb.js · CDN · 워커 안 깸)을 먼저 읽고 실패하면 API. 그 밖 수치 정상(state 0.9MB · news 58KB · 첫 화면 FCP PC 0.46s/폰 0.32s · 오늘 배포·크론 실패 0).
+- 남은 것: swrJson 이 옛 사본을 새 시각으로 재순환하는지 원인 조사(다른 swr 키도 영향 가능).
+
 ### V33.987 (2026-12-24) 매일 AI 점검 — 장 중 미완성 봉 채점 차단 · 채점일 진단 로그
 - 실측: GHA unified-q 예약 08:35Z 가 15:56~18:07Z 에 실행(7~10시간 지연) → 12-23 15:56Z 실행에서 us 채점일 12-23 = 미국 장 중 미완성 봉. 같은 실행에서 kr·jp 는 12-21(12-22·23 누락 · 지금 야후는 150/150 정상 → 당시 야후 null 로 V33.980 80% 규칙이 폴백한 것으로 추정).
 - 수정: score_composite.py · score_only.py closed_only(시장 현지 마감+15분 전이면 오늘 행 제외) + '[채점일] g 날짜:종목수' 로그(다음 실행에서 누락 원인 확인). 로컬 재채점: us 12-23 · kr/jp/cn 12-24 정상. check-composite 규칙.
