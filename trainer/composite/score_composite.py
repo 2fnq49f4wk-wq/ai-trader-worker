@@ -10,6 +10,20 @@ HERE = os.path.dirname(os.path.abspath(__file__)); U = os.environ.get("UQ_DIR", 
 sys.path.insert(0, HERE); sys.path.insert(0, U); sys.path.append(os.path.join(HERE, "..", "modal"))
 import train_unified as tu
 T0 = time.time()
+
+# [V33.987] 장 중 봉 제외 — GHA 예약이 7~10시간 늦게 돌아(08:35Z 예약 → 15:56~18:07Z 실행) 미국 장 중 미완성 봉을 '채점일' 로 썼다(12-23 15:56Z us 12-23).
+#   시장 현지 마감(+15분) 전이면 오늘 날짜 행을 뺀다. 날짜는 load_bars 가 거래소 현지 날짜로 맞춘 값.
+_CLOSE = {"us": ("America/New_York", 16, 15), "alt": ("America/New_York", 16, 15), "kr": ("Asia/Seoul", 15, 45), "jp": ("Asia/Tokyo", 15, 45), "cn": ("Asia/Shanghai", 15, 15)}
+def closed_only(sub, g):
+    import datetime as _dt
+    from zoneinfo import ZoneInfo as _Z
+    tz, h, m = _CLOSE.get(g, ("UTC", 23, 59)); now = _dt.datetime.now(_Z(tz))
+    if (now.hour, now.minute) < (h, m): sub = sub[sub["date"] < pd.Timestamp(now.date())]
+    return sub
+def coverage_note(sub):
+    c = sub.groupby("date").size().tail(4)
+    return " ".join("%s:%d" % (str(d)[5:10], n) for d, n in c.items())
+
 def lb(fn, base):
     with gzip.open(os.path.join(base, fn), "rt") as f: return lgb.Booster(model_str=f.read())
 def news_weight(rec):
@@ -24,7 +38,7 @@ def main():
     import common, omq_core
     out = {}; nw, nd = news_weight(rec)
     for g, heads in uq["heads"].items():
-        sub = df[df.grp == g]
+        sub = closed_only(df[df.grp == g], g); print("  [채점일]", g, coverage_note(sub), flush=True)
         cnt = sub.groupby("date").size(); good = cnt[cnt >= 0.8 * cnt.tail(60).median()].index   # [V33.980] 끝날 원천이 비면(야후 null 봉) 그 날 빼고 — 종전: 알트가 한국 채권 3종만 남은 날을 '마지막 날'로 채점
         sub = sub[sub.date <= good.max()]; days = np.sort(sub.date.unique()); last = days[-1]; x = sub[sub.date == last].copy()
         for h, spec in heads.items():                      # UQ 머리(평활 = 최근 sm 거래일 순위 평균 → 재순위)
