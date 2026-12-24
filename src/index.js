@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.983";
+const _BUILD_VER = "V33.984";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -25181,6 +25181,30 @@ function usPostFillKey(now) {
   const off = getUSEtOffset(now), d = new Date(now.getTime() + off * 3600000 - (t.totalMin < 240 ? 86400000 : 0)), wd = d.getUTCDay();
   if (wd === 0 || wd === 6) d.setUTCDate(d.getUTCDate() - (wd === 0 ? 2 : 1));   // [V33.785] 주말 = 금요일 몫(놓쳤으면 받는다)
   return d.toISOString().slice(0, 10);
+}
+/* [V33.984] ★실시간 시세 공개 사본(pub/f/live.js)★ — 사용자 12/24 "비용 폭증 없이 더 빠른 속도로 실시간에 가깝게". 실측: 장중 한국 시세가 화면에 40~150초 늦었다
+   (시세 D1 쓰기는 비용 때문에 종목당 110초에 한 번 · V33.913). 그래서 D1 에 쓰지 않고, 매분 연 시장 시세를 일괄로 받아(한국 네이버 60종목/콜 · 미국 일괄)
+   가격·등락·시각만 R2 공개 사본 1개로 쓴다. 화면이 15초마다 그것을 읽어 더 새 값만 덮는다(사람 수와 무관 · 워커 요청 0 · D1 0 · R2 쓰기 분당 1).
+   누가 15분 안에 화면을 봤을 때만(state_last_req — statePubWrite 와 같은 규칙). */
+async function liveQuotePub(env) {
+  if (!env.PUB) return 0;
+  const now = new Date(), mk = ["kr", "us"].filter(function (m) { return marketSessionNow(m, now) === "REGULAR"; });   // 정규장만(시간외는 D1 과 맞춰 정규가를 지키는 규칙이 있어 여기선 안 덮는다)
+  if (!mk.length) return 0;
+  if (Date.now() - _num(globalThis.__livePubAt, 0) < 45000) return 0;
+  const _lr = _num(await getState(env.DB, "state_last_req", 0), 0); if (Date.now() - _lr > 15 * 60000) return 0;
+  globalThis.__livePubAt = Date.now();
+  const cfg = migrateCfgToMarkets(Object.assign({}, DEFAULT_CFG, await getState(env.DB, "cfg", {})));
+  const out = { _pubAt: 0, m: {} }; let n = 0;
+  for (const m of mk) {
+    const tk = (m === "us" ? cfg.usTickers : cfg.krTickers) || []; if (!tk.length) continue;
+    let q = {}; try { resetFetchBudget(40); q = await fetchBatchQuotes(tk, { maxFallback: 0 }); } catch (e) { q = {}; }
+    const o = {}; for (const sym in q) { const x = q[sym]; if (!x || !(x.price > 0)) continue; o[sym] = [+(+x.price).toPrecision(8), x.dayPct != null && isFinite(x.dayPct) ? +(+x.dayPct).toFixed(3) : null, _num(x.ts, Date.now())]; n++; }
+    if (Object.keys(o).length) out.m[m] = o;
+  }
+  if (!n) return 0;
+  out._pubAt = Date.now();
+  await env.PUB.put("pub/f/live.js", JSON.stringify(out), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=10, s-maxage=10" } });
+  return n;
 }
 async function extQuoteSweep(env) {
   const DB = env.DB, _now = new Date(), mk = extSweepMarkets(_now);
@@ -60569,6 +60593,7 @@ export default {
          거래 사이클(락) 앞에서 매분 받는다 — 사이클이 다른 시장을 평가하거나 락이 잡혀 있어도 시세는 멈추지 않는다. */
       __prof.mark("extSweep");
       try { await extQuoteSweep(env); } catch (e) {}
+      try { await liveQuotePub(env); } catch (e) {}   // [V33.984] 실시간 시세 공개 사본(D1 0 · 화면 15초 덮기)
       /* [V33.779] ★방금 받은 시세를 거래 사이클 전에 CDN 에 한 번 더★(사용자 11/6 "맵 수치가 실시간 동기화가 안 된다") — 라이브 실측(19:32~19:35 ET):
          지도 = 받은 시세와 같았지만 시세가 1~2.5분 늦었다(NVDA 애프터 184.36 vs 네이버 185.57). 원인: 공개 사본(pub/state.js)을 무거운 거래 사이클(30~60초+) ★뒤에서만★ 써서
          방금 받은 시세가 한 사이클 늦게 나갔다(사본 나이 최대 102초). 시세 직후에도 쓴다 — 비용: 분당 D1 범위 읽기 1번(~1,000행) + R2 쓰기 1번(포함량 안) · CPU < 20ms. */

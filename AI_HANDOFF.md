@@ -12,6 +12,13 @@
 
 ## Current handoff
 
+### V33.984 (2026-12-24) 실시간 시세 덮기(pub/f/live.js) · 정기 작업 2개
+- 사용자 12/24: "대규모 AI 개선 · 하루마다 · 사이트 성능 5시간마다 · 문제 없으면 건들지 마 · 비용 폭증 없이 더 많은 데이터 더 빠르게 실시간에 가깝게". 정기 작업: Daily AI improvement(19:38 KST · trig_015mzacfHVhSPGRERXA9rCnN) · Site performance check every 5h(:56 · trig_018Ryq6iGLhKMNms4psCMpgA) — 둘 다 이 세션으로.
+- 실측(KR 장중 12-24 03:00Z): 상태 사본 60~70초마다 · 한국 시세 2.5분마다(종목 전부 같은 ts) → 화면 시세 40~150초 늦음. 원인 = 시세 D1 쓰기 종목당 110초 스로틀(V33.913 비용 결정) + 사이클 길이.
+- 수정: liveQuotePub(크론 매분 · 정규장만 · 15분 안 화면 본 사람 있을 때만) → fetchBatchQuotes(opts.DB 없이 · D1 0) → R2 pub/f/live.js {_pubAt, m:{kr|us:{sym:[가격,등락,ts]}}} (max-age 10). 화면 livePoll 15초 → 받아 둔 상태 사본 watchlist 를 더 새 ts 만 덮고 refreshAll(window 로 노출). 워커 요청 0 · D1 0 · R2 쓰기 분당 1 · 외부 요청 분당 ~20(한국 네이버 60/콜).
+- state 사본 923KB 중 watchlist 806KB(1005종) — 숫자 반올림은 압축 후 3% 라 안 함. 첫 화면 PC FCP 1.27s · 폰 0.66s(문제 아님).
+- 게이트 check-live-quotes(배포 배선). 남은 일: 장중 라이브 실측(화면 시세 나이 전후 비교) · 일본·대체 20년 전용 모델 학습(container 재시작으로 2번 끊김 — 체크포인트로 이어 돌림).
+
 ### V33.983 (2026-12-22) 종합 판단 교체 = 빈 자리만(백테스트와 같은 K)
 - 실측: 한국 2차 교체(12-22 00:04 UTC) 정상 실행 — 062040.KS 순위 밖 매도(+9.1%) → 006260·023530·450080 3종 매수. 그러나 유지 띠 보유 11 + 새 3 = 14종(노출 ~70% · 목표 60%). 학습 백테스트(bt.topk_weights)는 유지 + 새것 = K.
 - 원인: runCompositeLane·asiaStep 이 '상위 K 중 안 가진 것' 전부를 살 목록으로. 수정: 살 목록 = 상위 K 중 안 가진 것 앞에서 (K − 유지 보유) 개. check-composite 규칙 추가.
