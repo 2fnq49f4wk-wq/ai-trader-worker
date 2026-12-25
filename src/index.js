@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.989";
+const _BUILD_VER = "V33.990";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -28392,7 +28392,7 @@ async function runTradingCycle(env) {
       if (tickers.length > 0 && fetched.length === 0) {
         if (extSessMkt) {
           const _bs = extBlockSummary(extBlock);
-          const _real = _num(extBlock.nots, 0) > _num(extBlock.stale, 0) + _num(extBlock.noprice, 0);
+          const _real = _num(extBlock.nots, 0) > _num(extBlock.stale, 0) + _num(extBlock.noprice, 0) && canTrade;   // [V33.990] 휴장일(거래 안 함)엔 체결 시각이 없는 게 정상 — 12-25 KRX 휴장 5시간 ERROR 58회
           await log(DB, _real ? "ERROR" : "INFO", null,
             "[FETCH] " + market.toUpperCase() + " 시간외 " + extSessMkt + " 평가가능 0종목(priced=" +
             Object.keys(batchQuotes).length + ") — " + (_bs || "사유 미상") +
