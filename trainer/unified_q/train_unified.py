@@ -290,6 +290,18 @@ def build(fetch=True):
     meta = {}
     for g in GROUPS:
         cal = load_bars(CAL[g]).index
+        # [V33.989] 지수 봉이 끝날을 빠뜨려도(야후 간헐 · 12-24 kr/jp 지수에 12-24 없음 → 그 날 전 종목 탈락) 최근 10일 중 종목 과반이 봉을 가진 날은 달력에 넣는다
+        try:
+            _cnt = {}
+            for _s in uni[g][:60]:
+                _b = load_bars(_s)
+                if _b is None: continue
+                for _d in _b.index[_b.index > cal.max() - pd.Timedelta(days=14)]: _cnt[_d] = _cnt.get(_d, 0) + 1
+            _n = max(1, min(60, len(uni[g])))
+            _add = [d for d, c in _cnt.items() if c >= 0.5 * _n and d > cal.max() - pd.Timedelta(days=14) and d not in cal]
+            if _add: cal = cal.union(pd.DatetimeIndex(_add)); LOG("  %s: 지수에 없는 날 달력 보충 %s" % (g, [str(d.date()) for d in sorted(_add)]))
+        except Exception as _e:
+            LOG("  달력 보충 실패 %s" % _e)
         cal = cal[cal >= cal.max() - pd.Timedelta(days=3650)]
         macro = {s: series(s, cal) for s in set(fd.MACRO + ["CL=F", "GC=F", "HG=F"])}
         _miss = [k for k, v in macro.items() if v is None]

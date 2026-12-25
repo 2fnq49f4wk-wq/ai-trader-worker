@@ -12,6 +12,11 @@
 
 ## Current handoff
 
+### V33.989 (2026-12-25) 매일 AI 점검 — 국채 슬리브 휴장일 주문 · 지수 끝날 누락 달력
+- 실측: 12-25(성탄절 · KRX 휴장) 00:15~01:06Z bdkr 국채 ETF 3건(152380·148070·114260) TIME-STOP 매도 — 본 사이클은 'KR 휴장일 감지 — 거래 스킵' 인데 runAltSleeveCycle 의 _altTradeWindow 는 시각만 봄. 수정: bdus·bdkr 는 isMarketTradingDay(본장과 같은 판정) false 면 주문 안 함(시세만).
+- 실측: 12-24 15:51Z 채점에서 kr·jp 달력이 12-23 에서 끝남(지수 ^KS11·^N225 봉에 12-24 없음 → 그 날 전 종목 탈락 · 종목 봉은 있음). 수정: train_unified.build 가 최근 14일 중 종목(앞 60) 과반이 봉을 가진 날을 달력에 보충(로그 '지수에 없는 날 달력 보충'). 로컬 채점 정상(us 12-24 · kr 12-24 · jp/cn 12-25 — 도쿄·상하이는 성탄절 개장).
+- 그 밖: 휴장일 [FETCH] KR 시간외 평가가능 0종목 ERROR 58회(시끄러운 로그 · 기능 영향 없음) · 일본 20년 전용 모델 학습 재시작(체크포인트 20/38).
+
 ### V33.988 (2026-12-24) 5시간 성능 점검 — AI 작동원리 채점 표시가 옛 판
 - 실측(11:00Z): 재채점 뒤 PUB pub/f/uq_comp.js = kr/jp/cn 12-24 · /api/uq-composite = 12-23 16:04 판(kr 12-21)이 25분 넘게 그대로(x-lux-c l1·l2). POST 가 지우는 건 받은 아이솔레이트 L1·R2 사본뿐 — 다른 아이솔레이트·엣지 사본이 옛 값을 '새 시각'으로 계속 돌린 것으로 보임(원인 미확정 · swr refresh 잠금 의심).
 - 수정: playbook-observatory.js compPull 이 공개 사본(data.<host>/pub/f/uq_comp.js · uq_pb.js · CDN · 워커 안 깸)을 먼저 읽고 실패하면 API. 그 밖 수치 정상(state 0.9MB · news 58KB · 첫 화면 FCP PC 0.46s/폰 0.32s · 오늘 배포·크론 실패 0).

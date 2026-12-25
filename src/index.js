@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.988";
+const _BUILD_VER = "V33.989";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -27012,7 +27012,12 @@ async function runAltSleeveCycle(env, key, shared) {
   // [V33.10] 종전엔 체결 가능 시간에만 사이클이 돌아, 그 밖에는 시세조차 갱신되지 않았다
   //   (채권은 미국/한국 정규장에만 → 하루 대부분 가격이 멈춤). 이제 평일 24시간 갱신한다.
   if (!_altQuoteWindow(sleeve)) return;
-  const _canExec = _altTradeWindow(sleeve);        // 주문은 실제 거래시간에만
+  let _canExec = _altTradeWindow(sleeve);        // 주문은 실제 거래시간에만
+  /* [V33.989] ★휴장일엔 주문하지 않는다★ — 12-25(성탄절 · KRX 휴장) 00:15~01:06Z 에 bdkr 국채 ETF 3건을 시간 손절로 팔았다(본 사이클은 'KR 휴장일 감지 — 거래 스킵').
+     _altTradeWindow 는 시각만 본다. 국채 슬리브(bdus·bdkr)는 본장과 같은 휴장 판정(isMarketTradingDay · 캐시)을 쓴다. 원자재(cm)는 선물 시간이라 그대로. */
+  if (_canExec && sleeve.hoursMarket && (key === "bdus" || key === "bdkr")) {
+    try { if ((await isMarketTradingDay(DB, sleeve.hoursMarket, env)) === false) _canExec = false; } catch (e) {}
+  }
   resetFetchBudget(120);
   let cash = (shared && shared.cash) || await computeAllCash(DB, cfg);
   if (typeof cash[key] !== "number") cash[key] = (key === "bdkr") ? cfg.initialCashBDKR : (key === "bdus" ? cfg.initialCashBDUS : cfg.initialCashCM);

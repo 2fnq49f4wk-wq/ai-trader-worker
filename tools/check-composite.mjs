@@ -42,5 +42,8 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
 { const SRC = R("src/index.js"); chk(/slots = Math\.max\(0, m\.buy\.length - kept\)/.test(SRC) && /\.slice\(0, slots\)/.test(SRC) && /\.slice\(0, Math\.max\(0, cp\.buy\.length - _kept\)\)/.test(SRC), "교체 매수 = 빈 자리(K − 유지 보유)만 — 백테스트와 같은 종목 수", "★교체 때 유지 보유와 별개로 상위 K 를 다 사 종목 수·노출이 K 를 넘는다★"); }
 { const SC = R("trainer/composite/score_composite.py"), SO = R("trainer/unified_q/score_only.py");
   chk(/def closed_only\(sub, g\)/.test(SC) && /sub = closed_only\(df\[df\.grp == g\], g\)/.test(SC) && /sub = closed_only\(df\["grp"\] == g\]|sub = closed_only\(df\[df\["grp"\] == g\], g\)/.test(SO), "채점일 = 마감한 날만(장 중 미완성 봉 제외 · GHA 지연 대비)", "★장 중 미완성 봉을 채점일로 쓸 수 있다★"); }
+{ const SRC = R("src/index.js"), TU = R("trainer/unified_q/train_unified.py");
+  chk(/if \(_canExec && sleeve\.hoursMarket && \(key === "bdus" \|\| key === "bdkr"\)\) \{\s*try \{ if \(\(await isMarketTradingDay\(DB, sleeve\.hoursMarket, env\)\) === false\) _canExec = false;/.test(SRC), "국채 슬리브는 휴장일에 주문하지 않는다", "★국채 슬리브가 휴장일에도 주문한다★");
+  chk(/지수에 없는 날 달력 보충/.test(TU), "지수 봉이 빠진 날도 종목 과반이면 달력에 넣는다", "★지수 끝날 누락 시 그 날 전 종목이 빠진다★"); }
 console.log(fails === 0 ? "\n✓ 종합 판단 AI 실전 계약 통과" : "\n✗ " + fails + "건 실패");
 process.exit(fails ? 1 : 0);
