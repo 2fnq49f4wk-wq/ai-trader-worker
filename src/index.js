@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1000";
+const _BUILD_VER = "V33.1001";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -17590,6 +17590,53 @@ function _initialCashFor(cfg, market) {
               bdus: cfg.initialCashBDUS, bdkr: cfg.initialCashBDKR };
   return (m[market] != null) ? m[market] : cfg.initialCashCM;
 }
+/* [V33.1001] ★배당·분배금 입금★ — 종전엔 현금 = 초기자본 + 입출금 + 매매뿐이라 배당이 어디에도 안 들어왔다(채권 ETF 는 수익 대부분이 분배금).
+   state "divs:<시장>" = { sum, log:[{k,s,d,a,q,v}] } — 배당락 전날까지 가진 수량 × 주당 금액(세금 0 · 가상 계좌). 2026-12-28 배당락부터 — 지난 배당은 소급하지 않는다(과거 성적을 바꾸지 않게).
+   현금 재생값에 더하기만 한다(체크포인트에는 섞지 않는다). */
+const DIV_FROM = "2026-12-28";
+let __divMem = {};
+async function divSum(DB, market) {
+  const m = __divMem[market]; if (m && Date.now() - m.at < 600000) return m.v;
+  const s = await getState(DB, "divs:" + market, null), v = _num(s && s.sum, 0); __divMem[market] = { at: Date.now(), v: v }; return v;
+}
+/* 배당 목록 + 배당락 전 수량 → 새로 넣을 줄(이미 넣은 것·시작일 전·미래는 뺀다). 순수 함수 — 게이트가 돌린다 */
+function divNew(sym, events, qtyAt, done, today) {
+  const out = [];
+  for (const e of events || []) {
+    const a = +e.a, k = sym + "|" + e.d; if (!(a > 0) || e.d < DIV_FROM || e.d > today || done[k]) continue;
+    const q = qtyAt(e.d); if (q > 0) out.push({ k: k, s: sym, d: e.d, a: a, q: q, v: Math.round(a * q * 100) / 100 });
+  }
+  return out;
+}
+async function divDaily(env) {
+  const g = globalThis.__divDone || (globalThis.__divDone = {}), DB = env.DB;
+  for (const mk of ["us", "kr", "bdus", "bdkr", "cm"]) {
+    try {
+      const krw = mk === "kr" || mk === "bdkr", loc = krw ? "kr" : "us", today = localDateStr(loc); if (!today || g[mk] === today || today < DIV_FROM) continue;
+      const p = krw ? getKST(new Date()) : getUSEt(new Date()); if (p.totalMin < 16 * 60 + 5) continue;   // 현지 장 마감 뒤 하루 한 번(총자산 기록 16:30 보다 먼저)
+      const S = (await getState(DB, "divs:" + mk, null, true)) || { sum: 0, log: [], day: "" };
+      if (S.day === today) { g[mk] = today; continue; }
+      const rows = ((await DB.prepare("SELECT ts, symbol, side, qty FROM trades WHERE market = ? ORDER BY ts ASC").bind(mk).all()) || {}).results || [], by = {};
+      for (const t of rows) if (!/=F$/.test(t.symbol)) (by[t.symbol] || (by[t.symbol] = [])).push(t);
+      const off = krw ? 9 * 3600000 : _num(p.offset, -5) * 3600000, cut = Date.now() - 10 * 86400000, done = {}; for (const x of S.log || []) done[x.k] = 1;
+      const net = function (L, ts) { let q = 0; for (const t of L) if (_num(t.ts, 0) < ts) q += (t.side === "BUY" ? 1 : -1) * _num(+t.qty, 0); return q; };
+      const syms = Object.keys(by).filter(function (s) { return net(by[s], Date.now()) > 0 || _num(by[s][by[s].length - 1].ts, 0) > cut; }), add = []; let fail = 0;
+      for (let i = 0; i < syms.length; i += 6) await Promise.all(syms.slice(i, i + 6).map(async function (s) {
+        try {
+          const j = await yahooFetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(s) + "?interval=1d&range=1mo&events=div"), R = j && j.chart && j.chart.result && j.chart.result[0], D = R && R.events && R.events.dividends;
+          if (!R) { fail++; return; } if (!D) return;
+          const ev = Object.keys(D).map(function (k) { return { d: new Date(_num(D[k].date, 0) * 1000 + off).toISOString().slice(0, 10), a: D[k].amount }; });
+          for (const x of divNew(s, ev, function (d) { return net(by[s], Date.parse(d + "T00:00:00Z") - off); }, done, today)) add.push(x);
+        } catch (e) { fail++; }
+      }));
+      if (fail && fail > syms.length / 2) continue;   // 원천이 막히면 오늘을 '했다' 로 적지 않는다(다음 틱에 다시)
+      for (const x of add) S.sum = Math.round((_num(S.sum, 0) + x.v) * 100) / 100;
+      S.log = (S.log || []).concat(add).slice(-600); S.day = today;
+      await setState(DB, "divs:" + mk, S); delete __divMem[mk]; g[mk] = today;
+      if (add.length) await log(DB, "INFO", null, "[배당] " + mk.toUpperCase() + " " + add.map(function (x) { return x.s + " " + x.a + "×" + x.q; }).join(" · ") + " = " + add.reduce(function (a, x) { return a + x.v; }, 0).toFixed(2));
+    } catch (e) { console.error("div " + mk + ":", e && e.message); }
+  }
+}
 async function computeCashFromTrades(DB, market, cfg) {
   // [BOND] 통화별 슬리브 추가: cm·bdus=USD(무세금), bdkr=KRW(거래세). 기존 us/kr/cm 동작 불변.
   const initial = _initialCashFor(cfg, market);
@@ -17637,7 +17684,7 @@ async function computeCashFromTrades(DB, market, cfg) {
   if (list.length > 0 && maxRowid > sinceRowid) {
     try { await setState(DB, ckptKey, { cashAfter: cash, lastRowid: maxRowid, ts: Date.now() }); } catch (e) {}
   }
-  return cash;
+  return cash + await divSum(DB, market);   // [V33.1001] 배당은 체크포인트 밖에서 더한다
 }
 
 // 전체 시장 cash 객체를 trades에서 재구성
@@ -60420,6 +60467,7 @@ export default {
     //   → 단일 promise 안에서 "순차" 실행해 각 사이클이 자기 예산을 온전히 쓰게 한다.
     const __cronStart = Date.now();
     try { ctx.waitUntil(liveQuoteKick(env, ctx, __cronStart).catch(function () {})); } catch (e) {}
+    try { if (new Date().getUTCMinutes() % 10 === 7) ctx.waitUntil(divDaily(env).catch(function () {})); } catch (e) {}   // [V33.1001] 배당 입금(시장마다 하루 한 번)
     try { if (new Date().getUTCMinutes() % 10 === 4) ctx.waitUntil(eqhDaily(env).catch(function () {})); } catch (e) {}   // [V33.854] AI 계좌 총자산 하루 기록(마감 뒤 한 번)   // [V33.848] 한국 5초 · 미국 10초 화면용 시세(DB 쓰기 없음)
     try { if (new Date().getUTCMinutes() % 10 === 6) ctx.waitUntil(propicksDaily(env).catch(function () {})); } catch (e) {}
     try { if (new Date().getUTCMinutes() % 5 === 2) ctx.waitUntil(asiaAiRun(env).catch(function () {})); } catch (e) {}
