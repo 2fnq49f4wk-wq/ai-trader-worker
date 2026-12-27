@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1007";
+const _BUILD_VER = "V33.1008";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24216,7 +24216,7 @@ function uqShadowAdd(H, sh) {
   for (const g of ["us", "kr", "jp", "cn"]) {
     const x = sh[g]; if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.day)) || !ok(x.c1) || !ok(x.v1)) continue;
     const D = H[g] || (H[g] = {}), last = Object.keys(D).sort().pop(); if (last && x.day < last) continue;   // 지난 날을 나중에 고쳐 쓰지 않는다(전진 기록)
-    D[x.day] = { k: +x.k || 12, c1: x.c1, v1: x.v1 }; ch = true;
+    D[x.day] = { k: +x.k || 12, c1: x.c1, v1: x.v1 }; if (ok(x.v2)) D[x.day].v2 = x.v2; ch = true;   // [V33.1008] v2 = 당시 명단·성향 중립 후보
     const ks = Object.keys(D).sort(); while (ks.length > 520) delete D[ks.shift()];
   }
   return ch;
@@ -35238,7 +35238,7 @@ async function handleRequest(request, env, ctx, _inner) {
       try {
         const sh = b.shadow && b.shadow.c1; let H = null; { const o = await M.get("uq/shadow_c1.json"); H = o ? JSON.parse(await o.text()) : {}; }
         if (sh && typeof sh === "object") { if (uqShadowAdd(H, sh)) await M.put("uq/shadow_c1.json", JSON.stringify(H)); }
-        sum.shadow = { c1: Object.keys(H).reduce(function (a, g) { const d = Object.keys(H[g]).sort(); a[g] = { n: d.length, from: d[0] || null }; return a; }, {}) };
+        sum.shadow = { c1: Object.keys(H).reduce(function (a, g) { const d = Object.keys(H[g]).sort(); a[g] = { n: d.length, from: d[0] || null }; return a; }, {}), v2: Object.keys(H).reduce(function (a, g) { const d = Object.keys(H[g]).filter(function (k) { return H[g][k].v2; }).sort(); a[g] = { n: d.length, from: d[0] || null }; return a; }, {}) };
       } catch (e) {}
       /* [V33.1003] 주식:지수 ETF 비중 상태(미·한) — 채점 때 한 번 읽어 공개 사본에 싣는다(화면 요청 0 추가) */
       try { const cs = (await getState(env.DB, "comp_state", null)) || {}; sum.pol = {}; for (const g in POLICY.core) { const P = (cs[g] && cs[g].pol) || {}, v = polMode(g, P); sum.pol[g] = { ai: v.ai, etf: v.etf, lead: v.lead, live: P.n || 0, s: POLICY.core[g], w: P.w || null, brake: !!(cs[g] && cs[g].brake) }; } } catch (e) {}

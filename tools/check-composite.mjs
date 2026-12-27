@@ -68,6 +68,8 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
   chk(/uq_judge\.js/.test(UI) && /o\.n < 20/.test(UI), "성능 탭이 판정을 보여 주고 짧은 기록은 '모름' 으로", "★성능 탭 판정 표시★"); }
 { const f = new Function(grab("uqShadowAdd") + "\nreturn uqShadowAdd;")(), H = {}, L = ["A", "B"], SC = R("trainer/composite/score_composite.py");   // [V33.1002] C1 그림자
   chk(f(H, { us: { day: "2026-12-28", k: 15, c1: L, v1: L } }) && !f(H, { us: { day: "2026-12-24", k: 15, c1: ["Z"], v1: L } }) && Object.keys(H.us).length === 1 && !f(H, { kr: { day: "2026-12-28", c1: [], v1: L } }), "그림자는 날마다 쌓고 지난 날은 못 고친다", "★그림자 기록★");
+  const V = JSON.parse(R("trainer/composite/v2_recipe.json")), H2 = {}; f(H2, { us: { day: "2026-12-28", k: 15, c1: L, v1: L, v2: ["Q"] }, kr: { day: "2026-12-28", k: 12, c1: L, v1: L } });   // [V33.1008]
+  chk(H2.us["2026-12-28"].v2[0] === "Q" && !("v2" in H2.kr["2026-12-28"]) && Object.values(V.cuts).every((a) => a.every((x) => existsSync(new URL("../trainer/composite/" + x, import.meta.url)))) && !/--merge/.test(R(".github/workflows/unified-q.yml")), "V2 는 기록만(모델 9개 있음 · 실전 교체 옵션 안 씀)", "★V2 가 사용자 결정 없이 실전에 들어갔다★");
   chk(!/shadow|c1/.test(SC.slice(SC.indexOf("out[g] = {"), SC.indexOf('"news_days": nd}'))) && !/uqShadow|shadow_c1/.test(grab("runCompositeLane") + grab("compLoad") + grab("asiaStep")), "그림자는 매수 목록·실전 차선에 들어가지 않는다", "★그림자가 매매에 쓰인다★"); }
 console.log(fails === 0 ? "\n✓ 종합 판단 AI 실전 계약 통과" : "\n✗ " + fails + "건 실패");
 process.exit(fails ? 1 : 0);

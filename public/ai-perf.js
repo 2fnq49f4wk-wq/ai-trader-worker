@@ -168,9 +168,9 @@
   }
   /* [V33.1002] 돈 없이 기록만 하는 다음 후보 */
   function shadow() {
-    var h = CPS && CPS.shadow && CPS.shadow.c1, n = h ? Math.max.apply(null, MK.map(function (k) { return (h[k] && h[k].n) || 0; })) : 0; if (!n) return '';
-    var f = MK.map(function (k) { return h[k] && h[k].from; }).filter(Boolean).sort()[0];
-    return '<p class="sub" style="margin-top:12px"><b style="color:var(--p-t)">' + L('시험 중인 다음 AI', 'Next AI on trial') + '</b> · ' + L('60일 이상의 긴 흐름까지 보는 방법을 매수 없이 기록만 합니다 · ' + esc(f) + '부터 ' + n + '일째', 'A version that also looks at 60-day-plus trends, recorded without trading · day ' + n + ' since ' + esc(f)) + '</p>';
+    var S = CPS && CPS.shadow, one = function (h, k, e) { var n = h ? Math.max.apply(null, MK.map(function (g) { return (h[g] && h[g].n) || 0; })) : 0; if (!n) return ''; var f = MK.map(function (g) { return h[g] && h[g].from; }).filter(Boolean).sort()[0]; return '<br>· ' + L(k + ' — ' + esc(f) + '부터 ' + n + '일째', e + ' — day ' + n + ' since ' + esc(f)); }; if (!S) return '';
+    var a = one(S.v2, '2세대 AI: 그때그때의 대형주 명단으로 배우고, 변동성·거래량 쏠림을 뺀 종목 고르기만 노립니다', 'Second generation: trained on each period\'s own large caps, aiming at stock picking without volatility or volume tilts') + one(S.c1, '장기 흐름 추가: 60일 이상의 긴 흐름까지 봅니다', 'Long-term add-on: also looks at trends beyond 60 days'); if (!a) return '';
+    return '<p class="sub" style="margin-top:14px"><b style="color:var(--p-t)">' + L('시험 중인 다음 AI', 'Next AIs on trial') + '</b> · ' + L('매수 없이 고른 종목만 날마다 기록합니다', 'picks are recorded daily without trading') + a + '</p>';
   }
   function draw() {
     if (!root) return;
