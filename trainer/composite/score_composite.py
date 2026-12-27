@@ -37,6 +37,10 @@ def main():
     MB = [lb(f, HERE) for f in rec["members"]]
     import common, omq_core
     out = {}; nw, nd = news_weight(rec)
+    shadow = {}   # [V33.1002] C1(장기 머리 추가) 그림자 전진 기록 — 매수에 쓰지 않는다. 실패해도 실전 채점은 그대로 간다
+    try:
+        import c1_score; rec1 = c1_score.load_recipe()
+    except Exception as e: rec1 = None; print("  [C1 그림자] 못 불러옴", repr(e)[:120], flush=True)
     for g, heads in uq["heads"].items():
         sub = closed_only(df[df.grp == g], g); print("  [채점일]", g, coverage_note(sub), flush=True)
         cnt = sub.groupby("date").size(); good = cnt[cnt >= 0.8 * cnt.tail(60).median()].index   # [V33.980] 끝날 원천이 비면(야후 null 봉) 그 날 빼고 — 종전: 알트가 한국 채권 3종만 남은 날을 '마지막 날'로 채점
@@ -59,6 +63,11 @@ def main():
             if c not in x.columns: x[c] = x.get("raw_" + c[4:], np.nan) if c.startswith("raw_") else np.nan
         sc = sum(b.predict(x[rec["cols"]].values.astype(np.float32)) for b in MB) / len(MB)
         q = pd.Series(sc, index=x.sym.values).rank(pct=True); C = rec["cal"][g]
+        if rec1 is not None and g in ("us", "kr", "jp", "cn"):
+            try:
+                c1 = c1_score.c1_scores(x, sc, rec1)[g]; n2 = 2 * rec["K"][g]   # 유지 띠(2K)까지 순위 순으로 — 나중에 같은 교체 규칙으로 두 안을 비교
+                shadow[g] = {"day": str(pd.Timestamp(last).date()), "k": rec["K"][g], "c1": sorted(c1, key=lambda s: -c1[s])[:n2], "v1": list(q.sort_values(ascending=False).index[:n2])}
+            except Exception as e: print("  [C1 그림자]", g, repr(e)[:160], flush=True)
         pwin = np.interp(q.values, C["q"], C["p"]); e5 = np.interp(q.values, C["q"], C["e5"])
         vol = x["raw_vol20"].values if "raw_vol20" in x else np.full(len(x), C["vol_med"])
         k = rec["K"][g]; top = q.sort_values(ascending=False).index[:k]
@@ -71,7 +80,8 @@ def main():
                   "radj": round(float(e5[q.index.get_loc(s)] / max(1e-3, vol[q.index.get_loc(s)])), 3)} for s in top],
                   "scores": {s: round(float(v), 4) for s, v in q.items()}, "news_weight": nw, "news_days": nd}
     tot = {g: sum(b["w"] for b in out[g]["buy"]) for g in out}
-    json.dump({"model": "composite-v1", "scoredAt": int(time.time() * 1000), "targetExposure": tot, "markets": out}, open(os.path.join(HERE, "composite_latest.json"), "w"), ensure_ascii=False)
+    json.dump({"model": "composite-v1", "scoredAt": int(time.time() * 1000), "targetExposure": tot, "markets": out, "shadow": {"c1": shadow}}, open(os.path.join(HERE, "composite_latest.json"), "w"), ensure_ascii=False)
+    print("  [C1 그림자]", {g: (v["day"], len(set(v["c1"][:v["k"]]) & set(v["v1"][:v["k"]])), v["k"]) for g, v in shadow.items()}, flush=True)
     print("채점 %.0fs (build %.0fs)" % (time.time() - T0, t_build), {g: (out[g]["day"], out[g]["exposure"], [b["s"] for b in out[g]["buy"][:3]]) for g in out})
 if __name__ == "__main__":
     main()

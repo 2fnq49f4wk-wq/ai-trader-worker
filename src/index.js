@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1001";
+const _BUILD_VER = "V33.1002";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24207,6 +24207,16 @@ let __uqMem = { at: 0, v: null };
    policy: switch = 이 경로만 새로 산다(미·한 executeBuy 가 다른 신규 매수를 막는다) · shadow = 목록만 기록 · keep_current = 종전 그대로. */
 const COMP = { enabled: true, maxAgeMs: 6 * 86400000, rebalMs: 6.5 * 86400000, stopPct: 15, openDelayMin: 10, tryGapMs: 5 * 60000 };
 let __compMem = { at: 0, v: null };
+function uqShadowAdd(H, sh) {
+  let ch = false; const ok = function (a) { return Array.isArray(a) && a.length > 0 && a.length <= 60 && a.every(function (s) { return typeof s === "string" && s.length <= 20; }); };
+  for (const g of ["us", "kr", "jp", "cn"]) {
+    const x = sh[g]; if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(String(x.day)) || !ok(x.c1) || !ok(x.v1)) continue;
+    const D = H[g] || (H[g] = {}), last = Object.keys(D).sort().pop(); if (last && x.day < last) continue;   // 지난 날을 나중에 고쳐 쓰지 않는다(전진 기록)
+    D[x.day] = { k: +x.k || 12, c1: x.c1, v1: x.v1 }; ch = true;
+    const ks = Object.keys(D).sort(); while (ks.length > 520) delete D[ks.shift()];
+  }
+  return ch;
+}
 /* [V33.994] 채점일 되감기 금지 — 야후가 끝 봉을 비워 주면 새 채점이 더 옛 날짜로 나온다(12-24: 낮 채점 한·일 12-24 → 밤 채점이 12-23 으로 덮음). 시장별로 더 새 날짜를 남긴다. 미래 날짜는 믿지 않는다. */
 function uqKeepPrev(prev, day, now) {
   const p = String((prev && prev.day) || ""), re = /^\d{4}-\d{2}-\d{2}$/;
@@ -35103,6 +35113,9 @@ async function handleRequest(request, env, ctx, _inner) {
         return { ts: Date.now(), newAi: "2026-12-15", ai: ai, ix: ix };
       });
     }
+    if (path === "/api/uq-shadow" && request.method === "GET") {   // [V33.1002] 그림자 기록 전체(비교 계산용 · 6시간 사본)
+      return await swrJson("uq:shadow", 6 * 3600000, 7 * 24 * 3600000, async function () { let j = null; try { const o = await env.MODELS.get("uq/shadow_c1.json"); j = o ? JSON.parse(await o.text()) : null; } catch (e) {} return { c1: j || {} }; });
+    }
     if (path === "/api/uq-composite" && request.method === "GET") {
       return await swrJson("uq:comp", 10 * 60000, 24 * 3600000, async function () {
         let j = null; try { const o = env.PUB && await env.PUB.get("pub/f/uq_comp.js"); j = o ? JSON.parse(await o.text()) : null; } catch (e) {}
@@ -35140,6 +35153,12 @@ async function handleRequest(request, env, ctx, _inner) {
         sum.markets[g] = { day: all.markets[g].day, policy: pol, exposure: all.markets[g].exposure, bear: !!m.bear, n: n, news_weight: all.markets[g].news_weight, news_days: all.markets[g].news_days, buy: buy.slice(0, 15) };
       }
       await M.put("uq/composite.json", JSON.stringify(all));
+      /* [V33.1002] 그림자 전진 기록(C1 = 장기 머리 추가 · 매수에 안 씀) — R2 uq/shadow_c1.json { 시장: { 날짜: { k, c1:[순위 순 2K], v1:[…] } } } · 날마다 한 줄 · 화면엔 며칠째인지만 */
+      try {
+        const sh = b.shadow && b.shadow.c1; let H = null; { const o = await M.get("uq/shadow_c1.json"); H = o ? JSON.parse(await o.text()) : {}; }
+        if (sh && typeof sh === "object") { if (uqShadowAdd(H, sh)) await M.put("uq/shadow_c1.json", JSON.stringify(H)); }
+        sum.shadow = { c1: Object.keys(H).reduce(function (a, g) { const d = Object.keys(H[g]).sort(); a[g] = { n: d.length, from: d[0] || null }; return a; }, {}) };
+      } catch (e) {}
       await PUB.put("pub/f/uq_comp.js", JSON.stringify(sum), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=600, s-maxage=600" } });
       if (b.pb && typeof b.pb === "object" && JSON.stringify(b.pb).length < 400000) await PUB.put("pub/f/uq_pb.js", JSON.stringify({ at: now, pb: b.pb }), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=3600, s-maxage=3600" } });
       __compMem = { at: 0, v: null };

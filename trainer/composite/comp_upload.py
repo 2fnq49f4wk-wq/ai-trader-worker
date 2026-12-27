@@ -5,7 +5,7 @@ import requests
 HERE = os.path.dirname(os.path.abspath(__file__))
 j = json.load(open(os.path.join(HERE, "composite_latest.json")))
 rec = json.load(open(os.path.join(HERE, "composite_recipe.json")))
-body = {"model": j.get("model"), "scoredAt": j.get("scoredAt"), "markets": j.get("markets") or {}, "pb": rec.get("pb_stats")}
+body = {"model": j.get("model"), "scoredAt": j.get("scoredAt"), "markets": j.get("markets") or {}, "pb": rec.get("pb_stats"), "shadow": j.get("shadow")}
 for g, m in body["markets"].items():
     print("  ·", g, m.get("day"), m.get("policy"), "x%s" % m.get("exposure"), "top:", ",".join(b["s"] for b in (m.get("buy") or [])[:5]))
 r = requests.post(os.environ["BASE_URL"].rstrip("/") + "/api/uq-composite", json=body, headers={"x-train-key": os.environ["TRAIN_KEY"]}, timeout=60)

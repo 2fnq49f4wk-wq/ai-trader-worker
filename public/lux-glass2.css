@@ -759,7 +759,7 @@ html[lang="en"] body #page-positions:is(:not([data-pz]),[data-pz="all"]) .port-c
 @media (min-width:761px){html #page-detail .dv3-meta{max-width:240px;gap:8px}html #page-detail .dv3-meta .dv3-spark{flex:1 1 40px;width:auto;min-width:0}}
 html[data-theme="light"] body #page-nnviz #brain-studio{--bs-bg:transparent;--bs-bg2:rgba(255,255,255,.7);--bs-bg3:rgba(16,24,40,.05);--bs-line:rgba(16,24,40,.1);--bs-ink:#141a22;--bs-ink2:#4a5566;--bs-ink3:#667085;--bs-ok:#0d7a50;--bs-warn:#8a5a00;--bs-bad:#c02a3c;--bs-shade:#5a3dd6}
 html[data-theme="light"] body #page-nnviz #brain-studio .text-bg{color:#fff!important}
-html[lang="en"] .rail-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[lang="en"] .rail-tabs button{font-size:11px}
 @media (max-width:640px){body #page-positions .pz-asia .pz-don{flex-direction:column;align-items:stretch}body #page-positions .pz-asia .pz-dw{align-self:center}}
 #easyDash td.p b{font-size:13.5px}@media (min-width:761px){#easyDash .g2 .g2>div td.p.w,#easyDash .g2>table td.p.w{width:94px!important}}
 #easyDash .g2>.c:first-child>.g2{grid-template-columns:minmax(0,1fr)!important;gap:10px}
@@ -806,3 +806,4 @@ html[data-theme="light"] body #detailChart :is(text,tspan)[fill="#e8b339" i]{fil
 #page-macro:not([data-market-view="news"]) #marketNews[data-sector="all"] .news-sector:not(.nw-open)>.nw-hide{display:none!important}
 #page-macro:not([data-market-view="news"]) #marketNews[data-sector="all"] .news-sector:not(.nw-open)>.nw-more{display:block;width:calc(100% - 32px);margin:10px 16px 14px;min-height:44px;border:1px solid rgba(127,140,160,.28);border-radius:12px;background:rgba(127,140,160,.08);color:inherit;font:600 13.5px/1 inherit;font-family:inherit;cursor:pointer}
 .nw-more:active{background:rgba(127,140,160,.2)!important}}
+#aiRailPerf .rail-ai .tbl td.lb,#aiRailPerf .tbl td.lb{width:104px}#aiRailPerf .tbl td.lb{max-width:none;overflow:visible}

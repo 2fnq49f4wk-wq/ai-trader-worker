@@ -66,7 +66,7 @@
     '@container (max-width:640px){#pbObs .kx-rib{margin:0 -12px 8px;padding:12px 14px}#pbObs .kx-kpis{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px 0}#pbObs .kx-kpi{padding:0 10px;min-width:0}#pbObs .kx-h{padding:14px 14px 10px}#pbObs .kcf,#pbObs .kcm,#pbObs .kbt{padding:12px 12px 14px}#pbObs .kx-k dd{font-size:24px}#pbObs .kx-no{display:none}#pbObs .kx-hero .kx-rib{grid-row:1}#pbObs .kx-hero .ko-c{grid-row:2}}',
     '@media (max-width:700px){#pbObs .kx-no{display:none}#pbObs .kx-hero .kx-rib{grid-row:1}#pbObs .kx-hero .ko-c{grid-row:2}}',
     '#pbObs .kbt-u{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--k-line,rgba(128,128,128,.22));font-size:11.5px;color:var(--k-sub)}#pbObs .kbt-u b{font-weight:600}#pbObs .kbt-u em{font-style:normal}#pbObs .kbt-u em.kbt-lo{color:var(--k-warn)}',
-    '#pbObs>.k-bt,#pbObs>.k-uq,#pbObs>.k-pb{content-visibility:auto;contain-intrinsic-size:auto 560px}',   /* [V33.991] 화면 밖 표는 다가올 때 그린다 */
+    '#pbObs .k-bt,#pbObs .k-uq,#pbObs .k-pb{content-visibility:auto;contain-intrinsic-size:auto 560px}',   /* [V33.991] 화면 밖 표는 다가올 때 그린다 */
     '#pbObs .k-pb tr.sig td:first-child{color:var(--k-acc);font-weight:600}#pbObs .k-pb .k-h{flex-wrap:wrap;gap:8px}',
     '@media (max-width:760px){#pbObs{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}',
     '@container (max-width:640px){#pbObs .uqr{grid-template-columns:1fr auto;row-gap:3px}#pbObs .uqr .e,#pbObs .uqr .g{grid-column:1/-1}#pbObs .uqr .s{grid-row:1;grid-column:2}#pbObs .uqr.hd{display:none}}',
@@ -670,8 +670,7 @@
         esc(live.length ? L(live.map(function (k) { return cmName(k).split(' ').pop(); }).join('·') + ' 실전', live.map(function (k) { return cmName(k).split(' ').pop(); }).join(' · ') + ' live') : L('채점 대기', 'Awaiting scores')) + '</strong></div></div>' +
       '<div class="ko-side">' + card('03', 'LAYER 3 · ' + L('위험층', 'RISK'), '15', '%', L('종목 상한 · 약세 노출 ×0.6 · 낙폭 −15% ×0.5', 'per-name cap · bear exposure ×0.6 · −15% drawdown ×0.5')) +
         card('04', 'EXPOSURE · ' + L('목표 노출', 'TARGET'), live.length ? Math.round(100 * live.reduce(function (a, k) { return a + (+M[k].exposure || 0); }, 0) / live.length) : '—', live.length ? '%' : '', esc(exp), live.length ? 'on' : '') + '</div>' +
-      '<p class="ko-why">' + esc(L('여러 AI 를 한 모델로 합치지 않고 층으로 쌓습니다. 1층이 각자 순위를 내면 2층 메타 학습기가 그 순위들을 표본 밖 성적으로 섞어 종목마다 순위·승률·기대 5일 초과를 내고, 3층 위험층이 상위 종목을 같은 비중으로 담되 종목 15% · 지수 200일선 아래면 노출 60% · 계좌 낙폭 −15% 면 절반으로 줄입니다. 6.5일마다 교체합니다. 순위가 띠 밖으로 밀린 보유는 팔고, 남은 보유도 목표 비중으로 다시 맞춥니다.',
-        'Several AIs are stacked in layers instead of merged into one model. Layer 1 models each produce a ranking; the Layer 2 meta learner blends them by out-of-sample performance into a rank, win probability and expected 5-day excess for every stock; Layer 3 holds the top names at equal weight with a 15% per-name cap, 60% exposure when the index is below its 200-day line, and half size after a −15% account drawdown. It rotates every 6.5 days: holdings whose rank falls out of the keep band are sold, and the rest are resized to their target weight.')) +
+      '<p class="ko-why">' + esc(L('고르는 방법과 성적은 03 AI 성능 탭에 있습니다.', 'How it picks and how it performs: see tab 03.')) +
         (day ? ' <em>' + esc(L('채점일 ', 'Scored ') + day) + '</em>' : '') + '</p><div class="ko-dslot"></div></section>';
   }
   function compFlow() {
@@ -744,7 +743,7 @@
     var j = data;
     if (!mkSel) { var lu = (j.live || {}).us, lk = (j.live || {}).kr; mkSel = (lk && (!lu || lk.ts > lu.ts)) ? 'kr' : 'us'; }
     var keepX = {}; root.querySelectorAll('.k-strip').forEach(function (s, i) { keepX[i] = s.scrollLeft; });
-    root.innerHTML = compHero() + compFlow() + compMarkets() + compBT() + uqPanel() + pbBook();   // [V33.976] 종합 판단 AI 구조(옛 매매법 실시간 판정 칸은 미·한 신규 매수가 종합 판단으로 바뀌어 걷어냄)
+    root.innerHTML = '<div class="pbo-op">' + compHero() + compFlow() + compMarkets() + '</div><div class="pbo-pf"><h3 class="pbo-t">' + L('자세한 검증 지표', 'Detailed validation') + '</h3>' + compBT() + uqPanel() + pbBook() + '</div>';   /* [V33.1002] 성능 지표(백테스트·관문·매매법 성적)는 03 AI 성능 탭에서만 보인다 */   // [V33.976] 종합 판단 AI 구조(옛 매매법 실시간 판정 칸은 미·한 신규 매수가 종합 판단으로 바뀌어 걷어냄)
     root.querySelectorAll('.k-strip').forEach(function (s, i) { if (keepX[i]) s.scrollLeft = keepX[i]; });
     try { orbitMount(); } catch (e) {}
   }

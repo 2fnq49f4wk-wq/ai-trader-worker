@@ -55,5 +55,8 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
   chk(L.map((x) => x.s).join("") === "DABC" && L.slice(0, 3).every((x) => x.w === 0.15) && L[3].w === 0, "유지 종목 목표 = 노출÷K(상한 15%) · 정원 초과는 순위 낮은 쪽부터 0", "★비중 목표 계산★");
   chk(F.compAdjQty(100, 10, 100000, 0.05, 1) === 400 && F.compAdjQty(900, 10, 100000, 0.05, 1) === -400 && F.compAdjQty(450, 10, 100000, 0.05, 1) === 0 && F.compAdjQty(900, 10, 100000, 0, 1) === -900 && F.compAdjQty(950, 10, 100000, 0.0533, 100) === -400 && F.compAdjQty(100, 0, 100000, 0.05, 1) === 0, "수량 차이: 늘림·줄임·15% 안쪽 그대로·정리·100주 단위·시세 없음", "★비중 수량 계산★");
   chk(/await _adj\(false\);[\s\S]{0,200}Array\.isArray\(S\.pend\)/.test(SRC) && /await _adj\(true\);/.test(SRC) && /adj\(false\);\s*S\.last\.comp = true/.test(SRC), "줄이기 → 새 매수 → 늘리기 순서(미·한·중)", "★비중 맞춤 순서★"); }
+{ const f = new Function(grab("uqShadowAdd") + "\nreturn uqShadowAdd;")(), H = {}, L = ["A", "B"], SC = R("trainer/composite/score_composite.py");   // [V33.1002] C1 그림자
+  chk(f(H, { us: { day: "2026-12-28", k: 15, c1: L, v1: L } }) && !f(H, { us: { day: "2026-12-24", k: 15, c1: ["Z"], v1: L } }) && Object.keys(H.us).length === 1 && !f(H, { kr: { day: "2026-12-28", c1: [], v1: L } }), "그림자는 날마다 쌓고 지난 날은 못 고친다", "★그림자 기록★");
+  chk(!/shadow|c1/.test(SC.slice(SC.indexOf("out[g] = {"), SC.indexOf('"news_days": nd}'))) && !/uqShadow|shadow_c1/.test(grab("runCompositeLane") + grab("compLoad") + grab("asiaStep")), "그림자는 매수 목록·실전 차선에 들어가지 않는다", "★그림자가 매매에 쓰인다★"); }
 console.log(fails === 0 ? "\n✓ 종합 판단 AI 실전 계약 통과" : "\n✗ " + fails + "건 실패");
 process.exit(fails ? 1 : 0);
