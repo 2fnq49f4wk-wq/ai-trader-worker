@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.996";
+const _BUILD_VER = "V33.997";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -11827,6 +11827,7 @@ async function fetchDailyFull(symbol) {
   return { symbol: symbol, price: price, prevClose: prevClose,
     closes: closes.slice(-T), highs: highs.slice(-T), lows: lows.slice(-T),
     volumes: volumes.slice(-T), opens: opens.slice(-T), days: days.slice(-T),
+    cn: symbol.endsWith("=F") ? altContractOf(symbol, meta.shortName, meta.exchangeName, Date.now()) : undefined,   // [V33.997] 지금 야후가 주는 월물
     ret1y: ret1y, ret5y: ret5y, vol: vol, avgVol20: avgVol20 };
 }
 
@@ -26957,7 +26958,7 @@ async function executeBuyAlt(DB, sleeve, symbol, qty, price, signal, dailyAtr, c
     return cash;
   }
   try {
-    const posToSave = { qty: qty, avg: price, opened_ts: Date.now(), meta: { strategy: "swing", feePaid: fee, feeRemaining: fee, atrAtEntry: dailyAtr, stopPrice: stopPrice, peakPrice: price, signal: signal.name, signalMembers: signal.members || [signal.name], tp1Done: false, originalQty: qty } };
+    const posToSave = { qty: qty, avg: price, opened_ts: Date.now(), meta: { strategy: "swing", feePaid: fee, feeRemaining: fee, atrAtEntry: dailyAtr, stopPrice: stopPrice, peakPrice: price, signal: signal.name, signalMembers: signal.members || [signal.name], tp1Done: false, originalQty: qty, cn: signal.cn || undefined } };
     const stmtTrade = stmtRecordTrade(DB, { ts: Date.now(), market: mk, symbol: symbol, side: "BUY", qty: qty, price: price, pnl: null, pnl_pct: null, reason: "[RULE][" + sleeve.label + "-SWING] " + signal.name + " " + signal.detail });
     const stmtPos = stmtSavePosition(DB, mk, symbol, "swing", posToSave);
     await DB.batch([stmtTrade, stmtPos]);
@@ -27023,6 +27024,47 @@ async function executeSellAlt(DB, sleeve, symbol, pos, sellQty, price, reason, c
 // 실시간 슬리브 사이클 — 시세 fetch+저장+swing 매매. 거래시간 아니면 스킵.
 /* [V33.965] UNIFIED-Q 대체자산 그룹은 롤 갭 없는 ETF 로 배운다 — 사이트 원자재 선물 ↔ 같은 원자재 ETF(채권 ETF 는 같은 기호) */
 const UQ_ALT_MAP = { "GC=F": "GLD", "SI=F": "SLV", "PL=F": "PPLT", "HG=F": "CPER", "CL=F": "USO", "BZ=F": "BNO", "NG=F": "UNG", "ZW=F": "WEAT", "ZC=F": "CORN", "ZS=F": "SOYB" };
+/* [V33.997] ★선물 월물 교체를 손익으로 세지 않는다★ — 야후 연속선물(NG=F)은 어느 날 다음 월물로 바뀐다. 12-23 천연가스: 1월물 3.543 → 2월물 3.181,
+   1월물은 손절선 위였는데 −12.7% 손절로 팔렸다(−$2,363). 그래서 ① 산 월물(meta.cn)을 적고 ② 바뀌면 산 월물 자신의 시세로 청산 ③ 지표는 지금 월물 하나의 이력으로 계산한다.
+   이름에 월이 없는 상품(BZ=F)은 월물을 알 수 없어 종전 그대로. */
+const ALT_MON = { Jan: "F", Feb: "G", Mar: "H", Apr: "J", May: "K", Jun: "M", Jul: "N", Aug: "Q", Sep: "U", Oct: "V", Nov: "X", Dec: "Z" };
+function altContractOf(symbol, name, exch, now) {
+  const m = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[ -]+\d/.exec(String(name || ""));
+  if (!m || !/^(NYM|CMX|CBT|NYB)$/.test(String(exch || ""))) return null;
+  const d = new Date(now), mi = Object.keys(ALT_MON).indexOf(m[1]), y = d.getUTCFullYear() + (mi < d.getUTCMonth() - 1 ? 1 : 0);   // 이름이 잘려 연도가 안 올 때가 있어 월로 정한다
+  return symbol.replace("=F", "") + ALT_MON[m[1]] + String(y).slice(-2) + "." + exch;
+}
+/* cn 보다 k 달 앞 월물 */
+function altContractPrev(cn, k) {
+  const m = /^(.+)([FGHJKMNQUVXZ])(\d\d)(\..+)$/.exec(cn || ""); if (!m) return null;
+  const L = "FGHJKMNQUVXZ", n = L.indexOf(m[2]) + 12 * (+m[3]) - k;
+  return m[1] + L[((n % 12) + 12) % 12] + String(Math.floor(n / 12)).padStart(2, "0") + m[4];
+}
+/* 월물 하나의 일봉(격리 메모리 6시간 · 없으면 1시간 뒤 다시) */
+async function altContractDaily(cn, maxAge) {
+  const C = globalThis.__altCn || (globalThis.__altCn = {}), e = C[cn], now = Date.now();
+  if (e && now - e.at < (e.d ? maxAge : 3600000)) return e.d;
+  let d = null; try { d = await fetchDailyFull(cn); } catch (x) {}
+  C[cn] = { at: now, d: d }; return d;
+}
+/* 연속선물 이력(월물이 섞임) → 지금 월물의 이력 + 오늘 값 */
+function altSplice(dd, c) {
+  if (!dd || !c || !Array.isArray(c.days) || !Array.isArray(dd.days) || c.closes.length < 60) return dd;
+  const n = dd.days.length, last = c.days[c.days.length - 1], K = ["closes", "highs", "lows", "volumes", "opens", "days"], o = Object.assign({}, dd);
+  let i0 = n; while (i0 > 0 && dd.days[i0 - 1] >= last) i0--;
+  if (i0 === n || n - i0 > 10) return dd;                                                    // 두 이력이 이어지지 않으면 그대로
+  const keep = c.days.length - 1;                                                           // 월물 쪽 마지막 날부터는 방금 받은 봉을 쓴다
+  for (const k of K) o[k] = c[k].slice(0, keep).concat(dd[k].slice(i0)).slice(-320);
+  o.prevClose = o.closes.length >= 2 ? o.closes[o.closes.length - 2] : dd.prevClose;
+  return o;
+}
+/* 월물 기록이 없는 옛 보유 — 산 날의 연속선물 종가와 같은 종가를 가진 월물을 찾는다(없으면 지금 월물) */
+async function altContractAtOpen(pos, raw, cn) {
+  const day = _dayNumOf(_num(pos.opened_ts, Date.now())), at = function (d) { if (!d || !d.days) return null; for (let i = d.days.length - 1; i >= 0; i--) if (d.days[i] <= day) return day - d.days[i] <= 4 ? d.closes[i] : null; return null; };
+  const px = at(raw); if (!(px > 0)) return cn;
+  for (let k = 0; k <= 3; k++) { const s = k ? altContractPrev(cn, k) : cn, v = at(await altContractDaily(s, 6 * 3600000)); if (v > 0 && Math.abs(v / px - 1) < 0.001) return s; }
+  return cn;
+}
 async function runAltSleeveCycle(env, key, shared) {
   let _uqAlt = null; try { _uqAlt = uqFor(await uqLoad(env), "alt", Date.now()); } catch (e) {}
   const DB = env.DB;
@@ -27044,6 +27086,17 @@ async function runAltSleeveCycle(env, key, shared) {
   if (typeof cash[key] !== "number") cash[key] = (key === "bdkr") ? cfg.initialCashBDKR : (key === "bdus" ? cfg.initialCashBDUS : cfg.initialCashCM);
   const positions = await getPositions(DB, key);
   const swingRules = cfg.swingRules || {};
+  /* [V33.997] 이 슬리브의 전략은 swing 하나다 — 정합성 복구가 'rule' 로 잘못 되살린 금 2계약은 7월부터 손절·청산이 한 번도 평가되지 않았다. swing 으로 바로잡고 손절선을 채운다. */
+  for (const k of Object.keys(positions)) {
+    const p = positions[k]; if (!p || p.strategy === "swing" || !(p.qty > 0) || positions[p.symbol + "::swing"]) continue;
+    const old = p.strategy, mt = Object.assign({}, p.meta, { strategy: "swing" });
+    if (!(mt.stopPrice > 0)) mt.stopPrice = _swingStopPrice(p.avg, swingRules.stopLossPct || cfg.stopLoss || 5.0, null, 0);
+    try {
+      await DB.prepare("UPDATE positions SET strategy = 'swing', meta = ? WHERE market = ? AND symbol = ? AND strategy = ?").bind(JSON.stringify(mt), key, p.symbol, old).run();
+      delete positions[k]; p.strategy = "swing"; p.meta = mt; positions[p.symbol + "::swing"] = p;
+      await log(DB, "WARN", p.symbol, "[" + sleeve.label + "] 전략 이름 바로잡음 " + old + " → swing · 손절선 " + mt.stopPrice.toFixed(2));
+    } catch (e) { await log(DB, "ERROR", p.symbol, "[" + sleeve.label + "] 전략 이름 바로잡기 실패 " + e.message); }
+  }
   let tried = 0, bought = 0, sold = 0, fetchFail = 0;
   const _aiReadyAlt = (shared && shared.aiReady !== undefined) ? shared.aiReady : await mlAiReadyState(DB);   // [V12.106] AI 가동중이면 규칙엔진 신규매수 차단(청산은 유지)
   const BATCH = 6;
@@ -27060,8 +27113,9 @@ async function runAltSleeveCycle(env, key, shared) {
   for (const item of fetched) {
     const symbol = item.symbol; tried++;
     try {
-      const dd = item.daily && item.daily.data ? item.daily.data : item.daily;
-      if (!dd || !dd.closes) { fetchFail++; continue; }
+      const _raw = item.daily && item.daily.data ? item.daily.data : item.daily;
+      if (!_raw || !_raw.closes) { fetchFail++; continue; }
+      const _cn = _raw.cn || null, dd = _cn ? altSplice(_raw, await altContractDaily(_cn, 6 * 3600000)) : _raw;   // [V33.997]
       const closes = dd.closes, highs = dd.highs || null, lows = dd.lows || null;
       const price = dd.price, prevClose = dd.prevClose || price;
       const dayPct = prevClose ? ((price - prevClose) / prevClose) * 100 : 0;
@@ -27075,6 +27129,18 @@ async function runAltSleeveCycle(env, key, shared) {
       if (dailyRsi == null) continue;
       const posKey = symbol + "::swing";
       const held = positions[posKey];
+      if (held && _cn) {   // [V33.997] 산 월물 ≠ 지금 월물 → 산 월물의 시세로 청산하고 이번 회차는 다시 사지 않는다
+        held.meta = held.meta || {};
+        if (!held.meta.cn) { held.meta.cn = await altContractAtOpen(held, _raw, _cn); await savePosition(DB, key, symbol, "swing", held); }
+        if (held.meta.cn !== _cn) {
+          if (!_canExec) continue;
+          const o = await altContractDaily(held.meta.cn, 60000);
+          if (!o || !(o.price > 0)) { await logEvery(DB, "WARN", "altroll:" + symbol, symbol, "[" + sleeve.label + "] 월물 교체 — 산 월물 " + held.meta.cn + " 시세를 못 받아 청산 보류", 3600000); continue; }
+          await log(DB, "INFO", symbol, "[" + sleeve.label + "] 월물 교체 " + held.meta.cn + " " + o.price + " → " + _cn + " " + price);
+          await executeSellAlt(DB, sleeve, symbol, held, held.qty, o.price, "ROLL 월물 교체 " + ((o.price / held.avg - 1) * 100).toFixed(2) + "%", cfg, cash);
+          sold++; continue;
+        }
+      }
       if (held) {
         if (held.meta && held.meta.peakPrice != null && price > held.meta.peakPrice) { held.meta.peakPrice = price; try { await savePosition(DB, key, symbol, "swing", held); } catch (e) {} }
         else if (held.meta && held.meta.peakPrice == null) { held.meta.peakPrice = Math.max(held.avg, price); try { await savePosition(DB, key, symbol, "swing", held); } catch (e) {} }
@@ -27122,7 +27188,7 @@ async function runAltSleeveCycle(env, key, shared) {
       if (qty === 0) { const onePrice = price * (1 + feeRate); if (onePrice <= cash[key] * 0.10) qty = 1; }
       const totalCost = qty * price * (1 + feeRate);
       if (qty > 0 && totalCost <= cash[key]) {
-        await executeBuyAlt(DB, sleeve, symbol, qty, price, best, dailyAtr, cfg, cash);
+        await executeBuyAlt(DB, sleeve, symbol, qty, price, Object.assign({}, best, { cn: _cn }), dailyAtr, cfg, cash);
         bought++;
         positions[posKey] = { symbol: symbol, strategy: "swing", qty: qty, avg: price, opened_ts: Date.now(), meta: {} };
       }
@@ -37263,7 +37329,7 @@ async function handleRequest(request, env, ctx, _inner) {
         // 전략 태그를 원장 reason 에서 되찾는다: "[AI][TREND] ..." → trend
         let strat = "swing";
         for (let i = lots.length - 1; i >= 0; i--) {
-          const m = /\]\[([A-Z_]+)\]/.exec(lots[i].reason) || /\[([A-Z_]+)\]/.exec(lots[i].reason);
+          const m = /\]\[(?:[A-Z]+-)?([A-Z_]+)\]/.exec(lots[i].reason) || /\[(?:[A-Z]+-)?([A-Z_]+)\]/.exec(lots[i].reason);   // [V33.997] '[RULE][CM-SWING]' 의 하이픈을 못 읽어 'rule' 이 됐다
           if (m && m[1]) { strat = m[1].toLowerCase(); break; }
         }
         const avg = net > 0 ? cost / net : 0;
@@ -54556,6 +54622,7 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
       if ((pp.days || [1, 2, 3, 4, 5]).indexOf(_t.day) >= 0 && _t.totalMin >= pp.a && _t.totalMin < pp.b) { openTs = (now - now % 60000) - (_t.totalMin - pp.a) * 60000; break; }
     }
   } catch (e) {}
+  if (openTs > 0 && market === "kr" && now - _num(globalThis.__ktAt, 0) > 6 * 3600000) { globalThis.__ktAt = now; try { await krTurnoverGet(DB, mcfg, true); } catch (e) {} }   // [V33.997] 한국 회전 표시 — 종합 판단은 이 계산을 안 지나 12-14 값에 멈춰 있었다(표시용 · 6시간)
   if (!(openTs > 0)) return await _skip("정규장 밖");   // 정규장 밖 — 사지도 팔지도 않는다(시간외 체결 비용·얇은 호가)
   const _px = async function (sym) {
     try { const q = await getState(DB, "quote:" + sym, null); if (q && q.price > 0 && now - _num(q.ts, 0) < 30 * 60000 && _num(q.ts, 0) >= openTs) return q.price; } catch (e) {}
