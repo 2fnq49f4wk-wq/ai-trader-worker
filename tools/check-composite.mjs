@@ -50,5 +50,10 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
   chk(f({ day: "2026-12-24" }, "2026-12-23", n) && !f({ day: "2026-12-23" }, "2026-12-24", n) && !f({ day: "2026-12-24" }, "2026-12-24", n) && !f({ day: "2027-01-05" }, "2026-12-24", n) && !f(null, "2026-12-24", n), "더 옛 채점은 새 채점을 못 덮는다(같은 날·미래 날짜는 덮는다)", "★채점일이 되감긴다★");
   chk((SRC.match(/uqKeepPrev\(pm, m\.day, now\)/g) || []).length === 2, "종합·통합 두 저장 경로 모두 적용", "★저장 경로 하나가 빠졌다★");
   chk(/cron: "23 \*\/3 \* \* \*"/.test(W) && /needs\.due\.outputs\.due == '1'/.test(W), "3시간마다 확인하고 밀린 시장이 있을 때만 채점", "★채점 예약 관문이 빠졌다★"); }
+{ const SRC = R("src/index.js"), F = new Function("_num", grab("compAdjList") + grab("compAdjQty") + "\nreturn { compAdjList, compAdjQty };")((v, d) => (typeof v === "number" && isFinite(v) ? v : d));   // [V33.999] 교체일 비중 맞춤
+  const m = { buy: Array.from({ length: 3 }, () => ({})), exposure: 0.6, scores: { A: 0.9, B: 0.8, C: 0.7, D: 0.95 } }, L = F.compAdjList(m, ["A", "B", "C", "D"]);
+  chk(L.map((x) => x.s).join("") === "DABC" && L.slice(0, 3).every((x) => x.w === 0.15) && L[3].w === 0, "유지 종목 목표 = 노출÷K(상한 15%) · 정원 초과는 순위 낮은 쪽부터 0", "★비중 목표 계산★");
+  chk(F.compAdjQty(100, 10, 100000, 0.05, 1) === 400 && F.compAdjQty(900, 10, 100000, 0.05, 1) === -400 && F.compAdjQty(450, 10, 100000, 0.05, 1) === 0 && F.compAdjQty(900, 10, 100000, 0, 1) === -900 && F.compAdjQty(950, 10, 100000, 0.0533, 100) === -400 && F.compAdjQty(100, 0, 100000, 0.05, 1) === 0, "수량 차이: 늘림·줄임·15% 안쪽 그대로·정리·100주 단위·시세 없음", "★비중 수량 계산★");
+  chk(/await _adj\(false\);[\s\S]{0,200}Array\.isArray\(S\.pend\)/.test(SRC) && /await _adj\(true\);/.test(SRC) && /adj\(false\);\s*S\.last\.comp = true/.test(SRC), "줄이기 → 새 매수 → 늘리기 순서(미·한·중)", "★비중 맞춤 순서★"); }
 console.log(fails === 0 ? "\n✓ 종합 판단 AI 실전 계약 통과" : "\n✗ " + fails + "건 실패");
 process.exit(fails ? 1 : 0);

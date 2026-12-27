@@ -670,8 +670,8 @@
         esc(live.length ? L(live.map(function (k) { return cmName(k).split(' ').pop(); }).join('·') + ' 실전', live.map(function (k) { return cmName(k).split(' ').pop(); }).join(' · ') + ' live') : L('채점 대기', 'Awaiting scores')) + '</strong></div></div>' +
       '<div class="ko-side">' + card('03', 'LAYER 3 · ' + L('위험층', 'RISK'), '15', '%', L('종목 상한 · 약세 노출 ×0.6 · 낙폭 −15% ×0.5', 'per-name cap · bear exposure ×0.6 · −15% drawdown ×0.5')) +
         card('04', 'EXPOSURE · ' + L('목표 노출', 'TARGET'), live.length ? Math.round(100 * live.reduce(function (a, k) { return a + (+M[k].exposure || 0); }, 0) / live.length) : '—', live.length ? '%' : '', esc(exp), live.length ? 'on' : '') + '</div>' +
-      '<p class="ko-why">' + esc(L('여러 AI 를 한 모델로 합치지 않고 층으로 쌓습니다. 1층이 각자 순위를 내면 2층 메타 학습기가 그 순위들을 표본 밖 성적으로 섞어 종목마다 순위·승률·기대 5일 초과를 내고, 3층 위험층이 상위 종목을 같은 비중으로 담되 종목 15% · 지수 200일선 아래면 노출 60% · 계좌 낙폭 −15% 면 절반으로 줄입니다. 6.5일마다 교체하고, 순위가 띠 밖으로 밀린 보유만 팝니다.',
-        'Several AIs are stacked in layers instead of merged into one model. Layer 1 models each produce a ranking; the Layer 2 meta learner blends them by out-of-sample performance into a rank, win probability and expected 5-day excess for every stock; Layer 3 holds the top names at equal weight with a 15% per-name cap, 60% exposure when the index is below its 200-day line, and half size after a −15% account drawdown. It rotates every 6.5 days and sells only holdings whose rank falls out of the keep band.')) +
+      '<p class="ko-why">' + esc(L('여러 AI 를 한 모델로 합치지 않고 층으로 쌓습니다. 1층이 각자 순위를 내면 2층 메타 학습기가 그 순위들을 표본 밖 성적으로 섞어 종목마다 순위·승률·기대 5일 초과를 내고, 3층 위험층이 상위 종목을 같은 비중으로 담되 종목 15% · 지수 200일선 아래면 노출 60% · 계좌 낙폭 −15% 면 절반으로 줄입니다. 6.5일마다 교체합니다. 순위가 띠 밖으로 밀린 보유는 팔고, 남은 보유도 목표 비중으로 다시 맞춥니다.',
+        'Several AIs are stacked in layers instead of merged into one model. Layer 1 models each produce a ranking; the Layer 2 meta learner blends them by out-of-sample performance into a rank, win probability and expected 5-day excess for every stock; Layer 3 holds the top names at equal weight with a 15% per-name cap, 60% exposure when the index is below its 200-day line, and half size after a −15% account drawdown. It rotates every 6.5 days: holdings whose rank falls out of the keep band are sold, and the rest are resized to their target weight.')) +
         (day ? ' <em>' + esc(L('채점일 ', 'Scored ') + day) + '</em>' : '') + '</p><div class="ko-dslot"></div></section>';
   }
   function compFlow() {
@@ -696,7 +696,7 @@
         L('알라딘식 리스크 엔진 · 섹터 35% · 호가 확인은 그대로', 'Aladdin-style risk engine · 35% sector cap · order-book check kept')]) +
       '<i class="kcf-a" aria-hidden="true"></i>' +
       box('04', 'EXECUTION', L('실행', 'Execution'), [
-        L('정규장 시작 10분 뒤 매수 · 6.5일마다 교체', 'Buys 10 min after the open · rotates every 6.5 days'),
+        L('정규장 시작 10분 뒤 매수 · 6.5일마다 교체·비중 맞춤', 'Buys 10 min after the open · rotates and resizes every 6.5 days'),
         L('유지 띠: 순위 q ≥ 1 − 2K/N 이면 보유', 'Keep band: hold while rank q ≥ 1 − 2K/N'),
         L('재난 손절 −15% · 미·한 신규 매수는 이 경로만', 'Disaster stop −15% · the only new-buy path in US/KR')], 'ex') +
       '</div></section>';

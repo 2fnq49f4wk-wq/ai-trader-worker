@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.998";
+const _BUILD_VER = "V33.1000";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24063,7 +24063,30 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
   S.last = { t: now, eq: Math.round(eq), idxDay: idxDay, idxM15: idxM15 == null ? null : +idxM15.toFixed(2), frozen: !!frozen, brake: brake, inWin: inWin, cand: [] };
   if (CPL) {
     /* [V33.976] 종합 판단 매수 — 교체일에 상위 K(아직 안 가진 것)를 목록으로 정하고(S.compPend), 호가 확인·로트 100 으로 산다. 못 산 것은 다음 단계에 다시(교체일 목록 안에서만) */
-    if (S.compRebDue) { const _kept = Object.keys(S.pos || {}).filter(function (k) { return S.pos[k] && S.pos[k].q > 0; }).length; S.compPend = cp.buy.filter(function (b) { return !S.pos[b.s]; }).slice(0, Math.max(0, cp.buy.length - _kept)).map(function (b) { return { s: b.s, w: b.w, q: b.q }; }); S.compReb = now; S.compRebDay = cp.day; }   // [V33.983] 빈 자리(K − 유지 보유)만
+    if (S.compRebDue) { const _kept = Object.keys(S.pos || {}).filter(function (k) { return S.pos[k] && S.pos[k].q > 0; }).length; S.compPend = cp.buy.filter(function (b) { return !S.pos[b.s]; }).slice(0, Math.max(0, cp.buy.length - _kept)).map(function (b) { return { s: b.s, w: b.w, q: b.q }; }); S.compAdj = compAdjList(cp, Object.keys(S.pos || {}).filter(function (k) { return S.pos[k] && S.pos[k].q > 0; })); S.compAdjAt = now; S.compReb = now; S.compRebDay = cp.day; }   // [V33.983] 빈 자리(K − 유지 보유)만
+    /* [V33.999] 유지 종목 비중 맞춤 — grow=false 줄이기(새 매수 전) · true 늘리기(새 매수 뒤). 100주 단위 · T+1 · 하루까지 다시 시도 */
+    const adj = function (grow) {
+      if (frozen || !inWin || !Array.isArray(S.compAdj) || !S.compAdj.length) return;
+      if (now - _num(S.compAdjAt, 0) > 86400000 * 1.2) { S.compAdj = []; return; }
+      const left = [];
+      for (const a of S.compAdj) {
+        const p = S.pos[a.s], v = q[a.s]; if (!p) continue; if (!v || !(v[0] > 0)) { left.push(a); continue; }
+        const d = compAdjQty(p.q, v[0], eq * 0.995, a.w, R.lot); if (!d) continue;
+        if (d < 0) {
+          if (grow) continue; if (A.t1 && p.day === L.day) { left.push(a); continue; }
+          const n = -d, fill = v[0] * (1 - A.slip); S.cash += fill * n * (1 - A.sellFee);
+          acts.push({ t: now, side: "S", s: a.s, nm: p.nm || "", q: n, px: +fill.toFixed(4), pnl: +(((fill * (1 - A.sellFee)) / (p.px * (1 + A.buyFee)) - 1) * 100).toFixed(2), why: a.w > 0 ? "비중 맞춤(줄임)" : "정원 초과 정리" });
+          p.q -= n; if (!(p.q > 0)) delete S.pos[a.s];
+        } else {
+          if (!grow) { left.push(a); continue; }
+          const bx = v[0] * (1 + A.slip), n = Math.min(d, Math.floor(S.cash / (bx * R.lot * (1 + A.buyFee))) * R.lot); if (!(n > 0)) continue;
+          S.cash -= bx * n * (1 + A.buyFee); p.px = +((p.px * p.q + bx * n) / (p.q + n)).toFixed(4); p.q += n; p.day = L.day;
+          acts.push({ t: now, side: "B", s: a.s, nm: p.nm || "", q: n, px: +bx.toFixed(4), why: "비중 맞춤(늘림)" });
+        }
+      }
+      S.compAdj = left;
+    };
+    adj(false);
     S.last.comp = true; S.last.cand = (S.compPend || []).slice(0, 5).map(function (b) { return { s: b.s, q: b.q, w: b.w }; });
     if (!frozen && inWin && Array.isArray(S.compPend) && S.compPend.length) {
       const left = [];
@@ -24087,6 +24110,7 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
       }
       S.compPend = left;
     }
+    adj(true);
   } else if (!frozen && inWin && !brake && Object.keys(S.pos).length < R.maxPos && s15 && s5 && idxDay >= R.idxDayMin && idxM15 != null && idxM15 >= R.idxM15Min) {
     const mc = []; for (const s in q) if (s !== A.idx && q[s] && q[s][3] > 0) mc.push(q[s][3]); mc.sort(function (a, b) { return a - b; });
     const med = mc.length ? mc[Math.floor(mc.length / 2)] : 0, cands = [];
@@ -24159,6 +24183,19 @@ function compKeep(m, sym) {
   const sc = m && m.scores ? m.scores[sym] : null; if (sc == null) return false;
   const N = Math.max(1, Object.keys(m.scores).length), K = Math.max(1, m.buy.length);
   return +sc >= 1 - 2 * K / N;
+}
+/* [V33.999] ★교체일에 유지 종목도 목표 비중으로★(사용자 12-27 "권장안대로") — 백테스트(topk_weights)는 교체마다 전 종목을 노출÷K 로 맞추는데 실전은 새로 사는 종목에만 적용했다
+   (12-24 미국 노출 ×1.0 인데 유지 종목은 옛 ×0.6 크기 · 한국은 14종으로 설계 60% 를 넘겨 71%). 순위가 낮은 정원 초과분은 0(판다). 순수 함수 — 게이트가 그대로 돌린다. */
+function compAdjList(m, heldSyms) {
+  const K = Math.max(1, m.buy.length), sc = m.scores || {}, w = Math.min(0.15, _num(m.exposure, 1) / K);
+  return heldSyms.slice().sort(function (a, b) { return (_num(sc[b], 0) - _num(sc[a], 0)) || (a < b ? -1 : 1); }).map(function (s, i) { return { s: s, w: i < K ? w : 0 }; });
+}
+/* 목표와의 차이(주 수 · lot 단위) — 목표의 15% 안쪽 차이는 비용만 들어 그대로 둔다 */
+function compAdjQty(qty, px, eq, w, lot) {
+  if (!(px > 0) || !(eq > 0) || !(qty > 0)) return 0;
+  if (!(w > 0)) return -qty;
+  const tg = eq * w / px, d = tg - qty; if (Math.abs(d) < tg * 0.15) return 0;
+  const n = Math.trunc(d / lot) * lot; return n < 0 ? Math.max(n, -qty) : n;
 }
 async function uqLoad(env) {
   if (Date.now() - __uqMem.at < 600000) return __uqMem.v;
@@ -35003,6 +35040,22 @@ async function handleRequest(request, env, ctx, _inner) {
       });
     }
     /* [V33.976] 종합 판단 AI(스택 3층) — GET = 화면 요약(swrJson 10분 · PUB) · POST = GitHub Actions 채점 결과(학습 키) → R2 uq/composite.json(워커 실전) + PUB 요약 */
+    /* [V33.1000] AI 성능(03 탭) — 시장별 날짜별 총자산(eqh · 아시아 계좌 요약) + 지수 종가. 30분 사본(사람 수와 무관) · 계산은 화면이 한다 */
+    if (path === "/api/ai-perf") {
+      return await swrJson("ai:perf", 30 * 60000, 24 * 3600000, async function () {
+        const IX = { us: [["^GSPC", "S&P 500"], ["^IXIC", "나스닥"], ["^DJI", "다우"]], kr: [["^KS11", "코스피"], ["^KQ11", "코스닥"]], jp: [["^N225", "닛케이 225"]], cn: [["000001.SS", "상해종합"]] };
+        const S0 = await getStates(env.DB, ["eqh:us", "eqh:kr", "cfg"]), ai = {}, ix = {};
+        const cfg0 = migrateCfgToMarkets(Object.assign({}, DEFAULT_CFG, S0.cfg || {}));
+        for (const g of ["us", "kr"]) { const h = Array.isArray(S0["eqh:" + g]) ? S0["eqh:" + g] : []; if (h.length) ai[g] = [[new Date(Date.parse(h[0][0] + "T00:00:00Z") - 86400000).toISOString().slice(0, 10), _initialCashFor(cfg0, g)]].concat(h); }
+        for (const g of ["jp", "cn"]) { try { const o = await env.PUB.get("pub/f/ai_" + g + ".js"), j = o ? JSON.parse(await o.text()) : null, h = (j && j.eqh) || []; if (h.length) ai[g] = [[new Date(Date.parse(h[0][0] + "T00:00:00Z") - 86400000).toISOString().slice(0, 10), j.start]].concat(h); } catch (e) {} }
+        const d0 = Object.keys(ai).reduce(function (m, g) { return ai[g][0][0] < m ? ai[g][0][0] : m; }, "9999"), from = new Date(Date.parse((d0 === "9999" ? "2026-06-08" : d0) + "T00:00:00Z") - 8 * 86400000).toISOString().slice(0, 10);
+        const all = []; for (const g in IX) for (const x of IX[g]) all.push([g, x]);
+        const got = await Promise.all(all.map(async function (q) { try { const d = await fetchDailyFull(q[1][0]); return d.days.map(function (n, i) { return [new Date(n * 86400000).toISOString().slice(0, 10), +(+d.closes[i]).toFixed(2)]; }).filter(function (x) { return x[0] >= from; }); } catch (e) { return null; } }));
+        all.forEach(function (q, i) { if (got[i] && got[i].length) (ix[q[0]] || (ix[q[0]] = [])).push({ n: q[1][1], p: got[i] }); });
+        if (!ix.us || !ai.us) throw new Error("성능 자료 부족");
+        return { ts: Date.now(), newAi: "2026-12-15", ai: ai, ix: ix };
+      });
+    }
     if (path === "/api/uq-composite" && request.method === "GET") {
       return await swrJson("uq:comp", 10 * 60000, 24 * 3600000, async function () {
         let j = null; try { const o = env.PUB && await env.PUB.get("pub/f/uq_comp.js"); j = o ? JSON.parse(await o.text()) : null; } catch (e) {}
@@ -54654,17 +54707,45 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
     const hs = new Set(held.map(function (p) { return p.symbol; }));
     /* [V33.983] 빈 자리만 채운다(학습 백테스트 topk_weights 와 같게: 유지 띠 보유 + 새것 = K) — 종전: 유지한 것과 별개로 상위 K 중 안 가진 것을 다 사서 한국 2차 교체 뒤 14종(노출 70% · 목표 60%) */
     const kept = held.filter(function (p) { return !sold.has(p.symbol); }).length, slots = Math.max(0, m.buy.length - kept);
+    S.adj = compAdjList(m, held.filter(function (p) { return !sold.has(p.symbol); }).map(function (p) { return p.symbol; })); S.adjAt = now;   // [V33.999]
     S.pend = m.buy.filter(function (b) { return !hs.has(b.s); }).slice(0, slots).map(function (b) { return { s: b.s, w: b.w, q: b.q, p: b.p, e5: b.e5 }; });
     S.reb = now; S.day = m.day; S.exp = m.exposure;
     await log(DB, "INFO", null, "[COMP] " + market.toUpperCase() + " 교체 " + m.day + " · 노출 ×" + m.exposure + (S.brake ? " · 낙폭 브레이크 ×" + B[2] : "") + " · 살 목록 " + S.pend.length + " · 보유 " + held.length);
   }
+  // ── [V33.999] 유지 종목 비중 맞춤 ── 줄이기 먼저(현금이 생긴다) · 늘리기는 새 매수 뒤 · 시세가 없던 종목은 다음 회차에(하루까지)
+  /* 크기 기준 = 시장 총자산. 옛 엔진 보유가 현금을 묶고 있으면 쓸 수 있는 돈(종합 판단 보유 + 현금)을 K 종목에 고르게 나눈다(뒤쪽 종목만 못 사는 일이 없게) */
+  let _cv = 0; for (const k in positions) { const p = positions[k]; if (p && p.strategy === "comp" && p.qty > 0) _cv += p.qty * ((await _px(p.symbol)) || p.avg); }
+  const _eqC = Math.min(equity, (_cv + Math.max(0, _num(cash && cash[market], 0))) / Math.max(0.05, _num(m.exposure, 1) * brakeMult)) * 0.99;
+  const _adj = async function (grow) {
+    if (!Array.isArray(S.adj) || !S.adj.length || now - openTs < COMP.openDelayMin * 60000) return;
+    if (now - _num(S.adjAt, 0) > 86400000) { S.adj = []; return; }
+    const left = [];
+    for (const a of S.adj) {
+      const p = positions[a.s + "::comp"]; if (!p || !(p.qty > 0) || sold.has(a.s)) continue;
+      const px = await _px(a.s); if (!(px > 0)) { left.push(a); continue; }
+      const d = compAdjQty(p.qty, px, _eqC, a.w * brakeMult, 1); if (!d) continue;
+      if (d < 0) {
+        if (grow) continue;
+        const r = await executeSell(DB, market, a.s, p, -d, px, "[COMP] " + (a.w > 0 ? "비중 맞춤(줄임) → " + (a.w * brakeMult * 100).toFixed(1) + "%" : "정원 초과 정리(순위 낮은 쪽)"), mcfg, cash);
+        if (r && r.cash != null) cash = r.cash;
+      } else {
+        if (!grow) { left.push(a); continue; }
+        if (o && o.dailyLoss) { left.push(a); continue; }
+        const c0 = cash, sig = { name: "COMPOSITE", isComp: true, detail: "비중 맞춤(늘림) → " + (a.w * brakeMult * 100).toFixed(1) + "% (" + m.day + ")" };
+        cash = await executeBuy(DB, market, a.s, "comp", d, px, sig, null, mcfg, cash, { stopPctOverride: COMP.stopPct, equity: equity });
+        if (cash === c0) left.push(a);
+      }
+    }
+    S.adj = left;
+  };
+  await _adj(false);
   // ── 매수 ──
   if (!(o && o.dailyLoss) && Array.isArray(S.pend) && S.pend.length && now - openTs >= COMP.openDelayMin * 60000) {
-    const cap = await mktRiskCapital(DB, mcfg, market), left = [];
+    const left = [];
     for (const b of S.pend) {
       if (positions[b.s + "::comp"] && positions[b.s + "::comp"].qty > 0) continue;
       const px = await _px(b.s); if (!(px > 0)) { left.push(b); continue; }
-      const qty = Math.floor((cap > 0 ? cap : equity) * Math.min(b.w, 0.15) * brakeMult / px);
+      const qty = Math.floor(_eqC * Math.min(b.w, 0.15) * brakeMult / px);
       if (qty <= 0) continue;
       const sig = { name: "COMPOSITE", isComp: true, detail: "순위 상위 " + Math.max(1, Math.round((1 - b.q) * 100)) + "% · 승률 " + Math.round(_num(b.p, 0.5) * 100) + "% · 기대 5일 초과 " + _num(b.e5, 0).toFixed(2) + "% · 비중 " + Math.round(b.w * brakeMult * 1000) / 10 + "% (" + m.day + ")" };
       const c0 = cash;
@@ -54673,6 +54754,7 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
     }
     S.pend = left;
   }
+  await _adj(true);
   if (JSON.stringify(ST) !== S0) await setState(DB, "comp_state", ST);
   return cash;
 }

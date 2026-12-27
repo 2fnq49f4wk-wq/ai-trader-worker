@@ -13,7 +13,7 @@
   window.luxBrainView = function (view) {
     if (view === 'models') { window.luxBrainView('operations'); requestAnimationFrame(function () { var b = document.getElementById('brain-studio'); if (b) { studio(function () {}); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }); return; }
     if (view === 'playbook') view = 'operations';   // [V33.612] 00 탭은 01 작동 화면에 합쳤다(옛 기억값)
-    if (!brain || ['operations', 'models', 'research'].indexOf(view) < 0) return;
+    if (!brain || ['operations', 'models', 'research', 'perf'].indexOf(view) < 0) return;
     var keepY = window.scrollY || document.documentElement.scrollTop || 0;
     var keepLocal = brain.scrollTop || 0;
     brain.setAttribute('data-brain-view', view);
@@ -21,6 +21,7 @@
     // Existing renderers need visible dimensions after a view is revealed.
     // [V33.466] Brain Studio 가 붙으면 옛 렌더러(무거운 캔버스)는 돌리지 않는다. 못 붙으면 옛 화면으로.
     if (view === 'operations') pbObs();
+    if (view === 'perf') aiPerf();
     if (view === 'models') requestAnimationFrame(function () {
       studio(function (ok) {
         /* [V33.621] 못 붙어도 옛 구조 창(openNnViz)으로 떨어지지 않는다 — '불러오는 중 / 다시 시도' 가 그 자리를 지킨다(사용자 10/15 "로딩 안 되면 옛날 디자인") */
@@ -29,6 +30,15 @@
       });
     });
   };
+  /* [V33.1000] 03 AI 성능 — 처음 열 때만 /ai-perf.js 를 받는다 */
+  var apSt = 0;
+  function aiPerf() {
+    var el = document.getElementById('aiPerf'); if (!el) return;
+    if (window.AiPerf) { window.AiPerf.mount(el); return; }
+    if (apSt) return; apSt = 1; el.innerHTML = '<div style="padding:40px 10px;text-align:center">불러오는 중…</div>';
+    var m = document.querySelector('meta[name="lux-build"]'), sc = document.createElement('script'); sc.src = '/ai-perf.js?v=' + encodeURIComponent(m ? m.content : '');
+    sc.onload = function () { if (window.AiPerf) window.AiPerf.mount(el); }; sc.onerror = function () { apSt = 0; sc.remove(); }; document.head.appendChild(sc);
+  }
   /* [V33.609·612] 매매법 AI 실시간 판정(01 작동 화면) — 처음 보일 때 /playbook-observatory.js 를 불러와 #pbObs 에 붙인다 */
   var pbState = 0;
   function pbObs() {

@@ -764,3 +764,45 @@ html[lang="en"] .rail-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 #easyDash td.p b{font-size:13.5px}@media (min-width:761px){#easyDash .g2 .g2>div td.p.w,#easyDash .g2>table td.p.w{width:94px!important}}
 #easyDash .g2>.c:first-child>.g2{grid-template-columns:minmax(0,1fr)!important;gap:10px}
 @media (min-width:761px){#easyDash .g2>table td.k{width:44px!important}#easyDash .g2>table td.k svg{width:40px!important}}
+/* [V33.999] ★라이트 모드 글씨 대비★(사용자 12-27 "배경도 밝은데 글씨도 밝다") — 라이트에서만 회색·빨강·파랑·초록 글자색을 진하게(실측 137종 887곳이 4.5 미만). 다크·글라스는 그대로 */
+html[data-theme="light"]{--t2:#3f4a5a;--t3:#525d6e;--dim:#525d6e;--muted:#525d6e}
+html[data-theme="light"] body #easyDash{--e-m:#3d4763;--e-mm:#525c78;--e-up:#c81e33;--e-dn:#1a5ac8;--e-acc:#0a7560}
+html[data-theme="light"] body :is(#page-macro,#page-positions,#page-trades){--m2-m:#434e5e;--m2-mm:#545f70;--m2-up:#c81e33;--m2-dn:#1a5ac8;--m2-acc:#0a7560;--mk-muted:#4f4f4f}
+html[data-theme="light"] body #pbObs{--k-sub:#434e5e;--k-dim:#566173;--k-good:#0a7048;--k-bad:#b82533;--k-warn:#855800}
+html[data-theme="light"] body :is(.news-src,.news-pub,.nw-ph){color:#4e596a!important;opacity:1!important}
+html[data-theme="light"] body #page-macro :is(.macro-disclaimer,#macroStamp,#macroStamp span,#fxStamp,.ind-name small,.relday,.nextday span){color:#545f70!important}
+html[data-theme="light"] body #page-macro .market-sectors button[aria-pressed="true"]{background:#0a7560!important;border-color:#0a7560!important;color:#fff!important}
+html[data-theme="light"] body #page-macro .news-sector-chip.pos,html[data-theme="light"] body #page-macro .np.pos{color:#b81a2e!important}
+html[data-theme="light"] body #easyDash .pill.up{background:#d3263b}html[data-theme="light"] body #easyDash .pill.dn{background:#1f66d6}
+html[data-theme="light"] body #easyDash :is(.up,.wr.up,.d.up,i.up,.wr.up span):not(.pill){color:#c81e33!important}html[data-theme="light"] body #easyDash :is(.dn,.d.dn,i.dn,.wr.dn span):not(.pill){color:#1a5ac8!important}
+html[data-theme="light"] body #easyDash .ezt button:not(.on){color:#525c78!important}
+html[data-theme="light"] body #easyDash :is(.seg button.on,.chips button.on){background:#1f5fd6!important;color:#fff!important}
+html[data-theme="light"] body .ezixt i.up{color:#c81e33!important}html[data-theme="light"] body .ezixt i.dn{color:#1a5ac8!important}
+html[data-theme="light"] body #page-positions :is(.pos,.up,.pza-r.pos):not(button){color:#c81e33!important}html[data-theme="light"] body #page-positions :is(.neg,.dn,.pza-r.neg):not(button){color:#1a5ac8!important}
+html[data-theme="light"] body #page-positions .pz-n{color:#0a7560!important}html[data-theme="light"] body #page-positions .az-uqr .on{color:#0a7048!important}html[data-theme="light"] body #page-positions .az-uqr.hd{color:#545f70!important}
+html[data-theme="light"] body #page-positions :is(.pz-tabs,.lxp-sw) button:not(.on):not(.active):not([aria-selected="true"]):not([aria-pressed="true"]),html[data-theme="light"] body #page-trades .lxp-sw button:not(.on):not(.active):not([aria-selected="true"]):not([aria-pressed="true"]){color:#3d4763!important}
+html[data-theme="light"] body #page-positions :is(.pz-tabs,.lxp-sw) button:is(.on,.active,[aria-selected="true"],[aria-pressed="true"]){color:#04110d!important}
+html[data-theme="light"] body #page-trades #tcCal .tc-cell.empty .tc-day{color:#667285!important;opacity:1}html[data-theme="light"] body #page-trades #tcCal .tc-cell.empty{opacity:1}
+html[data-theme="light"] body #page-trades #tcCal :is(.tc-dow,.tc-day).sat{color:#2f63c4!important}html[data-theme="light"] body #page-trades #tcCal :is(.tc-dow,.tc-day).sun{color:#c0404f!important}
+html[data-theme="light"] body #page-trades .trade-filter-btn.active{background:#1f5fd6!important;color:#fff!important}
+html[data-theme="light"] body :is(.sb-brand-sub,.lss-h){color:#525d6e!important}
+html[data-theme="light"] body #luxSbTools .lst-seg button.on,html[data-theme="light"] body .sidebar .nav-item.active :is(.nav-item-label,svg,i),html[data-theme="light"] body .sidebar .nav-item.active{color:#04110d!important;-webkit-text-fill-color:#04110d}
+html[data-theme="light"] body .rail .rail-empty{color:#525d6e!important}
+html[data-theme="light"] body .nnv-unihead span{color:#2b5fc0!important}
+html[data-theme="light"] body .kx-no{color:#b3bdcb!important}
+html[data-theme="light"] body #page-mine .lgr .seg button:not(.on){color:#525d6e!important}html[data-theme="light"] body #mineDelete .lb{color:#c0262d!important}
+html[data-theme="light"] body .crisis-wrap :is(.cw-l div span,.cw-r div){color:#0a7048!important}
+html[data-theme="light"] body #easyDash .chips button.on span{color:#fff!important}
+html[data-theme="light"] body :is(.macro-disclaimer,#macroStamp span,.wl-ext-age,.lxp-sw button,.lgr .seg button,.ezt button){opacity:1!important}
+html[data-theme="light"] body #detailExt .wl-ext-age{color:#525d6e!important}
+html[data-theme="light"] body #detailTf .detail-tf-btn.active{background:#1f5fd6!important}
+html[data-theme="light"] body #railGlance .rg-k{color:#525d6e!important}html[data-theme="light"] body #railGlance .rg-v b[style*="ffd166" i],html[data-theme="light"] body #railGlance .rg-v b{color:#855800!important}
+html[data-theme="light"] body #page-nnviz #brain-studio .bs-perf .text-ok{color:#0a5c3c}
+html[data-theme="light"] body #page-detail svg text:is([fill="#E5484D" i],[fill="#e5484d"]){fill:#b8232b}html[data-theme="light"] body #page-detail svg text[fill="#a78bfa" i]{fill:#6d3fd1}html[data-theme="light"] body #page-detail svg text[fill="#3b82f6" i]{fill:#1a5ac8}
+html[data-theme="light"] body #detailChart :is(text,tspan)[fill="#e8b339" i]{fill:#8a5a00}html[data-theme="light"] body #detailChart :is(text,tspan)[fill="#22d3ee" i]{fill:#0b6f85}html[data-theme="light"] body #detailChart :is(text,tspan)[fill="#c07cf5" i]{fill:#7a35c4}html[data-theme="light"] body #detailChart :is(text,tspan)[fill="#9aa7bd" i]{fill:#55617a}html[data-theme="light"] body #detailChart :is(text,tspan)[fill="#a0afc3" i]{fill:#55617a}
+/* [V33.999] 폰 전체 브리핑: 분야마다 6개 + '더 보기' */
+.nw-more{display:none}
+@media (max-width:760px){
+#page-macro:not([data-market-view="news"]) #marketNews[data-sector="all"] .news-sector:not(.nw-open)>.nw-hide{display:none!important}
+#page-macro:not([data-market-view="news"]) #marketNews[data-sector="all"] .news-sector:not(.nw-open)>.nw-more{display:block;width:calc(100% - 32px);margin:10px 16px 14px;min-height:44px;border:1px solid rgba(127,140,160,.28);border-radius:12px;background:rgba(127,140,160,.08);color:inherit;font:600 13.5px/1 inherit;font-family:inherit;cursor:pointer}
+.nw-more:active{background:rgba(127,140,160,.2)!important}}
