@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.990";
+const _BUILD_VER = "V33.991";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -17206,6 +17206,18 @@ function aiEntryFloor(portStats, market, cfg) {
   } catch (e) { return { floor: dflt, src: "fixed(예외)" }; }
 }
 
+function compLiveStats(rows) {
+  const by = {}; let n = 0, win = 0, sum = 0;
+  for (const r of rows) {
+    const p = _num(r.pnl_pct, null); if (p == null) continue;
+    n++; sum += p; if (p > 0) win++;
+    const k = r.market + "|" + Math.floor((_num(r.ts, 0) - (r.market === "us" ? 5 : -9) * 3600000) / 86400000);
+    (by[k] || (by[k] = [])).push(p);
+  }
+  if (!n) return { n: 0, batches: 0 };
+  const e = _edgeStats(Object.keys(by).map(function (k) { return by[k].reduce(function (a, b) { return a + b; }, 0) / by[k].length; }));
+  return { n: n, winRate: +(win / n).toFixed(4), mean: +(sum / n).toFixed(3), batches: e.n, t: e.n >= 2 ? e.t : null };
+}
 // 야간 1회 갱신 — 전체/시장별을 함께 저장한다(AI 두뇌 표시 + EV 게이트가 읽는다).
 async function portfolioStatsNightly(DB) {
   try {
@@ -17247,7 +17259,10 @@ async function portfolioStatsNightly(DB) {
         _p.dsr = _probSR({ n: _p.n, sr: _p.sr, skew: _p.srSkew, kurt: _p.srKurt }, SR0);
       }
     } catch (e) {}
-    await setState(DB, "port_stats", { all: all, us: us, kr: kr, ts: Date.now() });
+    /* [V33.991] 지금 사고파는 종합 판단 AI([COMP])만 따로 — all 은 옛 엔진 매도까지 섞여 '운과 구별 어려움' 이 지금 AI 평가로 읽혔다.
+       같은 날 같은 시장에서 한꺼번에 판 것은 독립이 아니다 → 묶음(시장×날짜) 평균들로 t 를 낸다. 야간 1회 · 읽기 1번. */
+    let comp = null; try { const _cr = await DB.prepare("SELECT market, pnl_pct, ts FROM trades WHERE side='SELL' AND pnl_pct IS NOT NULL AND reason LIKE '[COMP]%' ORDER BY ts DESC LIMIT 1000").all(); comp = compLiveStats((_cr && _cr.results) || []); } catch (e) {}
+    await setState(DB, "port_stats", { all: all, us: us, kr: kr, comp: comp, ts: Date.now() });
     if (!all.ready) return "[PORT] 종결거래 " + all.n + "/10 — 통계 대기";
     return "[PORT] n=" + all.n + " 승률 " + (all.winRate * 100).toFixed(1) + "% 기대값 " +
            all.expectancy.toFixed(3) + "%/건 손익비(수익률) " + all.omega.toFixed(2) +

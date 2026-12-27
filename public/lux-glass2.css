@@ -694,3 +694,24 @@ html nav.sidebar{overscroll-behavior:contain;scrollbar-width:thin}
 html #easyDash .c:has(.ezr){container-type:inline-size}
 @container (min-width:0px){html #easyDash .ezr{column-count:1}}
 @container (min-width:540px){html #easyDash .ezr{column-count:2;column-gap:32px}}
+/* [V33.991] 뉴스 섹터 묶음 = 화면에 다가올 때 배치(폰 뉴스 화면 진입 1.1초 멈춤의 대부분이 기사 180건 배치) */
+#page-macro .news-sector{content-visibility:auto;contain-intrinsic-size:auto 2400px}
+/* [V33.991] 거래 기록 달력 디테일 — 구조·색 그대로, 모서리·자리 맞춤·오늘 표시만 */
+html #page-trades .tc-cell{border-radius:10px;padding:7px 9px}
+html #page-trades .tc-cell.today{border-color:color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent)}
+html #page-trades .tc-cell.today .tc-day{display:grid!important;place-items:center;width:max-content!important;min-width:22px;height:20px;margin:-2px 0 2px -3px;padding:0 5px;border-radius:999px;background:var(--acc);color:var(--bg,#fff)}
+html #page-trades .tc-cell.today.empty{opacity:.85}
+html #page-trades .tc-line{display:flex;align-items:baseline;justify-content:space-between;gap:4px;line-height:1.5}
+html #page-trades .tc-line .fl{flex:none;margin:0;opacity:.85}
+html #page-trades .tc-line .am{min-width:0;overflow:hidden;text-overflow:clip;letter-spacing:-.01em}
+html #page-trades .tc-line .cu{font-style:normal;font-weight:600;opacity:.6;margin:0 .5px}
+html #page-trades .tc-tot{border-radius:12px;padding:12px 14px}
+html #page-trades .tc-tot .v{font-size:17px;letter-spacing:-.02em;margin-top:4px}
+html #page-trades .tc-nav button{border-radius:999px!important;min-width:36px;transition:background-color .15s,transform .1s}
+html #page-trades .tc-nav button:active{transform:scale(.95)}
+@media (max-width:760px){html #page-trades .tc-cell{border-radius:8px;padding:4px!important}html #page-trades .tc-line{gap:1px;letter-spacing:-.03em}html #page-trades .tc-line .fl{font-size:7px}html #page-trades .tc-line .cu{display:none}}
+/* [V33.991] 보유·거래 기록 제목 줄 = 고정 해제(투명 배경인데 top:0 고정이라 스크롤하면 세 줄이 겹쳐 읽히지 않았다) */
+html body :is(#page-trades,#page-positions) .page-header{position:relative!important;top:auto!important}
+/* [V33.991] 영어판 폰 초보/전문 버튼 글자 넘침 */
+html[lang^="en"] .m-appbar .m-ezsw{width:124px}
+html[lang^="en"] .m-appbar .m-ezsw button{font-size:10.5px;letter-spacing:-.02em}

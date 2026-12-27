@@ -65,6 +65,7 @@
     '#pbObs .kbt-t i{display:block;height:100%;border-radius:7px;background:var(--k-dim)}#pbObs .kbt-r.k1 .kbt-t i,#pbObs .kbt-r.k2 .kbt-t i{background:rgba(57,208,255,.55)}#pbObs .kbt-r.k3 .kbt-t i{background:repeating-linear-gradient(90deg,var(--k-dim) 0 4px,transparent 4px 7px)}#pbObs .kbt-r.hl .kbt-t i{background:linear-gradient(90deg,var(--k-acc),var(--k-good))}#pbObs .kbt-r.hl b,#pbObs .kbt-r.hl .kbt-l{color:var(--k-good);font-weight:700}',
     '@container (max-width:640px){#pbObs .kx-rib{margin:0 -12px 8px;padding:12px 14px}#pbObs .kx-kpis{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px 0}#pbObs .kx-kpi{padding:0 10px;min-width:0}#pbObs .kx-h{padding:14px 14px 10px}#pbObs .kcf,#pbObs .kcm,#pbObs .kbt{padding:12px 12px 14px}#pbObs .kx-k dd{font-size:24px}#pbObs .kx-no{display:none}#pbObs .kx-hero .kx-rib{grid-row:1}#pbObs .kx-hero .ko-c{grid-row:2}}',
     '@media (max-width:700px){#pbObs .kx-no{display:none}#pbObs .kx-hero .kx-rib{grid-row:1}#pbObs .kx-hero .ko-c{grid-row:2}}',
+    '#pbObs>.k-bt,#pbObs>.k-uq,#pbObs>.k-pb{content-visibility:auto;contain-intrinsic-size:auto 560px}',   /* [V33.991] 화면 밖 표는 다가올 때 그린다 */
     '#pbObs .k-pb tr.sig td:first-child{color:var(--k-acc);font-weight:600}#pbObs .k-pb .k-h{flex-wrap:wrap;gap:8px}',
     '@media (max-width:760px){#pbObs{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}',
     '@container (max-width:640px){#pbObs .uqr{grid-template-columns:1fr auto;row-gap:3px}#pbObs .uqr .e,#pbObs .uqr .g{grid-column:1/-1}#pbObs .uqr .s{grid-row:1;grid-column:2}#pbObs .uqr.hd{display:none}}',
@@ -427,7 +428,7 @@
       var u = rr[0], uq = rr[1];
       if (u && Array.isArray(u.feat) && u.feat.length) return uqCore(u, uq);
       return fetch('/api/omni-structure').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-    }).then(function (st) {
+    }).then(function (st) { return new Promise(function (ok) { requestAnimationFrame(function () { setTimeout(function () { ok(st); }, 0); }); }); }).then(function (st) {   // [V33.991] 화면을 한 번 그린 뒤 크기를 잰다(바로 재면 문서 전체 배치를 강제 — 폰 실측 250ms)
       var cv = orbitWrap.querySelector('canvas'), box = orbitWrap.getBoundingClientRect();
       var S = Math.max(220, Math.round(Math.min(box.width || 300, box.height || 300))), dpr = Math.min(2, window.devicePixelRatio || 1);
       cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); cv.style.width = cv.style.height = S + 'px'; var shd = orbitWrap.querySelector('.ko-shade'); if (shd) shd.style.width = shd.style.height = Math.round(S * .9) + 'px';
