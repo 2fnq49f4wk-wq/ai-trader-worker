@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1006";
+const _BUILD_VER = "V33.1007";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24206,6 +24206,7 @@ let __uqMem = { at: 0, v: null };
    1층 UNIFIED-Q 머리(h5·h20·h60) + OMNI-Q 대용(일봉 팩터 LightGBM) → 2층 메타 학습기(씨앗 3) 순위 q · 보정 승률 p · 기대 5일 초과 e5
    → 3층 위험층 v2(상위 K 동일가중 · 종목 15% · 지수 200일선 아래면 노출 ×0.6 · 계좌 낙폭 −15% → ×0.5, −7.5% 회복 시 해제).
    표본 밖 2020~2026(비용·로트·T+1): 한국 샤프 1.40/MDD −27%(현행 근사 0.87) · 미국 1.18/−30%(1.09) · 중국 1.14/−32%(0.49). 일본은 t 1.0 → 그림자, 대체자산은 현행.
+   ★이 수치는 부풀려져 있다(독립 평가 12-27)★ 오늘의 대형주 명단으로 과거를 쟀다 — 같은 명단 동일가중이 이미 미 22.5·한 30.6·일 24.2·중 18.2%. 당시 명단으로 다시 재면 명단 평균 대비 연 +2.9(t .5)·+4.2(.8)·+9.2(1.4)·+10.3(1.5)%p. trainer/research/blind 참고.
    채점은 GitHub Actions(score_composite.py · 워커 CPU 0) → R2 uq/composite.json → 여기서 10분 기억(D1 0).
    policy: switch = 이 경로만 새로 산다(미·한 executeBuy 가 다른 신규 매수를 막는다) · shadow = 목록만 기록 · keep_current = 종전 그대로. */
 const COMP = { enabled: true, maxAgeMs: 6 * 86400000, rebalMs: 6.5 * 86400000, stopPct: 15, openDelayMin: 10, tryGapMs: 5 * 60000 };
