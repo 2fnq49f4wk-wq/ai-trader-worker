@@ -715,3 +715,18 @@ html body :is(#page-trades,#page-positions) .page-header{position:relative!impor
 /* [V33.991] 영어판 폰 초보/전문 버튼 글자 넘침 */
 html[lang^="en"] .m-appbar .m-ezsw{width:124px}
 html[lang^="en"] .m-appbar .m-ezsw button{font-size:10.5px;letter-spacing:-.02em}
+/* [V33.992] 큰 카드 블러 제거 — PC 스크롤 비용의 절반. 뒤가 부드러운 그라데이션이라 흐려도 그림이 같다(라이트: 화소 차 8/255 이하).
+   다크 MY 는 채도 보정이 색을 만들므로 채도만 남긴다. 글라스 모드(lg-on)는 그대로. */
+html[data-theme="light"]:not(.lg-on) body :is(#pbObs .k-panel,#pbObs .ko-k,#page-mine .card):is(#lg_,*){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not([data-theme="light"]):not(.lg-on) body #page-mine .card:is(#lg_,*){-webkit-backdrop-filter:saturate(1.7)!important;backdrop-filter:saturate(1.7)!important}
+/* [V33.992] 뉴스 화면 디테일 — 기사 좌우 여백을 섹터 제목 줄과 맞추고, 구분선은 얇게, 버튼·칩 정돈 */
+html body #page-macro .news-item.nw{padding:14px 16px!important;border-bottom:0!important;border-top:1px solid color-mix(in srgb,var(--m2-mm) 16%,transparent)!important;transition:background-color .15s}
+html body #page-macro .news-sector-head+.news-item.nw,html body #page-macro .news-sector-head+* .news-item.nw:first-child{border-top-color:transparent!important}
+html body #page-macro .news-sector{overflow:hidden;padding-bottom:4px}
+@media (hover:hover){html body #page-macro a.news-item.nw:hover{background:color-mix(in srgb,var(--m2-mm) 7%,transparent)!important}html body #page-macro .news-item.nw:hover .news-title{text-decoration-thickness:1px;text-underline-offset:3px}}
+html body #page-macro .nw .news-pub{margin-top:6px;font-variant-numeric:tabular-nums}
+html body #page-macro #btnRefreshNews#btnRefreshNews{border-radius:999px!important;padding:8px 14px!important}
+html body #page-macro #btnRefreshNews:active{transform:scale(.97)}
+@media (max-width:760px){html body #page-macro .news-item.nw{padding:12px 14px!important}}
+html[data-theme="light"] body #page-macro .market-sectors button[aria-pressed="true"]{color:#fff!important}
+html body #page-macro :is(.nw .news-pub,.nw .news-pub *,.news-sector-name){font-family:inherit!important}
