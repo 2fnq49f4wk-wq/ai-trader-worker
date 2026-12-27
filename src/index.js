@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.994";
+const _BUILD_VER = "V33.995";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24182,17 +24182,18 @@ async function asiaAiRun(env) {
   for (const g of ["jp", "cn"]) {
     const open = g === "jp" ? jpSessionNow(new Date(now)) !== "CLOSED" : cnSessionNow(new Date(now)) !== "CLOSED";
     const L = asiaLocal(g, now), A = ASIA_AI[g];
-    const closeMark = !open && L.dw >= 1 && L.dw <= 5 && L.m >= A.close && L.m < A.close + 10;   // 마감 직후 한 번 — 하루 총자산 기록
+    const closeMark = !open && L.dw >= 1 && L.dw <= 5 && L.m >= A.close && L.m < A.close + 60;   // 마감 뒤 한 번 — 하루 총자산 기록 · [V33.995] 10분 → 60분(그 10분에 시세를 못 받으면 그날이 통째로 빠졌다: 일본 12-17 · 12-23)
     if (!open && !closeMark) continue;
     try {
       let S = null; try { const o = await M.get("asia_ai/" + g + ".json"); S = o ? JSON.parse(await o.text()) : null; } catch (e) {}
       if (!S || !(S.start > 0)) S = { v: 1, start: A.start, cash: A.start, pos: {}, hist: [], eqh: [], t0: now };
+      if (closeMark && S.closedDay === L.day) continue;   // [V33.995] 이미 적은 날은 시세를 받기 전에 건너뛴다
       const q = await asiaQuotes(env, g); if (!q) continue;
       const UQ = open ? uqFor(await uqLoad(env), g, now) : null;   // [V33.962] 통합 모델(관문 통과 시장만 · 지금은 중국)
       const CP = open ? compFor(await compLoad(env), g, now) : null;   // [V33.976] 종합 판단(중국 = 실전 · 일본 = 그림자)
       if (open) await asiaStep(g, S, q, now, g === "cn" ? function (s) { return fetchOrderBook(s, 2500); } : null, UQ, CP);
       const eq = asiaEquity(S, q);
-      if (closeMark) { if (S.closedDay === L.day) continue; S.closedDay = L.day; S.eqh = (S.eqh || []).filter(function (x) { return x[0] !== L.day; }).concat([[L.day, Math.round(eq)]]).slice(-400); S.snap = []; }
+      if (closeMark) { S.closedDay = L.day; S.eqh = (S.eqh || []).filter(function (x) { return x[0] !== L.day; }).concat([[L.day, Math.round(eq)]]).slice(-400); S.snap = []; }
       await M.put("asia_ai/" + g + ".json", JSON.stringify(S));
       const pos = Object.keys(S.pos).map(function (s) { const p = S.pos[s], v = q[s], c = v && v[0] > 0 ? v[0] : p.px; return { s: s, nm: p.nm || (v && v[6]) || "", q: p.q, px: p.px, c: c, pct: +((c / p.px - 1) * 100).toFixed(2), t: p.t }; });
       const pub = { _pubAt: now, g: g, cur: A.cur, start: S.start, eq: Math.round(eq * 100) / 100, cash: Math.round(S.cash * 100) / 100, ret: +((eq / S.start - 1) * 100).toFixed(2), day: S.day0 > 0 ? +((eq / S.day0 - 1) * 100).toFixed(2) : 0, t0: S.t0, pos: pos, hist: (S.hist || []).slice(0, 30), eqh: (S.eqh || []).slice(-120), last: S.last || null, rule: ASIA_AI_RULE, open: open };
