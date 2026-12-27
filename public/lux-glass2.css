@@ -730,3 +730,6 @@ html body #page-macro #btnRefreshNews:active{transform:scale(.97)}
 @media (max-width:760px){html body #page-macro .news-item.nw{padding:12px 14px!important}}
 html[data-theme="light"] body #page-macro .market-sectors button[aria-pressed="true"]{color:#fff!important}
 html body #page-macro :is(.nw .news-pub,.nw .news-pub *,.news-sector-name){font-family:inherit!important}
+/* [V33.993] 영어판 뉴스 — 폰 탭 'Economic …' 잘림(글자 폭대로 나눔) · 섹터 머리 'TECH TECH' 겹침 */
+html[lang="en"] #page-macro .news-sector-name small{display:none}
+@media (max-width:560px){html[lang="en"] body #page-macro .market-tabs{grid-template-columns:auto auto auto auto}html[lang="en"] body #page-macro .market-tabs button{font-size:11.5px;padding:0 5px;overflow:visible;text-overflow:clip}}
