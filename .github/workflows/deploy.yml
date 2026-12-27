@@ -15,6 +15,12 @@ on:
     branches:
       - main
 
+# [V33.1007] ★main 배포는 한 번에 하나★ — 12-27: 1분 사이 두 번 푸시하니 두 배포가 겹쳤고, 먼저 시작한 옛 판이 연기 시험에서
+#   '내 파일이 아니다'(새 판 파일) 로 실패 처리하며 원본을 재배포해 V33.1007 을 V33.1006 으로 되돌렸다. 줄을 세우면 새 판이 항상 마지막이다.
+concurrency:
+  group: deploy-${{ github.event_name == 'push' && 'main' || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
