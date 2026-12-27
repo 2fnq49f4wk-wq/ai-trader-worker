@@ -13,8 +13,8 @@ get(B + "/api/ai-perf", "in_perf.json"); tr = get(B + "/api/trades?limit=5000", 
 for g in ("jp", "cn"): get(PUB + "ai_%s.js" % g, "in_%s.json" % g)
 s = requests.get(B + "/api/uq-judge?state=1", headers=H, timeout=60); s.raise_for_status()   # 상태를 못 읽으면 덮어쓰지 않게 여기서 멈춘다
 json.dump(s.json(), open(p("in_state.json"), "w")); n0 = {g: len(v) for g, v in (s.json().get("ic") or {}).items()}
-ban = set(json.load(open(p("recipe.json")))["etf"]); u = json.load(open(os.path.join(UQ, "universe.json")))
-need = sorted({x["symbol"] for x in tr if x["market"] in ("us", "kr")} - set(sum(u.values(), [])) - ban)
+ban = set(json.load(open(p("recipe.json")))["etf"])
+need = sorted({x["symbol"] for x in tr if x["market"] in ("us", "kr")} - set(sum(F.universe().values(), [])) - ban)   # 채점 때 실제로 받은 명단(시장별 상위 N) 밖 — universe.json 전체로 빼면 옛 AI 체결 574건이 계산에서 빠졌다
 with ThreadPoolExecutor(4) as ex: ok = sum(r is not None for r in ex.map(lambda s: F.fetch(s, "2y"), need))
 print("유니버스 밖 일봉", ok, "/", len(need), "· 지난 IC 기록", n0)
 subprocess.run([sys.executable, p("judge.py"), "--raw", os.path.join(UQ, "raw"), "--universe", os.path.join(UQ, "universe.json"), "--perf", p("in_perf.json"), "--trades", p("in_trades.json"),
