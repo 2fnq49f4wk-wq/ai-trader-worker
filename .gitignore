@@ -14,3 +14,5 @@ trainer/unified_q/metrics*.json
 trainer/unified_q/__pycache__/
 trainer/composite/composite_latest.json
 trainer/composite/__pycache__/
+trainer/judge/in_*.json
+trainer/judge/out.json

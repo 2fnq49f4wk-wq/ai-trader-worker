@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1004";
+const _BUILD_VER = "V33.1005";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -35178,6 +35178,23 @@ async function handleRequest(request, env, ctx, _inner) {
     }
     if (path === "/api/uq-shadow" && request.method === "GET") {   // [V33.1002] 그림자 기록 전체(비교 계산용 · 6시간 사본)
       return await swrJson("uq:shadow", 6 * 3600000, 7 * 24 * 3600000, async function () { let j = null; try { const o = await env.MODELS.get("uq/shadow_c1.json"); j = o ? JSON.parse(await o.text()) : null; } catch (e) {} return { c1: j || {} }; });
+    }
+    /* [V33.1005] 운/실력 판정(trainer/judge · GitHub Actions 매일) — 화면 = 공개 사본 pub/f/uq_judge.js · 상태(순위 적중 이력·일별 보유 비중) = R2 uq/judge_state.json(학습 키로만) */
+    if (path === "/api/uq-judge" && request.method === "GET") {
+      if (url.searchParams.get("state") === "1") {
+        const au = _trainAuthed(); if (!au.ok) return Response.json({ error: au.msg }, { status: au.code, headers: cors });
+        const o = await env.MODELS.get("uq/judge_state.json"); return new Response(o ? await o.text() : "{}", { headers: Object.assign({}, cors, { "content-type": "application/json", "cache-control": "no-store" }) });
+      }
+      return await swrJson("uq:judge", 30 * 60000, 7 * 24 * 3600000, async function () { let j = null; try { const o = env.PUB && await env.PUB.get("pub/f/uq_judge.js"); j = o ? JSON.parse(await o.text()) : null; } catch (e) {} return j || { markets: {} }; });
+    }
+    if (path === "/api/uq-judge" && request.method === "POST") {
+      const au = _trainAuthed(); if (!au.ok) return Response.json({ error: au.msg }, { status: au.code, headers: cors });
+      let b = null; try { b = await request.json(); } catch (e) {}
+      const out = b && b.out, st = b && b.state; if (!out || !out.markets || !Object.keys(out.markets).length || !st || typeof st !== "object") return Response.json({ error: "형식" }, { status: 400, headers: cors });
+      const so = JSON.stringify(out), ss = JSON.stringify(st); if (so.length > 200000 || ss.length > 3000000) return Response.json({ error: "너무 큼" }, { status: 413, headers: cors });
+      await env.MODELS.put("uq/judge_state.json", ss);
+      await env.PUB.put("pub/f/uq_judge.js", so, { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=1800, s-maxage=1800" } });
+      return Response.json({ ok: true, bytes: so.length, state: ss.length }, { headers: cors });
     }
     if (path === "/api/uq-composite" && request.method === "GET") {
       return await swrJson("uq:comp", 10 * 60000, 24 * 3600000, async function () {

@@ -807,3 +807,8 @@ html[data-theme="light"] body #detailChart :is(text,tspan)[fill="#e8b339" i]{fil
 #page-macro:not([data-market-view="news"]) #marketNews[data-sector="all"] .news-sector:not(.nw-open)>.nw-more{display:block;width:calc(100% - 32px);margin:10px 16px 14px;min-height:44px;border:1px solid rgba(127,140,160,.28);border-radius:12px;background:rgba(127,140,160,.08);color:inherit;font:600 13.5px/1 inherit;font-family:inherit;cursor:pointer}
 .nw-more:active{background:rgba(127,140,160,.2)!important}}
 #aiRailPerf .rail-ai .tbl td.lb,#aiRailPerf .tbl td.lb{width:104px}#aiRailPerf .tbl td.lb{max-width:none;overflow:visible}
+/* [V33.1005] 뉴스·환율 PC 전환: 화면 밖 환율·경제지표 카드와 8번째부터의 기사는 다가올 때 배치(A/B 배치 107→54ms) · MY 상태 점은 초록 · 성향 질문 첫 줄 간격 */
+@media (min-width:1100px){body #page-macro .market-data>.market-card{content-visibility:auto;contain-intrinsic-size:auto 768px}#page-macro .news-sector>:nth-child(n+8){content-visibility:auto;contain-intrinsic-size:auto 141px}}
+body #mineRoot .sync.ok i{background:#22b07d}body #mineRoot .pf .sb .ok{color:#3ddc97;font-weight:600}html[data-theme="light"] body #mineRoot .pf .sb .ok{color:#0a7048}
+body #mineRoot .card>.note+.mu{display:inline-block;margin-top:8px}body #mineRoot .av2{color:#fff;font-weight:700;letter-spacing:0;text-shadow:0 1px 2px rgba(20,34,66,.25)}
+body #mineRoot .pf .lb+b,body #mineRoot .pf b{font-variant-numeric:tabular-nums}

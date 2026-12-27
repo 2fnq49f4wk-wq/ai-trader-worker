@@ -85,3 +85,10 @@ jobs:
           BASE_URL: ${{ steps.url.outputs.url }}
           TRAIN_KEY: ${{ secrets.TRAIN_KEY }}
         run: python3 trainer/composite/comp_upload.py
+      # [V33.1005] ★운/실력 매일 판정★ — 무작위 가짜 AI 1만 개 비교 + 학습된 판정 모델(추론 약 10초 · 과금 0). 실패해도 채점·매매와 무관
+      - name: 운/실력 판정
+        continue-on-error: true
+        env:
+          BASE_URL: ${{ steps.url.outputs.url }}
+          TRAIN_KEY: ${{ secrets.TRAIN_KEY }}
+        run: python3 trainer/judge/judge_run.py
