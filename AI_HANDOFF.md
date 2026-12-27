@@ -12,6 +12,9 @@
 
 ## Current handoff
 
+### V33.1004 채권 계좌 = 목표 비중 (2026-12-27)
+- `ALT_POLICY`·`altPolicyPlan`·`altPolicyStep`(src/index.js, runAltSleeveCycle 위). 미 BND 60·SHY 20·TIP 20 / 한 273130 60·114260 20·148070 20. 상태 `altpol:<bdus|bdkr>`.m = 맞춘 달. 추세 신호·손절 없음. 두 계좌는 그전까지 100% 현금이었다. 원자재(cm)는 종전 규칙 그대로.
+
 ### V33.1003 AI 주식 : 지수 ETF 연속 비중 (2026-12-27 · 사용자 "고정하지 말고 완전히 유연하게")
 - 미(SPY)·한(069500.KS) 만. `POLICY`·`polMode`·`polMark`(src/index.js, compAdjList 바로 위). H = 1년 반감기 (AI 몫 − ETF) 로그수익 누적 · AI 비중 = 1/(1+e^−(ln3+2H)). 시작 미 76.5% · 한 79.4%. 매일 다시 보고 목표가 5%p 넘게 움직이면 AI·ETF 함께 맞춤. 상태 = `comp_state[시장].pol`(h·n·snap·w) · 화면 = uq_comp.js `pol`(채점 때 실림).
 - ★성적 근거 없음★: 연속식 8종 모두 사전 기준 미달(고정 80:20 보다 연 약 1%p 낮음). 가치는 AI 가 오래 밀릴 때의 안전장치뿐 — "유연해서 더 번다"고 쓰지 말 것. 연구 = 세션 스크래치 alloc/PLAN3.

@@ -2444,12 +2444,15 @@ const BONDS_US = [
   { symbol: "TLT",  name: "미국 장기국채 20년+ (TLT)" },
   { symbol: "IEF",  name: "미국 중기국채 7-10년 (IEF)" },
   { symbol: "SHY",  name: "미국 단기국채 1-3년 (SHY)" },
-  { symbol: "GOVT", name: "미국 종합국채 (GOVT)" }
+  { symbol: "GOVT", name: "미국 종합국채 (GOVT)" },
+  { symbol: "BND",  name: "미국 종합채권 (BND)" },
+  { symbol: "TIP",  name: "미국 물가연동국채 (TIP)" }
 ];
 const BONDS_KR = [
   { symbol: "148070.KS", name: "KOSEF 국고채10년" },
   { symbol: "114260.KS", name: "KODEX 국고채3년" },
-  { symbol: "152380.KS", name: "KODEX 국채선물10년" }
+  { symbol: "152380.KS", name: "KODEX 국채선물10년" },
+  { symbol: "273130.KS", name: "KODEX 종합채권(AA-이상)액티브" }
 ];
 const BONDS = BONDS_US.concat(BONDS_KR);
 const BOND_US_SYMBOLS = BONDS_US.map(function(b){ return b.symbol; });
@@ -3093,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1003";
+const _BUILD_VER = "V33.1004";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -27043,10 +27046,11 @@ async function executeBuyAlt(DB, sleeve, symbol, qty, price, signal, dailyAtr, c
   if (!(typeof qty === "number" && isFinite(qty) && qty > 0)) return cash;
   qty = Math.floor(qty); if (qty <= 0) return cash;
   // [V33.925] 보유 중 추가 매수 금지(포지션 행 덮어쓰기 → 유령 수량 · executeBuyCM 과 같은 구조)
-  try { const _ex = await DB.prepare("SELECT qty FROM positions WHERE market = ? AND symbol = ?").bind(mk, symbol).first(); if (_ex && _num(_ex.qty, 0) > 0) return cash; }
+  let _pr = null;   // [V33.1004] 목표 비중 차선은 가진 것에 더해 산다(수량·평단 합산)
+  try { const _ex = await DB.prepare("SELECT qty, avg_price, opened_ts, meta FROM positions WHERE market = ? AND symbol = ? AND strategy = 'swing'").bind(mk, symbol).first(); if (_ex && _num(_ex.qty, 0) > 0) { if (!signal.pol) return cash; _pr = _ex; } else if (!_ex) { const _e2 = await DB.prepare("SELECT qty FROM positions WHERE market = ? AND symbol = ?").bind(mk, symbol).first(); if (_e2 && _num(_e2.qty, 0) > 0) return cash; } }
   catch (e) { return cash; }
   // [V33.459] 실적 관문 — 원장 태그 [RULE][<라벨>-SWING] 과 같은 열쇠
-  const _pgA = (typeof perfGateCheck === "function") ? await perfGateCheck(DB, mk, null, sleeve.label + "-swing") : { ok: true, mult: 1 };
+  const _pgA = (typeof perfGateCheck === "function" && !signal.pol) ? await perfGateCheck(DB, mk, null, sleeve.label + "-swing") : { ok: true, mult: 1 };
   if (!_pgA.ok) { await logEvery(DB, "INFO", "pga:" + _pgA.key, symbol, "[" + sleeve.label + "] BUY 실적 관문 차단 [" + _pgA.key + "] " + (_pgA.why || "")); return cash; }
   if (_pgA.mult < 1) { qty = Math.floor(qty * _pgA.mult); if (qty <= 0) return cash; }
   const feeRate = sleeve.isKRW ? (cfg.feeKR || 0) : (cfg.feeUS || 0.0001);
@@ -27072,13 +27076,14 @@ async function executeBuyAlt(DB, sleeve, symbol, qty, price, signal, dailyAtr, c
   }
   try {
     const posToSave = { qty: qty, avg: price, opened_ts: Date.now(), meta: { strategy: "swing", feePaid: fee, feeRemaining: fee, atrAtEntry: dailyAtr, stopPrice: stopPrice, peakPrice: price, signal: signal.name, signalMembers: signal.members || [signal.name], tp1Done: false, originalQty: qty, cn: signal.cn || undefined } };
+    if (signal.pol) { posToSave.meta.stopPrice = null; if (_pr) { const _m0 = _pr.meta ? JSON.parse(_pr.meta) : {}; posToSave.qty = _pr.qty + qty; posToSave.avg = (_pr.avg_price * _pr.qty + price * qty) / posToSave.qty; posToSave.opened_ts = _pr.opened_ts || posToSave.opened_ts; posToSave.meta.feePaid = fee + _num(_m0.feePaid, 0); posToSave.meta.feeRemaining = fee + _num(_m0.feeRemaining, 0); } }
     const stmtTrade = stmtRecordTrade(DB, { ts: Date.now(), market: mk, symbol: symbol, side: "BUY", qty: qty, price: price, pnl: null, pnl_pct: null, reason: "[RULE][" + sleeve.label + "-SWING] " + signal.name + " " + signal.detail });
     const stmtPos = stmtSavePosition(DB, mk, symbol, "swing", posToSave);
     await DB.batch([stmtTrade, stmtPos]);
     await verifyAfterTrade(DB, mk, symbol, sleeve.label + " BUY");
   } catch (e) { await log(DB, "ERROR", symbol, "[" + sleeve.label + "] BUY 롤백: " + e.message); return cash; }
   if (cash && typeof cash === "object") cash[mk] = availCash - total;
-  await log(DB, "TRADE", symbol, "[" + sleeve.label + "] BUY x" + qty + " @" + price.toFixed(2) + " " + signal.name + " " + signal.detail + " stop=" + stopPrice.toFixed(2));
+  await log(DB, "TRADE", symbol, "[" + sleeve.label + "] BUY x" + qty + " @" + price.toFixed(2) + " " + signal.name + " " + signal.detail + (signal.pol ? "" : " stop=" + stopPrice.toFixed(2)));
   return cash;
 }
 // 매도 — executeSellCM 일반화(KR 슬리브는 거래세 차감).
@@ -27133,6 +27138,42 @@ async function executeSellAlt(DB, sleeve, symbol, pos, sellQty, price, reason, c
   if (cash && typeof cash[mk] === "number") cash[mk] += proceeds;
   await log(DB, "TRADE", symbol, "[" + sleeve.label + "] SELL x" + sellQty + " @" + price.toFixed(2) + " PnL " + pnlPct.toFixed(2) + "% (held " + heldMin + "min, " + reason + ")");
   return { pnlPct: pnlPct, cash: cash };
+}
+/* [V33.1004] ★채권 계좌 = 자산운용사식 목표 비중★(사용자 12-27 "ETF·채권·주식을 실제 자산운용사처럼") — 종합채권 60 · 단기 20 · 물가연동(미)/10년 국고채(한) 20.
+   종전: 주식용 추세 신호로 국채를 사고팔아 두 계좌가 100% 현금으로 놀고 있었다. 지금: 처음 한 번 담고, 달마다 첫 거래일에 목표에서 5%p 넘게 벗어난 것만 맞춘다. 손절·추세 청산 없음(분산 채권을 오래 들고 이자를 받는 계좌).
+   분배금은 divDaily 가 계좌에 넣는다. 원자재(cm)는 종전 규칙 그대로. */
+const ALT_POLICY = { bdus: { BND: 0.6, SHY: 0.2, TIP: 0.2 }, bdkr: { "273130.KS": 0.6, "114260.KS": 0.2, "148070.KS": 0.2 } };
+const ALT_POLICY_BAND = 0.05;
+/* 주문 계획(순수 함수 — 게이트가 돌린다): 팔 것 먼저 · 살 것은 현금 안에서. pos = {종목:수량} · px = {종목:값} */
+function altPolicyPlan(target, pos, px, cash, cost) {
+  let eq = Math.max(0, cash); for (const s in pos) eq += pos[s] * (px[s] || 0);
+  const out = []; let c = cash;
+  for (const s in pos) {
+    const w = target[s] || 0, p = px[s]; if (!(p > 0) || !(pos[s] > 0)) continue;
+    const d = pos[s] - Math.floor(eq * 0.995 * w / p);
+    if (!w || pos[s] * p / eq - w > ALT_POLICY_BAND) { out.push({ s: s, d: -(w ? d : pos[s]) }); c += (w ? d : pos[s]) * p * (1 - cost); }
+  }
+  for (const s in target) {
+    const q = pos[s] || 0, p = px[s], d = Math.min(Math.floor(eq * 0.995 * target[s] / p) - q, Math.floor(c / (p * (1 + cost))));
+    if (d > 0 && (!q || target[s] - q * p / eq > ALT_POLICY_BAND)) { out.push({ s: s, d: d }); c -= d * p * (1 + cost); }
+  }
+  return out;
+}
+async function altPolicyStep(DB, sleeve, cfg, cash, positions, px) {
+  const T = ALT_POLICY[sleeve.key], mon = String(localDateStr(sleeve.hoursMarket) || "").slice(0, 7); if (!T || mon.length !== 7) return 0;
+  let ST; try { ST = (await getState(DB, "altpol:" + sleeve.key, null, true)) || {}; } catch (e) { return 0; }
+  if (ST.m === mon) return 0;
+  for (const s in T) if (!(px[s] > 0)) return 0;   // 목표 종목 시세가 다 있을 때만
+  const byS = {}, pos = {}; for (const k in positions) { const p = positions[k]; if (p && p.qty > 0) { if (!(px[p.symbol] > 0)) return 0; byS[p.symbol] = p; pos[p.symbol] = p.qty; } }
+  let c = cash[sleeve.key]; try { c = await computeCashFromTrades(DB, sleeve.key, cfg); } catch (e) { return 0; }
+  const plan = altPolicyPlan(T, pos, px, c, (sleeve.isKRW ? cfg.feeKR || 0 : cfg.feeUS || 0.0001) + _slipRate(sleeve.key, Date.now()));
+  let n = 0;
+  for (const o of plan) {
+    if (o.d < 0) { const r = await executeSellAlt(DB, sleeve, o.s, byS[o.s], -o.d, px[o.s], "비중 맞춤 → " + Math.round((T[o.s] || 0) * 100) + "%", cfg, cash); if (r && !r.duplicate) n++; }
+    else { const c0 = cash[sleeve.key]; await executeBuyAlt(DB, sleeve, o.s, o.d, px[o.s], { name: "POLICY", pol: true, detail: "목표 비중 " + Math.round(T[o.s] * 100) + "%" }, null, cfg, cash); if (cash[sleeve.key] !== c0) n++; }
+  }
+  if (n >= plan.length) { ST.m = mon; ST.at = Date.now(); await setState(DB, "altpol:" + sleeve.key, ST); await log(DB, "INFO", null, "[" + sleeve.label + "] 채권 목표 비중 맞춤 " + mon + " · 주문 " + n + "건"); }
+  return n;
 }
 // 실시간 슬리브 사이클 — 시세 fetch+저장+swing 매매. 거래시간 아니면 스킵.
 /* [V33.965] UNIFIED-Q 대체자산 그룹은 롤 갭 없는 ETF 로 배운다 — 사이트 원자재 선물 ↔ 같은 원자재 ETF(채권 ETF 는 같은 기호) */
@@ -27210,7 +27251,7 @@ async function runAltSleeveCycle(env, key, shared) {
       await log(DB, "WARN", p.symbol, "[" + sleeve.label + "] 전략 이름 바로잡음 " + old + " → swing · 손절선 " + mt.stopPrice.toFixed(2));
     } catch (e) { await log(DB, "ERROR", p.symbol, "[" + sleeve.label + "] 전략 이름 바로잡기 실패 " + e.message); }
   }
-  let tried = 0, bought = 0, sold = 0, fetchFail = 0;
+  let tried = 0, bought = 0, sold = 0, fetchFail = 0; const _polPx = {};
   const _aiReadyAlt = (shared && shared.aiReady !== undefined) ? shared.aiReady : await mlAiReadyState(DB);   // [V12.106] AI 가동중이면 규칙엔진 신규매수 차단(청산은 유지)
   const BATCH = 6;
   const fetched = [];
@@ -27239,6 +27280,7 @@ async function runAltSleeveCycle(env, key, shared) {
       const bb = getBollingerBands(closes, cfg.maPeriod, cfg.bbStdMult);
       const return20 = getNDayReturn(closes, 20);
       await saveQuoteAlt(DB, key, { symbol: symbol, price: price, prevClose: prevClose, dayPct: dayPct, dailyRsi: dailyRsi, dailyMa: dailyMa, dailyMaShort: dailyMaShort, dailyAtr: dailyAtr, bbLower: bb ? bb.lower : null, bbUpper: bb ? bb.upper : null, return20: return20 });
+      if (ALT_POLICY[key]) { _polPx[symbol] = price; continue; }   // [V33.1004] 채권 계좌는 신호로 사고팔지 않는다(아래 altPolicyStep)
       if (dailyRsi == null) continue;
       const posKey = symbol + "::swing";
       const held = positions[posKey];
@@ -27307,6 +27349,7 @@ async function runAltSleeveCycle(env, key, shared) {
       }
     } catch (e) { await log(DB, "ERROR", symbol, "[" + sleeve.label + "] " + e.message); }
   }
+  if (ALT_POLICY[key] && _canExec && cfg.altEntries !== false) bought += await altPolicyStep(DB, sleeve, cfg, cash, positions, _polPx);
   if (bought || sold) await log(DB, "INFO", null, "[" + sleeve.label + "] RT cycle: tried=" + tried + " buy=" + bought + " sell=" + sold + (fetchFail ? " fail=" + fetchFail : ""));
   else {
     // [V33.10] ★"로그에 원자재·채권 fetch 기록이 안 뜬다"★ — 종전엔 매수/매도가 있을 때만 로그를

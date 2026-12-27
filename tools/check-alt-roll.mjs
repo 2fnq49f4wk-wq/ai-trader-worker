@@ -20,4 +20,12 @@ chk(iR > 0 && iR < iE && /executeSellAlt\(DB, sleeve, symbol, held, held\.qty, o
 chk(/p\.strategy === "swing" \|\|/.test(R) && /SET strategy = 'swing'/.test(R), "swing 이 아닌 슬리브 보유를 바로잡는다", "★고아 포지션이 평가 밖에 남는다★");
 const re = new RegExp(S.match(/const m = \/(\\\]\\\[\(\?:\[A-Z\]\+-\)\?\(\[A-Z_\]\+\)\\\])\/\.exec\(lots/)[1]);
 chk(re.exec("[RULE][CM-SWING] SW_VOL_SPK")[1] === "SWING" && re.exec("[AI][TREND] x")[1] === "TREND", "정합성 복구가 하이픈 꼬리표를 읽는다", "★복구가 전략을 rule 로 만든다★");
+/* [V33.1004] 채권 계좌 = 목표 비중 */
+const Pl = new Function(S.match(/const ALT_POLICY = [^\n]*\nconst ALT_POLICY_BAND[^\n]*/)[0] + grab("altPolicyPlan") + "\nreturn { ALT_POLICY, altPolicyPlan };")(), px4 = { BND: 70, SHY: 80, TIP: 100, TLT: 80 }, ap = Pl.altPolicyPlan;
+chk(Object.keys(Pl.ALT_POLICY).join() === "bdus,bdkr" && Object.values(Pl.ALT_POLICY).every((w) => Math.abs(Object.values(w).reduce((a, b) => a + b, 0) - 1) < 1e-9), "채권 두 계좌만 · 비중 합 100%", "★채권 목표 비중★");
+const p1 = ap(Pl.ALT_POLICY.bdus, {}, px4, 100000, 0.001), spent = p1.reduce((a, o) => a + o.d * px4[o.s], 0);
+chk(p1.length === 3 && spent > 98500 && spent < 99900, "빈 계좌는 세 종목으로 다 채운다(현금 초과 없음)", "★첫 매수★ " + spent);
+const p2 = ap(Pl.ALT_POLICY.bdus, { TLT: 300, BND: 600 }, px4, 10000, 0.001);
+chk(p2[0].s === "TLT" && p2[0].d === -300 && ap(Pl.ALT_POLICY.bdus, { BND: 850, SHY: 250, TIP: 200 }, px4, 500, 0.001).length === 0, "목표 밖 종목은 먼저 다 팔고 · 5%p 안이면 그대로", "★맞춤 순서·띠★");
+chk(/if \(ALT_POLICY\[key\]\) \{ _polPx\[symbol\] = price; continue; \}/.test(R) && R.indexOf("ALT_POLICY[key]) { _polPx") < iE && /if \(_ex && _num\(_ex\.qty, 0\) > 0\) \{ if \(!signal\.pol\) return cash;/.test(S), "채권은 추세 신호로 안 사고판다 · 추가 매수는 목표 비중 차선만", "★채권이 옛 규칙으로 매매된다★");
 console.log(bad ? "✗ " + bad + "건" : "✓ 월물 교체 계약 통과"); process.exit(bad ? 1 : 0);
