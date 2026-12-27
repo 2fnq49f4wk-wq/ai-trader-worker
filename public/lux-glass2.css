@@ -484,7 +484,7 @@ body #page-positions .pz-leg i{width:10px;height:10px;border-radius:3px}body #pa
 body #page-positions .pz-leg em{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:11.5px}body #page-positions .pz-leg b{text-align:right;font-family:'IBM Plex Mono',monospace;font-weight:600}
 body #page-positions .pz-leg .pos{color:var(--m2-up,#F04452)}body #page-positions .pz-leg .neg{color:var(--m2-dn,#3182F6)}
 body #page-positions .pz-ch{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--m2-m,#A0A8B6)}body #page-positions .pz-ch b{font-size:18px;font-family:'IBM Plex Mono',monospace}
-body #page-positions .pz-ch .pos{color:#3DDC97}body #page-positions .pz-ch .neg{color:#FF6B7A}
+body #page-positions .pz-ch .pos{color:var(--m2-up,#F04452)}body #page-positions .pz-ch .neg{color:var(--m2-dn,#3182F6)}
 body #page-positions .pz-cur svg{display:block;width:100%;height:150px;margin-top:6px}
 body #page-positions .pz-cf{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--m2-mm,#7B8494);margin-top:4px}
 body #page-positions .pz-empty{height:150px;display:grid;place-items:center;text-align:center;font-size:12.5px;color:var(--m2-m,#A0A8B6)}
@@ -733,3 +733,25 @@ html body #page-macro :is(.nw .news-pub,.nw .news-pub *,.news-sector-name){font-
 /* [V33.993] 영어판 뉴스 — 폰 탭 'Economic …' 잘림(글자 폭대로 나눔) · 섹터 머리 'TECH TECH' 겹침 */
 html[lang="en"] #page-macro .news-sector-name small{display:none}
 @media (max-width:560px){html[lang="en"] body #page-macro .market-tabs{grid-template-columns:auto auto auto auto}html[lang="en"] body #page-macro .market-tabs button{font-size:11.5px;padding:0 5px;overflow:visible;text-overflow:clip}}
+/* [V33.996] LUX-POSITION 다듬기 — 라이트에서 현금·기타가 투명하던 도넛 · 위아래 카드 좌우 줄 · 벌어진 합계 줄(.pza-h 이름 겹침) · 숫자 폭 */
+body #page-positions{--pz-cash:rgba(255,255,255,.16);--pz-rest:rgba(255,255,255,.4);--pz-trk:rgba(255,255,255,.06);--pz-base:rgba(255,255,255,.22)}
+html[data-theme="light"] body #page-positions{--pz-cash:#DCE2EA;--pz-rest:#A9B3C1;--pz-trk:rgba(16,24,40,.05);--pz-base:rgba(16,24,40,.24)}
+html body #page-positions .pz-grid{padding:0 14px!important}
+body #page-positions .pza-h{justify-content:flex-start}
+body #page-positions :is(.pza-h,.pza-chip,.pza-leg,.pza-list,.pz-leg,.pz-ch,.pz-cf,.port-meta,.port-total){font-variant-numeric:tabular-nums}
+body #page-positions .pza-list ul{-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent);padding-bottom:14px}
+body #page-positions .pza-list li{border-radius:8px}
+body #page-positions .pza-chip{transition:border-color .15s,background-color .15s}
+body #page-positions .pza-chip:active,body #page-positions .pza-list li:active{background:rgba(127,166,255,.14)}
+body #page-positions .pza-chip:focus-visible{outline:2px solid #7FA6FF;outline-offset:2px}
+html[data-theme="light"] body #page-positions :is(.pza-don,.pza-list,.pza-chip){background:rgba(255,255,255,.55);border-color:rgba(16,24,40,.08)}
+html[data-theme="light"] body #page-positions .pza-lh{border-bottom-color:rgba(16,24,40,.08)}
+html[data-theme="light"] body #page-positions .pza-list li{border-bottom-color:rgba(16,24,40,.05)}
+html[data-theme="light"] body #page-positions .pza-list li:hover{background:rgba(16,24,40,.04)}
+@media (max-width:640px){body #page-positions:is(:not([data-pz]),[data-pz="all"]) .pz-all{margin-left:8px;margin-right:8px}html body #page-positions .pz-grid{padding:0 8px!important}}
+html[data-theme="light"] body #page-positions .port-meta>*{background:rgba(255,255,255,.55)!important;border-color:rgba(16,24,40,.08)!important}
+@media (min-width:1360px){body #page-positions:is(:not([data-pz]),[data-pz="all"]) .port-card .pz-don{gap:12px}body #page-positions:is(:not([data-pz]),[data-pz="all"]) .port-card .pz-leg li{grid-template-columns:10px minmax(0,1fr) auto auto;gap:7px}}
+/* [V33.996] 화면 밖 카드는 다가올 때 배치한다(폰 화면 전환 배치 계산 ↓) */
+@media (max-width:1099px){body #page-positions .pz-grid>.port-card{content-visibility:auto;contain-intrinsic-size:auto 690px}body #page-macro .market-data>.market-card{content-visibility:auto;contain-intrinsic-size:auto 768px}}
+body #page-positions .pza-list li{content-visibility:auto;contain-intrinsic-size:auto 30px}
+html[lang="en"] body #page-positions:is(:not([data-pz]),[data-pz="all"]) .port-card .pz-dc small{font-size:9.5px;letter-spacing:-.2px}
