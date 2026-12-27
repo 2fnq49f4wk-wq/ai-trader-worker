@@ -1,10 +1,10 @@
 # [V33.962] UNIFIED-Q — 미·한·일·중 주식 + 채권·원자재 통합 LightGBM(사용자 12/11 "클라우드플레어 CPU 말고 직접 데이터 받아 학습 · 통합 모델").
 #   GitHub Actions 러너에서 야후 10년 일봉을 받아 학습·채점하고 결과만 워커에 올린다(워커 CPU 0).
-#   평일 08:35Z(일본·중국 마감 뒤 · 다음 장 전) 채점 · 금요일은 연 단위 퍼지 전진평가(--eval)로 관문(gates.json)도 다시 잰다.
+#   3시간마다 확인 · 마감 뒤 채점이 밀린 시장이 있으면 채점 · 금요일은 연 단위 퍼지 전진평가(--eval)로 관문(gates.json)도 다시 잰다.
 name: UNIFIED-Q 통합 모델 (GitHub Actions · 무료)
 on:
   schedule:
-    - cron: "35 8 * * 1-5"
+    - cron: "23 */3 * * *"   # [V33.994] 3시간마다 깨어나 '마감했는데 채점 안 된 시장' 이 있을 때만 돈다(due 작업) — 종전 하루 1회 08:35Z 는 15~19Z 로 밀려 한국·일본이 매일 하루 이상 늦었다
   workflow_dispatch:
     inputs:
       eval:
@@ -13,8 +13,18 @@ on:
         default: false
 concurrency: { group: unified-q, cancel-in-progress: false }
 jobs:
-  train:
+  due:
     if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { due: "${{ steps.d.outputs.due }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: d
+        run: python3 tools/gha/uq_due.py
+  train:
+    needs: due
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.due.outputs.due == '1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 110
     steps:

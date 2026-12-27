@@ -45,5 +45,10 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
 { const SRC = R("src/index.js"), TU = R("trainer/unified_q/train_unified.py");
   chk(/if \(_canExec && sleeve\.hoursMarket && \(key === "bdus" \|\| key === "bdkr"\)\) \{\s*try \{ if \(\(await isMarketTradingDay\(DB, sleeve\.hoursMarket, env\)\) === false\) _canExec = false;/.test(SRC), "국채 슬리브는 휴장일에 주문하지 않는다", "★국채 슬리브가 휴장일에도 주문한다★");
   chk(/지수에 없는 날 달력 보충/.test(TU), "지수 봉이 빠진 날도 종목 과반이면 달력에 넣는다", "★지수 끝날 누락 시 그 날 전 종목이 빠진다★"); }
+{ const SRC = R("src/index.js"), W = R(".github/workflows/unified-q.yml");   // [V33.994] 채점일 되감기 금지 · 밀린 시장만 채점
+  const f = new Function(grab("uqKeepPrev") + "\nreturn uqKeepPrev;")(), n = Date.parse("2026-12-24T16:00:00Z");
+  chk(f({ day: "2026-12-24" }, "2026-12-23", n) && !f({ day: "2026-12-23" }, "2026-12-24", n) && !f({ day: "2026-12-24" }, "2026-12-24", n) && !f({ day: "2027-01-05" }, "2026-12-24", n) && !f(null, "2026-12-24", n), "더 옛 채점은 새 채점을 못 덮는다(같은 날·미래 날짜는 덮는다)", "★채점일이 되감긴다★");
+  chk((SRC.match(/uqKeepPrev\(pm, m\.day, now\)/g) || []).length === 2, "종합·통합 두 저장 경로 모두 적용", "★저장 경로 하나가 빠졌다★");
+  chk(/cron: "23 \*\/3 \* \* \*"/.test(W) && /needs\.due\.outputs\.due == '1'/.test(W), "3시간마다 확인하고 밀린 시장이 있을 때만 채점", "★채점 예약 관문이 빠졌다★"); }
 console.log(fails === 0 ? "\n✓ 종합 판단 AI 실전 계약 통과" : "\n✗ " + fails + "건 실패");
 process.exit(fails ? 1 : 0);

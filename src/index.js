@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.993";
+const _BUILD_VER = "V33.994";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24135,6 +24135,11 @@ let __uqMem = { at: 0, v: null };
    policy: switch = 이 경로만 새로 산다(미·한 executeBuy 가 다른 신규 매수를 막는다) · shadow = 목록만 기록 · keep_current = 종전 그대로. */
 const COMP = { enabled: true, maxAgeMs: 6 * 86400000, rebalMs: 6.5 * 86400000, stopPct: 15, openDelayMin: 10, tryGapMs: 5 * 60000 };
 let __compMem = { at: 0, v: null };
+/* [V33.994] 채점일 되감기 금지 — 야후가 끝 봉을 비워 주면 새 채점이 더 옛 날짜로 나온다(12-24: 낮 채점 한·일 12-24 → 밤 채점이 12-23 으로 덮음). 시장별로 더 새 날짜를 남긴다. 미래 날짜는 믿지 않는다. */
+function uqKeepPrev(prev, day, now) {
+  const p = String((prev && prev.day) || ""), re = /^\d{4}-\d{2}-\d{2}$/;
+  return re.test(p) && p > String(day || "") && p <= new Date(now + 14 * 3600000).toISOString().slice(0, 10);
+}
 async function compLoad(env) {
   if (Date.now() - __compMem.at < 600000) return __compMem.v;
   const _M = (env && env.MODELS) || _bigR2();
@@ -34954,8 +34959,12 @@ async function handleRequest(request, env, ctx, _inner) {
       const POL = { switch: 1, shadow: 1, keep_current: 1 };
       /* [V33.980] 뉴스 이력 = R2 에 실제로 쌓인 감성 날 수(uqsent/<날짜>.json) — 채점기는 매번 빈 GHA 러너라 로컬 history_days.json 이 없어 늘 0 이었다(하루 1회 목록 조회) */
       let newsDays = 0; try { let cur = null; do { const L = await M.list({ prefix: "uqsent/", limit: 1000, cursor: cur || undefined }); newsDays += (L.objects || []).length; cur = L.truncated ? L.cursor : null; } while (cur && newsDays < 5000); } catch (e) {}
+      let prv = null; try { const o = await M.get("uq/composite.json"); prv = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+      const kept = [];
       for (const g of ["us", "kr", "jp", "cn", "alt"]) {
-        const m = mk[g]; if (!m || !Array.isArray(m.buy)) continue;
+        let m = mk[g]; const pm = prv && prv.model === all.model && prv.markets ? prv.markets[g] : null;
+        if (pm && Array.isArray(pm.buy) && (!m || !Array.isArray(m.buy) || uqKeepPrev(pm, m.day, now))) { m = Object.assign({}, pm, { policy: (m && m.policy) || pm.policy }); kept.push(g); }   // [V33.994]
+        if (!m || !Array.isArray(m.buy)) continue;
         const sc = {}; let n = 0; for (const k in (m.scores || {})) { const v = +m.scores[k]; if (isFinite(v) && n < 1500) { sc[k] = v; n++; } }
         const buy = m.buy.slice(0, 40).filter(function (x) { return x && typeof x.s === "string"; }).map(function (x) { return { s: x.s.slice(0, 20), w: Math.max(0, Math.min(0.15, _num(x.w, 0))), q: _num(x.q, 0), p: _num(x.p, 0.5), e5: _num(x.e5, 0), radj: _num(x.radj, 0) }; });
         const pol = POL[m.policy] ? m.policy : "shadow";
@@ -34969,8 +34978,8 @@ async function handleRequest(request, env, ctx, _inner) {
       __compMem = { at: 0, v: null };
       /* [V33.978] 화면 요약 캐시(swrJson 메모리·R2 사본)도 비운다 — 첫 업로드 전 빈 응답이 10분~1시간 남아 '불러오는 중' 이 떴다 */
       try { const _sw = globalThis.__swr || {}; delete _sw["uq:comp"]; delete _sw["uq:comppb"]; const _rc = _bigR2(); if (_rc) await Promise.all([_rc.delete("cache/swr/" + encodeURIComponent("uq:comp") + ".json"), _rc.delete("cache/swr/" + encodeURIComponent("uq:comppb") + ".json")]); } catch (e) {}
-      try { await log(env.DB, "INFO", null, "[COMP] 채점 올림 " + Object.keys(all.markets).map(function (g) { const x = all.markets[g]; return g.toUpperCase() + " " + x.day + " " + x.policy + " ×" + x.exposure + " " + x.buy.length + "종"; }).join(" · ")); } catch (e) {}
-      return Response.json({ ok: true, markets: Object.keys(all.markets) }, { headers: cors });
+      try { await log(env.DB, "INFO", null, "[COMP] 채점 올림 " + Object.keys(all.markets).map(function (g) { const x = all.markets[g]; return g.toUpperCase() + " " + x.day + " " + x.policy + " ×" + x.exposure + " " + x.buy.length + "종"; }).join(" · ") + (kept.length ? " · 더 새 채점 유지 " + kept.join(",") : "")); } catch (e) {}
+      return Response.json({ ok: true, markets: Object.keys(all.markets), kept: kept }, { headers: cors });
     }
     if (path === "/api/unified-q" && request.method === "GET") {
       return await swrJson("uq:sum", 10 * 60000, 24 * 3600000, async function () {
@@ -34987,8 +34996,11 @@ async function handleRequest(request, env, ctx, _inner) {
       if (!M || !PUB) return Response.json({ error: "R2 미바인딩" }, { status: 503, headers: cors });
       const all = { at: now, trainedAt: _num(b.trainedAt, now), recipe5: b.recipe5 || null, news: !!b.news, featTop: (b.featTop || []).slice(0, 25), markets: {} };
       const sum = { _pubAt: now, trainedAt: all.trainedAt, recipe5: all.recipe5, featTop: all.featTop.slice(0, 12), markets: {} };
+      let pa = null, pu = null; try { const r2 = await Promise.all([M.get("uq/all.json"), PUB.get("pub/f/uq.js")]); pa = r2[0] ? JSON.parse(await r2[0].text()) : null; pu = r2[1] ? JSON.parse(await r2[1].text()) : null; } catch (e) {}
       for (const g of ["us", "kr", "jp", "cn", "alt"]) {
-        const m = mk[g]; if (!m || !m.scores || typeof m.scores !== "object") continue;
+        const m = mk[g], pm = pa && pa.markets && pa.markets[g], ps = pu && pu.markets && pu.markets[g];
+        if (pm && ps && pm.day === ps.day && (!m || uqKeepPrev(pm, m.day, now))) { all.markets[g] = pm; sum.markets[g] = ps; continue; }   // [V33.994] 더 새 채점 유지
+        if (!m || !m.scores || typeof m.scores !== "object") continue;
         const sc = {}; let n = 0; for (const k in m.scores) { const v = +m.scores[k]; if (isFinite(v) && n < 1500) { sc[k] = v; n++; } }
         const gate = m.gate || {};
         /* [V33.970] 머리별(h5·h20·h60) 관문·점수 — v3 는 단기 5일 · 20일 · 장기 60일 */
