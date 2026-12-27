@@ -100,6 +100,18 @@
   function grp(t) { return '<div class="gp">' + t + "</div>"; }
   function minib(vals, hot) { var mx = Math.max.apply(null, vals.map(function (v) { return Math.abs(v || 0); })) || 1; return '<span class="mb" aria-hidden="true">' + vals.map(function (v, i) { return '<i class="' + (i === vals.length - 1 ? (hot || "on") : "") + '" style="height:' + Math.max(8, Math.abs(v || 0) / mx * 100).toFixed(0) + '%"></i>'; }).join("") + "</span>"; }
   function pbar(v) { return v == null || !isFinite(v) ? "" : '<span class="pb" aria-hidden="true"><i style="width:' + Math.max(2, Math.min(100, v)).toFixed(0) + '%"></i></span>'; }
+  /* [V33.1006] ★이 회사 주가를 움직이는 것★(사용자 12-27 "각각의 회사에 특화되게") — 최근 2년 넘는 일별 움직임으로 잰 요인 민감도(축소 추정 · 1년 전과 부호가 같은 것만).
+     설명용이다: 같은 값으로 만든 매매 8안은 모두 사전 기준 미달이라 매매에 쓰지 않는다. 자료 = 정적 파일 firm-cards.json(한 번만 받는다 · 서버 0) */
+  var FC = null, FCq = 0, FN = { oil: ["유가", "oil"], gas: ["천연가스", "natural gas"], gold: ["금값", "gold"], copper: ["구리값", "copper"], dollar: ["달러지수", "the dollar index"], fx: ["환율", "the exchange rate"], rate10y: ["미국 10년 금리", "the US 10-year yield"], credit: ["회사채", "corporate credit"], vix: ["공포지수(VIX)", "the VIX"], btc: ["비트코인", "bitcoin"], semi: ["반도체 업종", "semiconductors"], software: ["소프트웨어 업종", "software"], bank: ["은행 업종", "banks"], energy: ["에너지 업종", "energy stocks"], health: ["헬스케어 업종", "health care"], biotech: ["바이오 업종", "biotech"], staples: ["필수소비재 업종", "consumer staples"], utility: ["유틸리티 업종", "utilities"], housing: ["주택건설 업종", "homebuilders"], retail: ["소매 업종", "retailers"], defense: ["방산 업종", "defense"], metals: ["금속·광산 업종", "metals and mining"], small: ["미국 소형주", "US small caps"], china: ["중국 대형주", "Chinese large caps"], us_mkt: ["미국 증시(전날)", "the US market (prior day)"] };
+  function vFirm() {
+    if (!FC) { if (!FCq) { FCq = 1; fetch("/firm-cards.json").then(function (x) { return x.ok ? x.json() : null; }).then(function (j) { FC = j || { c: {} }; if (sym && tab === "ov") draw(); })["catch"](function () { FCq = 0; }); } return ""; }
+    var o = FC.c && FC.c[sym]; if (!o) return "";
+    var en = false; try { en = window.luxLang && window.luxLang.get && window.luxLang.get() === "en"; } catch (e) {} var L = function (k, e) { return en ? e : k; };
+    var R = o.d.map(function (d) { var n = FN[d[0]] || [d[0], d[0]], y = d[0] === "rate10y"; return [L(esc(n[0]) + (y ? " 0.1%p 상승" : " 1% 상승"), (y ? "+0.1 pp in " : "+1% in ") + esc(n[1])), d[1] > 0 ? L("시장보다 더 오르는 편", "tends to beat the market") : L("시장보다 덜 오르는 편", "tends to lag the market"), (d[1] > 0 ? "+" : "−") + Math.abs(d[1]).toFixed(2) + L("%p", " pp"), "", cls(d[1])]; });
+    if (o.p != null) R.push([L("5년 주가 범위", "5-year price range"), L("0% 최저 · 100% 최고", "0% low · 100% high"), o.p + "%"]);
+    if (o.e != null) R.push([L("이익에 비해 싼 정도", "Cheapness vs earnings"), L("이 회사의 5년 역사 중 · 100% 가장 쌈", "within its own 5 years · 100% cheapest"), o.e + "%"]);
+    return "<h4>" + L("이 회사 주가를 움직이는 것", "What moves this stock") + "</h4>" + list(R) + '<p class="nt">' + (o.r < 25 ? L("이 요인들로 설명되는 움직임은 " + o.r + "%뿐이라 참고만 하세요. ", "These factors explain only " + o.r + "% of its moves, so treat this as a rough guide. ") : L("이 요인들이 지난 움직임의 " + o.r + "%를 설명합니다. ", "These factors explain " + o.r + "% of past moves. ")) + L("왜 움직였는지를 보여 주는 값이며, 오를지 내릴지 예측이나 매매에는 쓰지 않습니다 · ", "It describes past moves. It is not a forecast and is not used for trading · ") + esc(FC.asof) + L(" 기준", "") + "</p>";
+  }
   function vOv() {
     need("prof"); var p = C[sym].prof; if (!p) return loading; if (p.err || !p.ok) return '<div class="emp">기업 자료가 아직 없습니다.</div>';
     var st = p.stats || {}, fx = p.facts || [];
@@ -110,6 +122,7 @@
       '<div class="hr s"><span>저점 ' + esc(st.lo52 || "—") + "</span><span>고점 " + esc(st.hi52 || "—") + "</span></div>" +
       '<div class="h2c"><div><span class="k">고점 대비</span><b class="' + cls(st.fromHi52) + '">' + pct(st.fromHi52) + '</b></div><div><span class="k">저점 대비</span><b class="' + cls(st.fromLo52) + '">' + pct(st.fromLo52) + "</b></div></div></section>";
     h += tiles([["베타", st.beta != null ? st.beta.toFixed(2) : "—", (isKr(sym) ? "코스피200" : "S&P 500") + " 대비"], ["최대 낙폭", pct(st.mdd1y), "1년", cls(st.mdd1y)], ["연초 이후", pct(st.ytd), "YTD", cls(st.ytd)]]);
+    h += vFirm();
     if (fx.length) h += "<h4>기업 정보</h4>" + list(fx.map(function (r) { return [esc(r.l), "", esc(r.v)]; }));
     if (p.about) h += '<p class="nt" style="font-size:13.5px;opacity:.85">' + esc(String(p.about).slice(0, 900)) + "</p>";
     return h + '<p class="nt">출처: ' + esc(p.src || "") + "</p>";
@@ -256,5 +269,6 @@
   }
   window.addEventListener("lux:luxmini", function () { if (sym && tab === "ov") try { draw(); } catch (e) {} });   // [V33.783]
   window.addEventListener("lux:etc", function () { if (sym && /\.(T|SS)$/.test(sym)) try { draw(); } catch (e) {} });   // [V33.915] 기타 주식 시세 10초
+  document.addEventListener("lux:lang", function () { if (sym && tab === "ov" && FC) try { draw(); } catch (e) {} });
   window.luxInfo = { open: open };
 })();
