@@ -36,8 +36,8 @@
     var tot = Math.max(1e-9, eq), parts = pos.map(function (p) { return { n: p.nm, v: p.q * p.c, r: p.pct }; }).sort(function (a, b) { return b.v - a.v; });
     var top = parts.slice(0, 7).map(function (x, i) { x.col = PZ_COL[i % PZ_COL.length]; return x; });
     var rest = parts.slice(7).reduce(function (t, x) { return t + x.v; }, 0);
-    if (rest > 0) top.push({ n: "기타 " + (parts.length - 7) + "종목", v: rest, col: "rgba(255,255,255,.4)" });
-    top.push({ n: "현금", v: Math.max(0, j.cash), col: "rgba(255,255,255,.16)" });
+    if (rest > 0) top.push({ n: "기타 " + (parts.length - 7) + "종목", v: rest, col: "var(--pz-rest)" });
+    top.push({ n: "현금", v: Math.max(0, j.cash), col: "var(--pz-cash)" });
     var R = 54, C = 2 * Math.PI * R, off = 0, ring = top.map(function (x) { var len = x.v / tot * C, d = Math.max(0, len - 1.5); var seg = '<circle r="' + R + '" cx="70" cy="70" fill="none" stroke="' + x.col + '" stroke-width="16" stroke-dasharray="' + d.toFixed(2) + " " + (C - d).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 70 70)"/>'; off += len; return seg; }).join("");
     var leg = top.map(function (x) { return '<li><i style="background:' + x.col + '"></i><span>' + esc(x.n) + "</span>" + (x.r != null ? '<em class="' + (x.r >= 0 ? "pos" : "neg") + '">' + (x.r >= 0 ? "+" : "") + x.r.toFixed(1) + "%</em>" : "<em></em>") + "<b>" + (x.v / tot * 100).toFixed(1) + "%</b></li>"; }).join("");
     var stockPct = Math.max(0, Math.min(100, (eq - j.cash) / tot * 100));
@@ -49,16 +49,16 @@
     else {
       var W = 360, H = 130, x0 = pts[0][0], x1 = pts[pts.length - 1][0], ys = pts.map(function (p) { return p[1]; }).concat([base]), mn = Math.min.apply(null, ys), mx = Math.max.apply(null, ys), rg = (mx - mn) || 1;
       var X = function (t) { return ((t - x0) / Math.max(1, x1 - x0) * (W - 8) + 4).toFixed(1); }, Y = function (y) { return (H - 10 - (y - mn) / rg * (H - 22)).toFixed(1); };
-      var line = pts.map(function (p) { return X(p[0]) + "," + Y(p[1]); }).join(" "), col = eq >= base ? "#3DDC97" : "#FF6B7A";
+      var line = pts.map(function (p) { return X(p[0]) + "," + Y(p[1]); }).join(" "), col = eq >= base ? "var(--m2-up,#F04452)" : "var(--m2-dn,#3182F6)";
       var peak = -Infinity, mdd = 0; pts.forEach(function (p) { peak = Math.max(peak, p[1]); mdd = Math.min(mdd, (p[1] / peak - 1) * 100); });
       curve = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-label="총자산 곡선"><defs><linearGradient id="pzg' + g + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".32"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
-        '<line x1="0" x2="' + W + '" y1="' + Y(base) + '" y2="' + Y(base) + '" stroke="rgba(255,255,255,.22)" stroke-dasharray="3 4"/>' +
+        '<line x1="0" x2="' + W + '" y1="' + Y(base) + '" y2="' + Y(base) + '" stroke="var(--pz-base)" stroke-dasharray="3 4"/>' +
         '<polygon points="' + X(x0) + "," + H + " " + line + " " + X(x1) + "," + H + '" fill="url(#pzg' + g + ')"/><polyline points="' + line + '" fill="none" stroke="' + col + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>' +
         '<circle cx="' + X(x1) + '" cy="' + Y(pts[pts.length - 1][1]) + '" r="3.5" fill="' + col + '"/></svg>';
       cap = "<span>" + esc(hh.length ? hh[0][0] : "") + " 부터 · " + pts.length + "일</span><span>최대 낙폭 " + mdd.toFixed(1) + "%</span><span>점선 = 시작 자본</span>";
     }
     var chg = (eq / base - 1) * 100;
-    return '<div class="pz-viz"><div class="pz-don"><div class="pz-dw"><svg viewBox="0 0 140 140" aria-label="자산 비중"><circle r="' + R + '" cx="70" cy="70" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="16"/>' + ring + '</svg><div class="pz-dc"><span>주식</span><b>' + stockPct.toFixed(0) + "%</b><small>" + parts.length + '종목</small></div></div><ul class="pz-leg">' + leg + "</ul></div>" +
+    return '<div class="pz-viz"><div class="pz-don"><div class="pz-dw"><svg viewBox="0 0 140 140" aria-label="자산 비중"><circle r="' + R + '" cx="70" cy="70" fill="none" stroke="var(--pz-trk)" stroke-width="16"/>' + ring + '</svg><div class="pz-dc"><span>주식</span><b>' + stockPct.toFixed(0) + "%</b><small>" + parts.length + '종목</small></div></div><ul class="pz-leg">' + leg + "</ul></div>" +
       '<div class="pz-cur"><div class="pz-ch"><span>총자산 · 수익률 곡선</span><b class="' + (chg >= 0 ? "pos" : "neg") + '">' + (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%</b></div>" + curve + '<div class="pz-cf">' + cap + "</div></div></div>";
   }
   function trOpen() { try { var v = localStorage.getItem("azTrOpen"); if (v != null) return v === "1"; } catch (e) {} return !!window.__azTr; }
@@ -68,10 +68,10 @@
     /* [V33.951] 첫 판단 전(요약 파일 없음)이어도 빈 안내 대신 계좌 그대로 — 시작금 = 현금 100%(사용자 12/8) */
     if (!j) { var st0 = g === "jp" ? 10000000 : 1000000; j = { g: g, start: st0, cash: st0, eq: st0, ret: 0, day: 0, pos: [], hist: [], eqh: [], last: null, open: false, _pubAt: 0, rule: null, fresh: true }; }
     var E = window.luxEtc, eq = j.cash, pos = (j.pos || []).map(function (p) { var q = E && E.get ? E.get(p.s) : null, c = q && q.price > 0 ? q.price : p.c; eq += p.q * c; return { s: p.s, nm: nameOf(p.s, p.nm), q: p.q, px: p.px, c: c, pct: (c / p.px - 1) * 100, t: p.t }; });
-    var ret = (eq / j.start - 1) * 100, L = j.last || {};
+    var ret = (eq / j.start - 1) * 100, L = j.last || {}, CP = !!L.comp;   // [V33.998] 종합 판단 실전(중국) — 옛 규칙(최대 5종목·−3%/+6%) 설명 대신
     if (j.open && j._pubAt && Date.now() - j._pubAt > 12 * 60000) j = Object.assign({}, j, { open: false, idle: true });   // [V33.954] 점심 휴장 등으로 판단이 멈췄는데 마지막 기록의 '장중' 이 남던 것
     var h = '<div class="az"><div class="az-card"><div class="az-h"><span aria-hidden="true">' + M.flag + '</span><b>' + M.name + ' 계좌</b><span class="st' + (j.open ? " on" : "") + '">' + (j.open ? "장중 · 5분마다 판단" : j.idle ? "휴장·대기(점심 등)" : "장 마감") + '</span></div>' +
-      '<div class="az-big">' + money(g, eq) + '</div><div class="az-sub"><span>누적 <b class="' + cls(ret) + '">' + pct(ret) + '</b></span><span>오늘 <b class="' + cls(j.day) + '">' + pct(j.day) + '</b></span><span>현금 <b>' + money(g, j.cash) + '</b></span><span>보유 <b>' + pos.length + ' / ' + ((j.rule && j.rule.maxPos) || 5) + '</b></span><span>시작 <b>' + money(g, j.start) + "</b></span></div>" +
+      '<div class="az-big">' + money(g, eq) + '</div><div class="az-sub"><span>누적 <b class="' + cls(ret) + '">' + pct(ret) + '</b></span><span>오늘 <b class="' + cls(j.day) + '">' + pct(j.day) + '</b></span><span>현금 <b>' + money(g, j.cash) + '</b></span><span>보유 <b>' + pos.length + ' / ' + (CP ? 12 : (j.rule && j.rule.maxPos) || 5) + '</b></span><span>시작 <b>' + money(g, j.start) + "</b></span></div>" +
       viz(g, j, pos, eq) + '<div class="az-sub" style="margin-top:6px;font-size:11.5px"><span>' + (j.fresh ? "아직 매매 전 — " + M.city + " 정규장(" + M.hours + ")에 5분마다 판단" : "갱신 " + when(j._pubAt)) + "</span><span>가상 자금 · 실제 주문 아님</span></div></div>";
     h += '<div class="az-card"><div class="az-sec">보유 종목</div>' + (pos.length ? pos.map(function (p) {
       return '<button type="button" class="az-row" data-azs="' + esc(p.s) + '"><span class="n">' + esc(p.nm) + "<small>" + esc(p.s.replace(/\.(T|SS)$/, "")) + " · " + p.q.toLocaleString("ko-KR") + "주 · 평단 " + px(g, p.px) + '</small></span><span class="r">' + px(g, p.c) + '</span><span class="r ' + cls(p.pct) + '">' + pct(p.pct) + "</span></button>";
@@ -92,10 +92,12 @@
       return '<div class="az-tr"><span class="sd ' + t.side + '">' + (t.side === "B" ? "매수" : "매도") + '</span><span>' + esc(nameOf(t.s, t.nm)) + " · " + Number(t.q).toLocaleString("ko-KR") + "주 · " + px(g, t.px) + '</span><span class="' + (t.pnl != null ? cls(t.pnl) : "") + '">' + (t.pnl != null ? pct(t.pnl) : when(t.t)) + '</span><span class="w">' + esc(t.why || "") + (t.pnl != null ? " · " + when(t.t) : "") + "</span></div>";
     }).join("") : '<div class="az-empty">아직 매매 기록이 없습니다.</div>') + "</div>";
     var R = j.rule || {};
-    h += '<div class="az-card"><details><summary>이 AI 가 사고파는 규칙</summary>' +
+    h += '<div class="az-card"><details><summary>이 AI 가 사고파는 규칙</summary>' + (CP ?
+      "종합 판단 AI 가 매일 장 마감 뒤 순위를 매기고, 약 일주일마다 상위 12종목으로 바꿉니다. 순위가 크게 밀린 종목만 팔고 빈자리를 채웁니다. 100주 단위로 사고, 산 날엔 팔 수 없습니다(T+1). " +
+      "매수 직전 5단계 호가가 얇으면 거릅니다. 평단보다 15% 떨어지면 팝니다. 가상 자금이며 실제 주문이 아닙니다." :
       "지수 흐름이 나쁘지 않을 때(오늘 " + (R.idxDayMin != null ? R.idxDayMin : -0.8) + "% 이상 · 15분 " + (R.idxM15Min != null ? R.idxM15Min : -0.3) + "% 이상), 시가총액 상위 절반 중 오늘 +" + (R.dayMin || 1) + "~+5% · 15분 +" + (R.m15Min || 0.3) + "~+" + (R.m15Max || 2.5) + "% 오르고 5분 흐름도 오르는 종목을 점수순으로 한 번에 1종목, 100주 단위로 삽니다. " +
       "최대 " + (R.maxPos || 5) + "종목 · 종목당 총자산의 " + Math.round((R.posFrac || 0.18) * 100) + "%. " + (g === "cn" ? "매수 직전 5단계 호가를 보고 매수 잔량이 40% 미만이거나 호가 간격이 0.25% 넘으면 거르고, 최우선 매도호가로 삽니다. 산 날엔 팔 수 없습니다(T+1). " : "") +
-      "손절 −3% · 익절 +6% · +3% 뒤 고점 대비 −2% · 7일 보유면 팝니다. 하루 −2% 넘게 잃으면 그날은 새로 사지 않습니다. 미국·한국 AI 와는 따로 움직이는 가상 계좌입니다. 통합 모델(UNIFIED-Q)이 표본 밖 관문을 넘은 시장(지금은 중국)에서는 그 모델 하위 절반 종목을 사지 않습니다.</details></div></div>";
+      "손절 −3% · 익절 +6% · +3% 뒤 고점 대비 −2% · 7일 보유면 팝니다. 하루 −2% 넘게 잃으면 그날은 새로 사지 않습니다. 미국·한국 AI 와는 따로 움직이는 가상 계좌입니다. 통합 모델(UNIFIED-Q)이 표본 밖 관문을 넘은 시장(지금은 중국)에서는 그 모델 하위 절반 종목을 사지 않습니다.") + "</details></div></div>";
     box.innerHTML = h;
     if (!box.__w) { box.__w = 1; box.addEventListener("click", function (e) { var tg = e.target.closest("[data-aztg]"); if (tg) { try { localStorage.setItem("azTrOpen", trOpen() ? "0" : "1"); } catch (x) { window.__azTr = !trOpen(); } if (cur) draw(cur); return; } var b = e.target.closest("[data-azs]"); if (b && window.openStockDetail) window.openStockDetail(b.getAttribute("data-azs"), "etc"); }); }
   }

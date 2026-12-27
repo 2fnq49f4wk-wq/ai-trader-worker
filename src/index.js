@@ -3093,7 +3093,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.997";
+const _BUILD_VER = "V33.998";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -11250,8 +11250,8 @@ async function updateSectorNewsSentiment(DB, cfg, force) {
       const title  = titleM ? titleM[1].trim() : null;
       /* [V33.901] 뉴스 화면을 인베스팅닷컴처럼(사용자 11/29) — 요약(description)도 담는다. 구글 뉴스 description 은 링크 묶음이라 버린다. */
       const descM  = block.match(/<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/);
-      let desc = descM ? descM[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "";
-      if (/^(https?:|news\.google)/i.test(desc) || desc.length < 20) desc = "";
+      let desc = descM ? descM[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/<[^>]*>/g, " ").replace(/&(amp;)?nbsp;/g, " ").replace(/\s+/g, " ").trim() : "";
+      if (/^(https?:|news\.google)/i.test(desc) || desc.length < 20 || (title && desc.slice(0, 24) === title.replace(/&amp;/g, "&").slice(0, 24))) desc = "";   // [V33.998] 구글 뉴스 요약 = 제목 + 출처 되풀이('&nbsp;&nbsp;' 가 글자로 보였다)
       if (title) items.push({
         title: title,
         link:  linkM  ? linkM[1].trim()  : null,

@@ -1,0 +1,35 @@
+AI 일본 계좌	AI Japan account
+AI 중국 계좌	AI China account
+시작	Start
+{n} · {n}주 · 평단 ¥{n}	{n} · {n} sh · avg ¥{n}
+{n} · {n}주 · 평단 CN¥{n}	{n} · {n} sh · avg CN¥{n}
+미국·한국·일본·중국 주식과 채권·원자재를 한 번에 배운 순위 모델 · 국면(금리·달러·유가·금·변동성)까지 봅니다	One ranking model trained on US, Korean, Japanese and Chinese stocks plus bonds and commodities · it also reads the regime (rates, dollar, oil, gold, volatility)
+지금 AI 가 보는 것	What the AI sees now
+가상 자금 · 실제 주문 아님	Virtual money · no real orders
+고점 대비 {n}% · {n}/{n} {n}:{n}	{n}% from peak · {n}/{n} {n}:{n}
+보유 {n}일 · {n}/{n} {n}:{n}	Held {n} days · {n}/{n} {n}:{n}
+당일 {n}% · {n}분 {n}% · 통합모델 상위 {n}%	Day {n}% · {n}m {n}% · unified model top {n}%
+닛케이 오늘 {n}%	Nikkei today {n}%
+닛케이 오늘 {n}%	Nikkei today {n}%
+상해종합 오늘 {n}%	Shanghai Comp. today {n}%
+상해종합 오늘 {n}%	Shanghai Comp. today {n}%
+지수 {n}분 {n}%	Index {n}m {n}%
+지수 {n}분 {n}%	Index {n}m {n}%
+상태(머리)	Status (head)
+연도	Years
+하한	Lower bound
+이 AI 가 사고파는 규칙	How this AI buys and sells
+접기 ▲	Collapse ▲
+펼치기 ▼	Expand ▼
+정보 접기 ▴	Hide details ▴
+인기 종목 전체	All popular stocks
+공시 데이터 없음	No filings
+종합 판단 순위 상위 {n}% · 비중 {n}% · 간격 {n}%	Composite rank top {n}% · weight {n}% · spread {n}%
+종합 판단 교체(순위 밖) · {n}/{n} {n}:{n}	Composite rotation (dropped out of rank) · {n}/{n} {n}:{n}
+통합 모델 · UNIFIED-Q	Unified model · UNIFIED-Q
+종합 판단 AI 가 매일 장 마감 뒤 순위를 매기고, 약 일주일마다 상위 {n}종목으로 바꿉니다. 순위가 크게 밀린 종목만 팔고 빈자리를 채웁니다. {n}주 단위로 사고, 산 날엔 팔 수 없습니다(T{n}). 매수 직전 {n}단계 호가가 얇으면 거릅니다. 평단보다 {n}% 떨어지면 팝니다. 가상 자금이며 실제 주문이 아닙니다.	The composite AI ranks stocks after each close and rotates into the top {n} about once a week. It sells only names that fell well down the ranking and fills the open slots. It buys in lots of {n} and cannot sell on the day of purchase (T{n}). It skips a buy when the {n}-level order book is thin, and sells if a stock falls {n}% below its average cost. Virtual money, no real orders.
+이 시장은 관문을 넘은 머리(단기·장기)의 순위로 하위 절반 종목을 사지 않고 상위 {n}% 를 먼저 봅니다	This market uses the ranking of heads that passed the gate (short- and long-term): it skips the bottom half and looks at the top {n}% first
+지수 흐름이 나쁘지 않을 때(오늘 {n}% 이상 · {n}분 {n}% 이상), 시가총액 상위 절반 중 오늘 {n}~{n}% · {n}분 {n}~{n}% 오르고 {n}분 흐름도 오르는 종목을 점수순으로 한 번에 {n}종목, {n}주 단위로 삽니다. 최대 {n}종목 · 종목당 총자산의 {n}%. 손절 {n}% · 익절 {n}% · {n}% 뒤 고점 대비 {n}% · {n}일 보유면 팝니다. 하루 {n}% 넘게 잃으면 그날은 새로 사지 않습니다. 미국·한국 AI 와는 따로 움직이는 가상 계좌입니다. 통합 모델(UNIFIED-Q)이 표본 밖 관문을 넘은 시장(지금은 중국)에서는 그 모델 하위 절반 종목을 사지 않습니다.	Buys when the index is not weak (day {n}% or better · {n}m {n}% or better): among the larger half by market cap, stocks up {n}~{n}% on the day and {n}m {n}~{n}% with a rising {n}-minute trend, best score first, {n} name at a time, in lots of {n}. Up to {n} names · {n}% of assets each. Sells at {n}% stop · {n}% target · after {n}%, {n}% off the peak · or after {n} days. After losing more than {n}% in a day it stops buying. A virtual account separate from the US and Korea AIs. In markets where the unified model (UNIFIED-Q) passed its out-of-sample gate, it does not buy the model's bottom half.
+정규장({n}:{n}~{n}:{n}) 밖이라 감시는 쉬는 중이에요	Outside the regular session ({n}:{n}~{n}:{n}), so monitoring is paused
+• 뉴스 심리 부정({n})	• News sentiment negative ({n})
+• 뉴스 심리 긍정({n})	• News sentiment positive ({n})

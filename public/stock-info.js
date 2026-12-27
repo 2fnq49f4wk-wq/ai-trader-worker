@@ -13,10 +13,11 @@
   var INS = null, insTs = 0, EARN = null, earnTs = 0;
   var isKr = function (s) { return /\.(KS|KQ)$/.test(s || ""); };
   function q() { if (window.luxEtc && /\.(T|SS)$/.test(String(sym || ""))) { window.luxEtc.want(true, "det", window.luxEtc.region(sym)); return window.luxEtc.get(sym); } var a = window.__lastQuotesArr || []; for (var i = 0; i < a.length; i++) if (a[i].symbol === sym) return a[i]; return null; }
+  var CUR = function () { return /\.T$/.test(sym || "") ? "¥" : /\.S[SZ]$/.test(sym || "") ? "CN¥" : "$"; };   // [V33.998] 일본·중국은 엔·위안 원값
   function money(v, kr) {
     if (v == null || !isFinite(v)) return "—"; var a = Math.abs(v), sg = v < 0 ? "−" : "";
     if (kr) return sg + (a >= 1e12 ? (a / 1e12).toFixed(2) + "조" : a >= 1e8 ? Math.round(a / 1e8).toLocaleString() + "억" : Math.round(a).toLocaleString()) + "원";
-    return sg + "$" + (a >= 1e12 ? (a / 1e12).toFixed(2) + "T" : a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a.toFixed(2));
+    return sg + CUR() + (a >= 1e12 ? (a / 1e12).toFixed(2) + "T" : a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a.toFixed(2));
   }
   var pct = function (v, d) { return v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d == null ? 1 : d) + "%"; };
   var pl = function (v) { return v == null || !isFinite(v) ? "—" : Math.abs(v).toFixed(1) + "%"; };
@@ -171,7 +172,7 @@
     h += '<div class="tw" style="margin-top:10px"><table><thead><tr><th>항목</th>' + o.map(function (y) { return "<th>" + esc(y.slice(0, 4)) + "</th>"; }).join("") + "<th>전년 대비</th></tr></thead><tbody>" + rows.map(function (r) {
       var vals = o.map(function (y) { if (r[1] === "_eps") { var n = Y(f, y, "NetIncome"), s = Y(f, y, "BasicAverageShares"); return n != null && s ? n / s : null; } return Y(f, y, r[1]); });
       var a = vals[vals.length - 1], b = vals[vals.length - 2], yoy = a != null && b ? (a - b) / Math.abs(b) * 100 : null;
-      return '<tr class="' + (r[2] ? "em" : "") + '"><td>' + r[0] + "</td>" + vals.map(function (v) { return "<td>" + (r[1] === "_eps" ? (v == null ? "—" : (kr ? Math.round(v).toLocaleString() + "원" : "$" + v.toFixed(2))) : money(v, kr)) + "</td>"; }).join("") + '<td class="' + cls(yoy) + '">' + pct(yoy) + "</td></tr>";
+      return '<tr class="' + (r[2] ? "em" : "") + '"><td>' + r[0] + "</td>" + vals.map(function (v) { return "<td>" + (r[1] === "_eps" ? (v == null ? "—" : (kr ? Math.round(v).toLocaleString() + "원" : CUR() + v.toFixed(2))) : money(v, kr)) + "</td>"; }).join("") + '<td class="' + cls(yoy) + '">' + pct(yoy) + "</td></tr>";
     }).join("") + "</tbody></table></div><p class=\"nt\">연간 · 회계연도 말 기준 · 출처 Yahoo Finance 재무 시계열</p>";
     return h;
   }

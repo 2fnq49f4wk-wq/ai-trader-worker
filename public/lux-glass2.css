@@ -755,3 +755,12 @@ html[data-theme="light"] body #page-positions .port-meta>*{background:rgba(255,2
 @media (max-width:1099px){body #page-positions .pz-grid>.port-card{content-visibility:auto;contain-intrinsic-size:auto 690px}body #page-macro .market-data>.market-card{content-visibility:auto;contain-intrinsic-size:auto 768px}}
 body #page-positions .pza-list li{content-visibility:auto;contain-intrinsic-size:auto 30px}
 html[lang="en"] body #page-positions:is(:not([data-pz]),[data-pz="all"]) .port-card .pz-dc small{font-size:9.5px;letter-spacing:-.2px}
+/* [V33.998] 주간 점검 — 상세 장 상태 배지 잘림 · 라이트 OMNI 성능 검은 판 · 영어 레일 탭 겹침 · 초보 화면 가격/배지 겹침 · 일본·중국 폰 범례 */
+@media (min-width:761px){html #page-detail .dv3-meta{max-width:240px;gap:8px}html #page-detail .dv3-meta .dv3-spark{flex:1 1 40px;width:auto;min-width:0}}
+html[data-theme="light"] body #page-nnviz #brain-studio{--bs-bg:transparent;--bs-bg2:rgba(255,255,255,.7);--bs-bg3:rgba(16,24,40,.05);--bs-line:rgba(16,24,40,.1);--bs-ink:#141a22;--bs-ink2:#4a5566;--bs-ink3:#667085;--bs-ok:#0d7a50;--bs-warn:#8a5a00;--bs-bad:#c02a3c;--bs-shade:#5a3dd6}
+html[data-theme="light"] body #page-nnviz #brain-studio .text-bg{color:#fff!important}
+html[lang="en"] .rail-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:640px){body #page-positions .pz-asia .pz-don{flex-direction:column;align-items:stretch}body #page-positions .pz-asia .pz-dw{align-self:center}}
+#easyDash td.p b{font-size:13.5px}@media (min-width:761px){#easyDash .g2 .g2>div td.p.w,#easyDash .g2>table td.p.w{width:94px!important}}
+#easyDash .g2>.c:first-child>.g2{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+@media (min-width:761px){#easyDash .g2>table td.k{width:44px!important}#easyDash .g2>table td.k svg{width:40px!important}}
