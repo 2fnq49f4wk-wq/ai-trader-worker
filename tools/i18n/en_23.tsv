@@ -56,3 +56,40 @@ KODEX 종합채권(AA-이상)액티브	KODEX Aggregate Bond (AA- or higher) Acti
 AI 는 매수 직전에 이 호가를 확인해 기록합니다(관측 단계 — 성과 검증 뒤 매도벽 관문으로 씁니다).	The AI checks and records this order book just before buying (observation only for now; it will become a filter once proven).
 실시간 체결가	Last trade
 분할	Split
+· 업종 중앙 {n}%	· sector median {n}%
+· 중앙 {n}%	· median {n}%
+· 업종 중앙 -{n}%	· sector median -{n}%
+· 중앙 -{n}%	· median -{n}%
+· 업종 중앙 {n}배	· sector median {n}x
+· 중앙 {n}배	· median {n}x
+· 업종 중앙 -{n}배	· sector median -{n}x
+· 중앙 -{n}배	· median -{n}x
+· 업종 중앙 {n}	· sector median {n}
+· 중앙 {n}	· median {n}
+· 업종 중앙 -{n}	· sector median -{n}
+· 중앙 -{n}	· median -{n}
+재무 건전성 {n} / {n}	Financial health {n} / {n}
+Piotroski F-Score · 높을수록 건전	Piotroski F-Score · higher is healthier
+전년 대비 · 3년 연평균 —	YoY · 3-yr CAGR —
+FCF 마진 —	FCF margin —
+전년 대비 · 3년 연평균 {n}%	YoY · 3-yr CAGR {n}%
+FCF 마진 {n}%	FCF margin {n}%
+전년 대비 · 3년 연평균 +{n}%	YoY · 3-yr CAGR +{n}%
+FCF 마진 +{n}%	FCF margin +{n}%
+전년 대비 · 3년 연평균 -{n}%	YoY · 3-yr CAGR -{n}%
+FCF 마진 -{n}%	FCF margin -{n}%
+확인 {n}/{n} {n}:{n} · FRED PCEPILFE (GitHub Actions 동기화)	Checked {n}/{n} {n}:{n} · FRED PCEPILFE (synced via GitHub Actions)
+확인 {n}/{n} {n}:{n} · FRED CPIAUCSL (GitHub Actions 동기화)	Checked {n}/{n} {n}:{n} · FRED CPIAUCSL (synced via GitHub Actions)
+확인 {n}/{n} {n}:{n} · FRED CPILFESL (GitHub Actions 동기화)	Checked {n}/{n} {n}:{n} · FRED CPILFESL (synced via GitHub Actions)
+확인 {n}/{n} {n}:{n} · FRED PCEPI (GitHub Actions 동기화)	Checked {n}/{n} {n}:{n} · FRED PCEPI (synced via GitHub Actions)
+확인 {n}/{n} {n}:{n} · FRED UNRATE (GitHub Actions 동기화)	Checked {n}/{n} {n}:{n} · FRED UNRATE (synced via GitHub Actions)
+확인 {n}/{n} {n}:{n} · FRED PAYEMS (GitHub Actions 동기화)	Checked {n}/{n} {n}:{n} · FRED PAYEMS (synced via GitHub Actions)
+확인 {n}/{n} {n}:{n} · FRED FEDFUNDS (GitHub Actions 동기화)	Checked {n}/{n} {n}:{n} · FRED FEDFUNDS (synced via GitHub Actions)
+확인 {n}/{n} {n}:{n} · FRED DFEDTARU (GitHub Actions 동기화)	Checked {n}/{n} {n}:{n} · FRED DFEDTARU (synced via GitHub Actions)
+확인 {n}/{n} {n}:{n} · FRED GDPC1 (GitHub Actions 동기화)	Checked {n}/{n} {n}:{n} · FRED GDPC1 (synced via GitHub Actions)
+확인 {n}/{n} {n}:{n} · FRED A191RL1Q225SBEA (GitHub Actions 동기화)	Checked {n}/{n} {n}:{n} · FRED A191RL1Q225SBEA (synced via GitHub Actions)
+종합 판단 AI	Composite AI
+옛 엔진	Old engines
+새로 사지 않음	No new buys
+실전	Live
+기록만	Recording only

@@ -14,3 +14,4 @@ GitHub Actions 동기화	synced via GitHub Actions
 거래 대기 중	Waiting to trade
 시세조회 버튼으로 종가 확인 가능	check closing prices with the Quote button
 자동갱신 대기중 (기본값 표시)	Waiting for auto-update (showing defaults)
+익절 검토	consider taking profit

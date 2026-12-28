@@ -816,3 +816,4 @@ body #mineRoot .pf .lb+b,body #mineRoot .pf b{font-variant-numeric:tabular-nums}
 #easyDash .hd{padding-top:10px}
 #easyDash .ezmood .ch + .ezmd,#easyDash .ezmood .ezmd:first-of-type{border-top:0}
 html:not([data-theme="light"]) #easyDash :is(li i.dn,.ezix i.dn){color:#6ba3ff}
+html[lang="en"] .pps-label::after{content:' · open only'}

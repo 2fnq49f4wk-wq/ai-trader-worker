@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1013";
+const _BUILD_VER = "V33.1014";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -8468,6 +8468,18 @@ function _nqNum(v) {
   const n = Number(v.replace(/[$,%+\s]/g, ""));
   return isFinite(n) ? n : null;
 }
+/* [V33.1014] ★나스닥이 워커의 브라우저 흉내 헤더에 HTTP 520 을 준다★(12월 내내: 목표가·실적 달력·미국 시간외 시세 전부) — FRED 때(V33.563)와 같은 증상.
+   520 이면 흉내를 뺀 정직한 요청(Accept 만)으로 한 번 더 묻고, 되면 그 아이솔레이트는 계속 그쪽을 쓴다. 둘 다 520 이면 10분 동안 다시 묻지 않는다(요청 두 배 방지). */
+const __nq = { plain: false, at: 0 };
+async function nqFetch(url, init) {
+  const o = init || {}, PL = { "Accept": "application/json" };
+  const r = await fetch(url, __nq.plain ? Object.assign({}, o, { headers: PL }) : o);
+  if (r.status !== 520 || Date.now() - __nq.at < 600000) return r;
+  __nq.at = Date.now();
+  const r2 = await fetch(url, { headers: __nq.plain ? (o.headers || {}) : PL, signal: AbortSignal.timeout(6000) }).catch(function () { return null; });
+  if (r2 && r2.ok) { __nq.plain = !__nq.plain; return r2; }
+  return r;
+}
 function nasdaqSym(sym) { return String(sym || "").replace(/-/g, ".").toLowerCase(); }
 function parseNasdaqWatch(j, chunk) {
   const out = {};
@@ -8495,7 +8507,7 @@ function parseNasdaqWatch(j, chunk) {
 async function fetchNasdaqQuotes(chunk) {
   try { __fetchBudget.used++; } catch (e) {}
   const q = chunk.map(function (s0) { return "symbol=" + encodeURIComponent(nasdaqSym(s0) + "|stocks"); }).join("&");
-  const r = await fetch("https://api.nasdaq.com/api/quote/watchlist?" + q, { headers: {
+  const r = await nqFetch("https://api.nasdaq.com/api/quote/watchlist?" + q, { headers: {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
     "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/" } });
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -8594,8 +8606,8 @@ async function fetchOrderBook(symbol, toMs) {   // [V33.862] toMs — 매수 직
   const ns = encodeURIComponent(nasdaqSym(symbol));
   try { __fetchBudget.used += 2; } catch (e) {}
   const [ri, rt] = await Promise.all([
-    fetch("https://api.nasdaq.com/api/quote/" + ns + "/info?assetclass=stocks", { headers: H, signal: AbortSignal.timeout(toMs || 6000) }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-    fetch("https://api.nasdaq.com/api/quote/" + ns + "/realtime-trades?&limit=25&fromTime=00:00", { headers: H, signal: AbortSignal.timeout(toMs || 6000) }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    nqFetch("https://api.nasdaq.com/api/quote/" + ns + "/info?assetclass=stocks", { headers: H, signal: AbortSignal.timeout(toMs || 6000) }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+    nqFetch("https://api.nasdaq.com/api/quote/" + ns + "/realtime-trades?&limit=25&fromTime=00:00", { headers: H, signal: AbortSignal.timeout(toMs || 6000) }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
   ]);
   const pd = (ri && ri.data && ri.data.primaryData) || {};
   const rows = (rt && rt.data && Array.isArray(rt.data.rows)) ? rt.data.rows : [];
@@ -8786,7 +8798,7 @@ async function obBuyCheck(DB, market, symbol, price, signal, qty) {
 async function fetchNasdaqExt(chunk, sess) {
   try { __fetchBudget.used++; } catch (e) {}
   const q = chunk.map(function (s0) { return "symbol=" + encodeURIComponent(nasdaqSym(s0) + "|stocks"); }).join("&");
-  const r = await fetch("https://api.nasdaq.com/api/quote/watchlist?" + q, { headers: {
+  const r = await nqFetch("https://api.nasdaq.com/api/quote/watchlist?" + q, { headers: {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
     "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/" },
     signal: AbortSignal.timeout(9000) });   // [V33.831] 5 → 9초(나스닥이 몰릴 때 1~8초)
@@ -10887,7 +10899,7 @@ function parseNqAnalyst(j, px) {
 }
 async function fetchNqAnalyst(sym) {
   try { __fetchBudget.used++; } catch (e) {}
-  const r = await fetch("https://api.nasdaq.com/api/analyst/" + encodeURIComponent(nasdaqSym(sym).toUpperCase()) + "/targetprice", {
+  const r = await nqFetch("https://api.nasdaq.com/api/analyst/" + encodeURIComponent(nasdaqSym(sym).toUpperCase()) + "/targetprice", {
     headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
       "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/" },
     signal: AbortSignal.timeout(4000) });
@@ -11095,7 +11107,7 @@ async function updateEarningsCalendarNow(DB, cfg) {
         const ds = dt.toISOString().slice(0, 10);
         try {
           __fetchBudget.used++;
-          const r = await fetch("https://api.nasdaq.com/api/calendar/earnings?date=" + ds, { headers: nUA });
+          const r = await nqFetch("https://api.nasdaq.com/api/calendar/earnings?date=" + ds, { headers: nUA });
           fetched++;
           if (!r.ok) continue;
           const j2 = await r.json();
@@ -11130,7 +11142,7 @@ async function updateEarningsCalendarNow(DB, cfg) {
           const ds2 = dt2.toISOString().slice(0, 10);
           try {
             __fetchBudget.used++;
-            const r2 = await fetch("https://api.nasdaq.com/api/calendar/earnings?date=" + ds2, { headers: nUA2 });
+            const r2 = await nqFetch("https://api.nasdaq.com/api/calendar/earnings?date=" + ds2, { headers: nUA2 });
             if (!r2.ok) continue;
             const j3 = await r2.json();
             const rows3 = ((j3 && j3.data && j3.data.rows) || []).slice(0, 120);
@@ -12867,7 +12879,7 @@ function _oeMerge(ev, rows) {
 }
 async function _oeFetchDay(ymd) {
   try { __fetchBudget.used++; } catch (e) {}
-  const r = await fetch("https://api.nasdaq.com/api/calendar/earnings?date=" + _oeIso(ymd), { headers: {
+  const r = await nqFetch("https://api.nasdaq.com/api/calendar/earnings?date=" + _oeIso(ymd), { headers: {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
     "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/" } });
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -25398,7 +25410,7 @@ async function usCloseAudit(env, cfg, all) {
     const ch = syms.slice(i, i + 20);
     try {
       const q = ch.map(function (s0) { return "symbol=" + encodeURIComponent(nasdaqSym(s0) + "|stocks"); }).join("&");
-      const r = await fetch("https://api.nasdaq.com/api/quote/watchlist?" + q, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+      const r = await nqFetch("https://api.nasdaq.com/api/quote/watchlist?" + q, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
         "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/" }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) continue;
       const j = await r.json(), want = {}; for (const s0 of ch) want[nasdaqSym(s0).toUpperCase()] = s0;
@@ -32687,7 +32699,7 @@ async function stockProfileExt(DB, sym) {
         "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/" };
       const ns = nasdaqSym(sym).toUpperCase();
       for (const ac of (ETF_SYMBOLS.has(sym) ? ["etf", "stocks"] : ["stocks", "etf"])) {
-        const r = await fetch("https://api.nasdaq.com/api/quote/" + encodeURIComponent(ns) + "/summary?assetclass=" + ac, { headers: H, signal: AbortSignal.timeout(5000) });
+        const r = await nqFetch("https://api.nasdaq.com/api/quote/" + encodeURIComponent(ns) + "/summary?assetclass=" + ac, { headers: H, signal: AbortSignal.timeout(5000) });
         if (!r.ok) continue;
         got = parseNqSummary(await r.json());
         if (got) break;
@@ -38561,7 +38573,7 @@ async function handleRequest(request, env, ctx, _inner) {
             days.push(dt.toISOString().slice(0, 10));
           }
           const got = await Promise.all(days.map(function (ds) {
-            return fetch("https://api.nasdaq.com/api/calendar/earnings?date=" + ds, { headers: nUA, signal: AbortSignal.timeout(6000) })
+            return nqFetch("https://api.nasdaq.com/api/calendar/earnings?date=" + ds, { headers: nUA, signal: AbortSignal.timeout(6000) })
               .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
           }));
           got.forEach(function (j2, i) {
@@ -57542,7 +57554,11 @@ async function _luxSelfCheck(DB) {
     perf.dbReadMs = _sLoadMs;
     /* [V33.477] AI 미가동 = 신규 매수 0 — 몇 시간째인지 자가진단 맨 앞에 올린다(2026-09-28~10-03 아무도 몰랐다). */
     try {
-      const _h = await getState(DB, "ai_halt", null);
+      /* [V33.1014] 지금 사고파는 것은 종합 판단 AI 다 — 퇴역한 위원회(MIND·DNN·GBDT)·OMNI 섀도우·Modal 이 멈췄다고 오류를 띄우지 않고, 대신 종합 판단 채점이 늦는지를 본다. */
+      const _C = await compLoad(null), _late = [];
+      for (const g of ["us", "kr", "cn"]) { const m = _C && _C.markets && _C.markets[g], ad = m && m.day ? (nowT - Date.parse(m.day + "T00:00:00Z")) / 86400000 : 99; if (ad > 5) _late.push(g.toUpperCase() + " " + (ad >= 99 ? "없음" : Math.floor(ad) + "일 전")); }
+      if (_late.length) add("error", "매매", "종합 판단 채점이 낡았다(" + _late.join(" · ") + ") — 6일을 넘으면 신규 매수가 멈춘다");
+      const _h = COMMITTEE_RETIRED ? null : await getState(DB, "ai_halt", null);
       if (_h && _h.since) {
         const _hh = (nowT - _h.since) / 3600000;
         add(_hh >= 6 ? "error" : "warn", "매매", "AI 미가동 " + (_hh < 48 ? _hh.toFixed(1) + "시간" : (_hh / 24).toFixed(1) + "일") +
@@ -57550,19 +57566,19 @@ async function _luxSelfCheck(DB) {
       }
     } catch (e) {}
     // 모델 준비 상태
-    let mind = null; try { mind = await mlMindLoad(DB); } catch (e) {}
-    if (!mind) add("error", "모델", "MIND(위원장) 미로딩 — 위원회가 규칙엔진 폴백으로 동작 중일 수 있음");
+    let mind = null; try { if (!COMMITTEE_RETIRED) mind = await mlMindLoad(DB); } catch (e) {}
+    if (!COMMITTEE_RETIRED && !mind) add("error", "모델", "MIND(위원장) 미로딩 — 위원회가 규칙엔진 폴백으로 동작 중일 수 있음");
     const dt = S["dnn_trust"], gt = S["gbdt_trust"];
-    if (!(dt && dt.trusted)) add("warn", "모델", "DNN 미신뢰/대기(검증 정확도 축적 또는 featVer 재구축 대기)");
-    if (!(gt && gt.trusted)) add("warn", "모델", "GBDT 미신뢰/대기");
+    if (!COMMITTEE_RETIRED && !(dt && dt.trusted)) add("warn", "모델", "DNN 미신뢰/대기(검증 정확도 축적 또는 featVer 재구축 대기)");
+    if (!COMMITTEE_RETIRED && !(gt && gt.trusted)) add("warn", "모델", "GBDT 미신뢰/대기");
     /* [V33.488] ★OMNI 섀도우 채점이 멈췄는지★ — 패널이 상한(5일)보다 낡으면 채점이 조용히 멎는다(10/06 까지 11일 그랬다).
        그동안 실시간 전진검증이 한 건도 안 쌓인다 — 승격으로 가는 유일한 실시간 증거라 소리 내게 한다. */
     try {
       const _om = await getState(DB, OMNI_MODEL.metaKey, null);
       if (_om && _om.panelDay) {
         const _pa = _omPanelAgeDays(_num(_om.panelDay, 0));
-        if (_pa > OMNI_MODEL.panelMaxDays) add("warn", "OMNI", "섀도우 채점 멈춤 — 패널 " + _om.panelDay + " 가 " + _pa + "일 낡았다(상한 " + OMNI_MODEL.panelMaxDays + ") · 학습기 업로드가 끊겼다(섀도우 전용 업로드 확인)");
-        else if (_om.shadowOnly) add("info", "OMNI", "섀도우 전용(실력 관문 미달 — 발언 0) · 전진검증 채점 중(패널 " + _om.panelDay + ")");
+        if (_pa > OMNI_MODEL.panelMaxDays && !COMMITTEE_RETIRED) add("warn", "OMNI", "섀도우 채점 멈춤 — 패널 " + _om.panelDay + " 가 " + _pa + "일 낡았다(상한 " + OMNI_MODEL.panelMaxDays + ") · 학습기 업로드가 끊겼다(섀도우 전용 업로드 확인)");
+        else if (_om.shadowOnly && !COMMITTEE_RETIRED) add("info", "OMNI", "섀도우 전용(실력 관문 미달 — 발언 0) · 전진검증 채점 중(패널 " + _om.panelDay + ")");
       }
     } catch (e) {}
     const cal = S["committee_cal"];
@@ -57805,16 +57821,16 @@ async function _luxSelfCheck(DB) {
           chkE("LGB", latestExternalReceipt(B["lgb_trust"], B["lgb_trust_ext"]));
           chkE("Cat", latestExternalReceipt(B["cat_trust"], B["cat_trust_ext"]));
         } catch (e) {}
-        if (!ext.length) { perf.modal = { received: 0 }; add("warn", "Modal학습", "외부(Modal) 학습결과 수신 이력 없음 — 트레이너 배포/시크릿(BASE_URL·TRAIN_KEY) 또는 크론 미실행 점검"); }
+        if (!ext.length) { perf.modal = { received: 0 }; if (!COMMITTEE_RETIRED) add("warn", "Modal학습", "외부(Modal) 학습결과 수신 이력 없음 — 트레이너 배포/시크릿(BASE_URL·TRAIN_KEY) 또는 크론 미실행 점검"); }
         else {
           ext.sort(function (a, b) { return a.ageH - b.ageH; });
           const fr = ext[0];
           perf.modal = { received: ext.length, freshestModel: fr.name, freshestAgeH: +fr.ageH.toFixed(1), models: ext.map(function (e) { return { name: e.name, ageH: +e.ageH.toFixed(1) }; }) };
           // 크론 6시간 → 두 사이클(>14h) 넘게 신규 수신 없으면 지연/고장 의심
-          if (fr.ageH > 14) add(fr.ageH > 26 ? "error" : "warn", "Modal학습", "최근 Modal 학습 수신 " + fr.ageH.toFixed(0) + "h 전 — 6시간 주기 대비 지연(트레이너 다운/시크릿 만료/크론 미실행 의심)");
+          if (!COMMITTEE_RETIRED && fr.ageH > 14) add(fr.ageH > 26 ? "error" : "warn", "Modal학습", "최근 Modal 학습 수신 " + fr.ageH.toFixed(0) + "h 전 — 6시간 주기 대비 지연(트레이너 다운/시크릿 만료/크론 미실행 의심)");
         }
         // 자동 재트리거 상태
-        try { const rt = S["modal_retrain_auto"] || null; if (rt) { if (rt.ts && rt.triggered) { perf.modal.autoRetrain = { triggeredAgoH: +((nowT - rt.ts) / 3600000).toFixed(1), ok: true }; add("info", "Modal학습", "자동 재학습 요청 접수(" + ((nowT - rt.ts) / 3600000).toFixed(1) + "h 전) — 실행·완료 여부는 모델별 수신 시각으로 확인"); } else if (rt.lastSkip === "no_github_token") { perf.modal.autoRetrain = { disabled: "no_github_token" }; add("info", "Modal학습", "자동 재트리거 비활성(GITHUB_TOKEN 미설정) — 수동 재배포만 가능"); } } } catch (e) {}
+        try { const rt = S["modal_retrain_auto"] || null; if (rt) { if (rt.ts && rt.triggered) { perf.modal.autoRetrain = { triggeredAgoH: +((nowT - rt.ts) / 3600000).toFixed(1), ok: true }; if (!COMMITTEE_RETIRED) add("info", "Modal학습", "자동 재학습 요청 접수(" + ((nowT - rt.ts) / 3600000).toFixed(1) + "h 전) — 실행·완료 여부는 모델별 수신 시각으로 확인"); } else if (rt.lastSkip === "no_github_token") { perf.modal.autoRetrain = { disabled: "no_github_token" }; add("info", "Modal학습", "자동 재트리거 비활성(GITHUB_TOKEN 미설정) — 수동 재배포만 가능"); } } } catch (e) {}
       } catch (e) {}
       // 성능 경고
       if (_sLoadMs != null && _sLoadMs > 800) add("warn", "속도", "상태 로딩 " + _sLoadMs + "ms — DB 응답 지연(일시적 부하 가능)");
