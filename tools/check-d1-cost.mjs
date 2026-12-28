@@ -85,6 +85,13 @@ chk(/function _d1MeterW\(sql, binds, meta\)/.test(S) && /m\.w = m\.w \|\| \{\}/.
   chk(ch(101.6, 120000, { mstate: "POST", post: 102 }) === 1, "세션·시간외 값이 바뀌면 바로 쓴다");
   chk(ch(101.6, 125000, { mstate: "POST", post: 102 }) === 0 && ch(101.6, 230001, { mstate: "POST", post: 102 }) === 1, "같아도 110초 지나면 다시 쓴다(ts 신선도)");
   chk(C.QUOTE_PX_MS <= 120000, "가격 몰아쓰기 간격 ≤ 2분(데이터 감시 문턱 4분 안)");
+  { // [V33.1017] 야간 시세 쓰기 뒤에도 정규 시세가 써져야 한다(updated_ts 를 건드리면 110초 규칙에 버려진다)
+    const m = S.match(/"(UPDATE state SET v = json_set\(v, '\$\.ovn'[^"]*)"/), o = m && db.prepare(m[1]);
+    db.prepare("INSERT INTO state (k, v, updated_ts) VALUES ('quote:N', ?, 1000)").run(q(100));
+    if (o) o.run("quote:N", 101, 1, 200000, 100);
+    const w = Number(up.run("quote:N", q(100, { ts: 201000 }), 201000).changes);
+    chk(!!o && w === 1, "야간 시세가 막 써진 종목도 정규 시세·시각이 갱신된다");
+  }
   // 샤드 json_set 업서트(원문 그대로)
   const s0 = S.indexOf('"INSERT INTO state (k, v, updated_ts) VALUES (?1, ?2, ?6) " +'), s1 = S.indexOf(').bind("quote:" + r.symbol', s0);
   const sql = new Function("QUOTE_SAME_MS", "QUOTE_PX_MS", "return " + S.slice(s0, s1).replace(/\/\/[^\n]*\n/g, "\n") + ";")(C.QUOTE_SAME_MS, C.QUOTE_PX_MS);

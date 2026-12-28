@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1016";
+const _BUILD_VER = "V33.1017";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -10948,7 +10948,7 @@ async function updateAnalystConsensus(DB, cfg, force) {
   if (tried > 0 && okCount === 0 && empty === 0) {
     try {
       const _wk = "analyst_nq_warn", _pw = await getState(DB, _wk, 0);
-      if (now - _num(_pw, 0) > 600000) {
+      if (now - _num(_pw, 0) > 86400000) {   // [V33.1017] 10분 → 하루 1번(나스닥이 워커를 막은 상태 · 화면 목표가는 야후)
         await setState(DB, _wk, now);
         await log(DB, "WARN", null, "[ANALYST] 나스닥 애널리스트 조회 " + errs + "건 전부 실패(" + lastErr + ") — 목표가·투자의견 갱신 멈춤(캐시 유지) · 이것이 멈추면 야간 anlrevk 단계가 '개정 원장 없음' 으로 계속 대기한다");
       }
@@ -25653,8 +25653,8 @@ async function usNaverSweep(env, opts) {
       const y = byCode[x && x.reutersCode]; if (!y) continue;
       const p = nvUsParse(x, now); if (!p) continue;
       if (p.sess === "ovn" && p.close > 0) {
-        stmts.push(DB.prepare("UPDATE state SET v = json_set(v, '$.ovn', ?2, '$.ovnPct', ?3, '$.ovnTs', ?4, '$.ovnBase', ?5), updated_ts = ?6 WHERE k = ?1 AND json_valid(v)")
-          .bind("quote:" + y, p.px, (p.px / p.close - 1) * 100, p.ts, p.close, now));
+        stmts.push(DB.prepare("UPDATE state SET v = json_set(v, '$.ovn', ?2, '$.ovnPct', ?3, '$.ovnTs', ?4, '$.ovnBase', ?5) WHERE k = ?1 AND json_valid(v)")   // [V33.1017] updated_ts 는 안 건드린다 — 찍으면 뒤따르는 정규 시세가 '방금 썼다(110초)' 로 버려져 $.ts 가 늙었다(밤마다 559종목을 3분마다 헛되이 다시 받음 · 12-28 실측)
+          .bind("quote:" + y, p.px, (p.px / p.close - 1) * 100, p.ts, p.close));
       } else if (opts && opts.fill && (p.sess === "pre" || p.sess === "post")) {
         const kp = p.sess === "pre" ? "pre" : "post";
         stmts.push(DB.prepare("UPDATE state SET v = json_set(v, '$." + kp + "', ?2, '$." + kp + "Pct', ?3, '$.extTs', ?4, '$.mstate', ?5, '$.ts', ?6), updated_ts = ?6 WHERE k = ?1 AND json_valid(v) AND COALESCE(json_extract(v, '$.extTs'), 0) < ?4")
