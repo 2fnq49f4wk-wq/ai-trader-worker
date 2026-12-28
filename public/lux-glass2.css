@@ -824,3 +824,6 @@ html body #page-trades .lxp-sw button.on{background:linear-gradient(135deg,#3dd6
 html body #page-positions .pos-pnl-summary{background:transparent;box-shadow:none;padding:0;gap:12px;margin:14px 12px 0}
 html body #page-positions .pos-pnl-summary .pps-item{flex:1 1 220px;border-radius:14px}
 html.lux-easy:not([data-theme="light"]) body #page-trades #tcCal :is(.tc-dow,.tc-day).sun{color:#ff7a86}
+/* [V33.1022] 글라스(어두운 배경) — 손익 숫자가 구름에 묻히지 않게 밝게 */
+html.lux-easy.lg-on:not([data-theme="light"]) body :is(#page-trades,#page-positions){--pos:#ff8a94;--neg:#8fc0ff}
+html.lg-on:not([data-theme="light"]) body #page-trades .tc-line{font-weight:700}
