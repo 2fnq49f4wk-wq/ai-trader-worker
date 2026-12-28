@@ -141,7 +141,7 @@ const DEFAULT_US = [
   "CVNA","HLT","PSX","CL","NSC",
   "ITW","COHR","DASH","ECL","CTAS",
   "AON","HOOD","AEP","CRH","MSI",
-  "ROST","WBD","RCL","DLR","TDG",
+  "ROST","RCL","DLR","TDG",
   "RSG","GM","BKR","APD","FIX",
   "TRV","REGN","LITE","NKE","AFL",
   "GWW","D","OXY","URI","OKE",
@@ -204,7 +204,7 @@ const DEFAULT_US = [
   "AES","UHS","DPZ","FRT","JKHY",
   "WYNN","MGM","BAX","HSIC","FDS",
   "ARE","TAP","AOS","BLDR","CRL",
-  "NCLH","TECH","MOS","POOL","CAG",
+  "NCLH","MOS","POOL","CAG",
   "CPB","EPAM","RKLB","SPY","QQQ","IVV",
   "VOO","VTI","SOXL","SOXS","TQQQ",
   "SQQQ","SMH","TLT","GLD","XLF",
@@ -607,7 +607,6 @@ const NAME_MAP = {
   "CRH":"CRH",
   "MSI":"Motorola Solutions",
   "ROST":"Ross Stores",
-  "WBD":"Warner Bros Discovery",
   "RCL":"Royal Caribbean",
   "DLR":"Digital Realty",
   "TDG":"TransDigm",
@@ -924,7 +923,6 @@ const NAME_MAP = {
   "BLDR":"Builders FirstSource",
   "CRL":"Charles River Labs",
   "NCLH":"Norwegian Cruise",
-  "TECH":"Bio-Techne",
   "MOS":"Mosaic",
   "POOL":"Pool Corp",
   "CAG":"Conagra Brands",
@@ -1610,7 +1608,6 @@ const MCAP_RANK = {
   "CRH":179,
   "MSI":180,
   "ROST":181,
-  "WBD":182,
   "RCL":183,
   "DLR":184,
   "TDG":185,
@@ -1923,7 +1920,6 @@ const MCAP_RANK = {
   "BLDR":494,
   "CRL":495,
   "NCLH":496,
-  "TECH":497,
   "MOS":498,
   "POOL":499,
   "CAG":500,
@@ -3096,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1019";
+const _BUILD_VER = "V33.1020";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -37461,7 +37457,7 @@ async function handleRequest(request, env, ctx, _inner) {
           const res = await env.DB.prepare("SELECT * FROM trades ORDER BY ts DESC LIMIT ?").bind(limit).all();
           /* [V33.662] 칸이 생기기 전 행은 체결 시각으로 장 상태를 계산해 붙인다(sessEst = 시각으로 추정) */
           return (res.results || []).map(function (r) { if (r && !r.session) { r.session = tradeSessionOf(r.market, r.ts); r.sessEst = 1; } return r; });
-        });
+        }, 2500);   // [V33.1020] 뜸하게 열면 하루 전 사본이 그대로 남았다(화면은 한 번만 부르고, 운/실력 판정도 이 값을 읽는다) — 새 값을 최대 2.5초 기다린다
       } catch (e) {
         // [V12.126] /api/state와 같은 Promise.all에 묶여 있어, 여기 실패도 대시보드 전체를 500으로
         //   끌고 갔다 — 빈 배열로 200 반환해 부분 실패가 전체를 막지 않게 한다.
