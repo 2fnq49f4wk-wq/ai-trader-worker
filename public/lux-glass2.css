@@ -819,3 +819,8 @@ html:not([data-theme="light"]) #easyDash :is(li i.dn,.ezix i.dn){color:#6ba3ff}
 html[lang="en"] .pps-label::after{content:' · open only'}
 /* [V33.1016] 계좌 칩 — 폭이 남는 폴더블·태블릿에서 오른쪽이 비지 않게 */
 @media (min-width:600px) and (max-width:900px){body #page-positions .pza-chips{width:100%}body #page-positions .pza-chip{flex:1 1 104px}}
+/* [V33.1021] LUX-POSITION 다듬기 — 거래 기록의 탭 색을 보유 화면과 같게 · 아래 평가손익 흰 띠 제거 */
+html body #page-trades .lxp-sw button.on{background:linear-gradient(135deg,#3dd6b5,#4f8cff);color:#04110d;box-shadow:none}
+html body #page-positions .pos-pnl-summary{background:transparent;box-shadow:none;padding:0;gap:12px;margin:14px 12px 0}
+html body #page-positions .pos-pnl-summary .pps-item{flex:1 1 220px;border-radius:14px}
+html.lux-easy:not([data-theme="light"]) body #page-trades #tcCal :is(.tc-dow,.tc-day).sun{color:#ff7a86}

@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1020";
+const _BUILD_VER = "V33.1021";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -34043,17 +34043,18 @@ async function handleRequest(request, env, ctx, _inner) {
       try {
         const cg = await getState(env.DB, "crisis_gauge", null);
         if (cg && (cg.level === "경계" || cg.level === "위기")) alerts.push({ level: cg.level === "위기" ? "high" : "mid", icon: cg.level === "위기" ? "🔴" : "🟠", text: "위기 게이지 " + cg.level + "(" + cg.score + "/100) — " + (cg.posture || "방어") });
-        const mkNm = { us: "미국", kr: "한국", cm: "원자재", bdus: "미국채", bdkr: "한국채" };
-        for (const mk of ["us", "kr", "cm", "bdus", "bdkr"]) {
-          let pos = {}; try { pos = await getPositions(env.DB, mk); } catch (e) {}
-          for (const k of Object.keys(pos)) {
+        /* [V33.1021] 종목마다 일봉(큰 값)을 한 줄씩 57번 읽어 8.5초 걸렸다(12-28 실측) → 보유 5계좌는 함께 · 시세는 한 번에(현재가도 더 새 값) */
+        const mks = ["us", "kr", "cm", "bdus", "bdkr"], poss = await Promise.all(mks.map(function (m) { return getPositions(env.DB, m).catch(function () { return {}; }); }));
+        const qk = Array.from(new Set([].concat.apply([], poss.map(function (x) { return Object.keys(x || {}).map(function (k) { return "quote:" + x[k].symbol; }); })))), qs = {};
+        for (let i = 0; i < qk.length; i += 90) Object.assign(qs, await getStates(env.DB, qk.slice(i, i + 90)));
+        for (const pos of poss) {
+          for (const k of Object.keys(pos || {})) {
             const p = pos[k];
-            let dd = null; try { dd = await getState(env.DB, "daily:" + p.symbol, null); } catch (e) {}
-            const cur = dd ? (dd.price != null ? dd.price : (Array.isArray(dd.closes) ? dd.closes[dd.closes.length - 1] : null)) : null;
+            const dd = qs["quote:" + p.symbol] || null, cur = dd && dd.price > 0 ? dd.price : null;
             if (cur == null) continue;
             const nm = (typeof NAME_MAP !== "undefined" && NAME_MAP[p.symbol]) || p.symbol;
             const pnl = (p.avg > 0) ? ((cur / p.avg) - 1) * 100 : null;
-            let dayPct = null; if (dd && dd.prevClose) dayPct = ((cur - dd.prevClose) / dd.prevClose) * 100;
+            const dayPct = typeof dd.dayPct === "number" ? dd.dayPct : null;
             if (pnl != null && pnl <= -8) alerts.push({ level: "high", icon: "⚠️", text: nm + " 손실 " + pnl.toFixed(1) + "% — 손절 구간 점검" });
             else if (pnl != null && pnl >= 15) alerts.push({ level: "mid", icon: "🎯", text: nm + " 수익 +" + pnl.toFixed(1) + "% — 익절 검토" });
             else if (dayPct != null && Math.abs(dayPct) >= 6) alerts.push({ level: "mid", icon: dayPct >= 0 ? "🚀" : "🔻", text: nm + " 당일 " + (dayPct >= 0 ? "+" : "") + dayPct.toFixed(1) + "% 급" + (dayPct >= 0 ? "등" : "락") });
