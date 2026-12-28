@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1024";
+const _BUILD_VER = "V33.1025";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -59129,6 +59129,8 @@ async function mlAiAsk(DB, question) {
   return { ok: true, symbol: sym, answer: lines.join("\n") };
 }
 
+/* [V33.1025] 리포트 안 매매법 이름 — 코드 이름(COMP·TREND)을 그대로 보여 주지 않는다 */
+function _rptStrat(k) { return ({ comp: "종합 판단 AI", core: "지수 ETF", hedge: "헤지", inv: "인버스", trend: "추세(옛 엔진)", scalp: "단타(옛 엔진)", snap: "단기 반등(옛 엔진)", cm: "원자재", bdus: "미국채", bdkr: "한국채" })[k] || String(k).toUpperCase(); }
 function _luxWriteReport(ym, D) {
   const mkNames = { us: "미국", kr: "한국", cm: "원자재", bdus: "미국채", bdkr: "한국채" };
   const mkts = D.mkts || {};
@@ -59167,7 +59169,7 @@ function _luxWriteReport(ym, D) {
       para += "청산 구성: 익절 " + (tpN + trailN) + "건(" + ((tpN + trailN) / m.sells * 100).toFixed(0) + "%) · 손절 " + stopN + "건(" + (stopN / m.sells * 100).toFixed(0) + "%) · 시간청산 " + timeN + "건" + (aiN ? " · AI청산 " + aiN + "건" : "") + ". ";
       if (stopN / m.sells > 0.45) para += "손절 비중 " + (stopN / m.sells * 100).toFixed(0) + "%는 진입 선별력 부족을 뜻한다 — 게이트 강화 근거. ";
       else if ((tpN + trailN) / m.sells > 0.45) para += "익절 우위 구성은 진입 후 추세가 실제로 이어졌음을 뜻한다 — 선별 유효. ";
-      if (timeN / m.sells > 0.35) para += "시간청산 " + (timeN / m.sells * 100).toFixed(0) + "%는 촉매 없는 진입이 많았다는 신호. ";
+      if (mk !== "bdus" && mk !== "bdkr" && timeN / m.sells > 0.35) para += "시간청산 " + (timeN / m.sells * 100).toFixed(0) + "%는 촉매 없는 진입이 많았다는 신호. ";
       if (m.slip) para += "손절선 대비 0.5%p 이상 악화 체결 " + m.slip + "건(갭·유동성) — 이 시장 사이즈 보수화의 실증 근거. ";
     }
     if (m.pnl < 0 && isFinite(pf) && pf >= 1) para += "거래당 기대값 플러스인데 총손익 음수 — 소수 대형손실이 원인, 문제는 확률이 아니라 크기.";
@@ -59188,7 +59190,7 @@ function _luxWriteReport(ym, D) {
           .filter(function (x) { return x.n >= 2; }).sort(function (x, y) { return y.pnl - x.pnl; });
         if (arr.length >= 2) {
           const best = arr[0], worst = arr[arr.length - 1];
-          if (best.k !== worst.k) S.push("전략별: " + best.k.toUpperCase() + " " + best.n + "건 " + _rptMoney(best.pnl, mk) + "(승률 " + (best.wr * 100).toFixed(0) + "%) 최상 / " + worst.k.toUpperCase() + " " + worst.n + "건 " + _rptMoney(worst.pnl, mk) + "(승률 " + (worst.wr * 100).toFixed(0) + "%) 최하" + (worst.pnl < 0 && worst.wr < 0.4 ? " — 자가평가 자동 차단 심사 대상." : "."));
+          if (best.k !== worst.k) S.push("전략별: " + _rptStrat(best.k) + " " + best.n + "건 " + _rptMoney(best.pnl, mk) + "(승률 " + (best.wr * 100).toFixed(0) + "%) 최상 / " + _rptStrat(worst.k) + " " + worst.n + "건 " + _rptMoney(worst.pnl, mk) + "(승률 " + (worst.wr * 100).toFixed(0) + "%) 최하" + (worst.pnl < 0 && worst.k === "trend" && COMMITTEE_RETIRED ? " — 지금은 새로 사지 않는다." : "."));
         }
       }
     } catch (e) {}
@@ -59316,9 +59318,9 @@ function _luxWriteReport(ym, D) {
         else if (o.vsMa200 > 0 && o.vsMa50 <= 0) th += "장기 추세(200일선 +" + o.vsMa200 + "%)는 유효하나 단기(50일선 " + o.vsMa50 + "%)가 꺾여, 중기 상승추세 내 단기 조정으로 해석한다. 50일선 회복 여부가 추세 재개의 1차 관문이 될 것이다. ";
         else th += "지수가 50·200일선을 모두 하회(각각 " + o.vsMa50 + "%, " + o.vsMa200 + "%)해 추세가 하방 전환된 상태로, 반등이 나오더라도 이동평균 저항에 직면할 공산이 크다. ";
       }
-      if (o.r20 != null && o.r60 != null) th += "모멘텀은 20일 " + (o.r20 >= 0 ? "+" : "") + o.r20 + "%·60일 " + (o.r60 >= 0 ? "+" : "") + o.r60 + "%로 " + (o.r20 >= 0 && o.r60 >= 0 ? "단·중기 동반 양(+)이며" : o.r20 < 0 && o.r60 >= 0 ? "중기 상승·단기 둔화이고" : "동반 약세이며") + ", ";
+      if (o.r20 != null && o.r60 != null) th += "모멘텀은 20일 " + (o.r20 >= 0 ? "+" : "") + o.r20 + "%·60일 " + (o.r60 >= 0 ? "+" : "") + o.r60 + "%로 " + (o.r20 >= 0 && o.r60 >= 0 ? "단·중기 동반 양(+)이며" : o.r20 < 0 && o.r60 >= 0 ? "중기 상승·단기 둔화이고" : o.r20 >= 0 ? "중기 약세 속 단기 반등이고" : "동반 약세이며") + ", ";
       if (o.dd52 != null) th += "52주 고점 대비 " + o.dd52 + "%(밴드 위치 " + (o.pos20 != null ? o.pos20 + "%" : "-") + ")로 " + (o.dd52 >= -3 ? "고점권 밸류에이션 부담이 존재한다. " : o.dd52 <= -12 ? "낙폭과대에 따른 기술적 반등 여지가 열려 있다. " : "중립적 위치다. ");
-      if (o.vol20 != null) th += "변동성은 20일 실현 " + o.vol20 + "%로 " + (o.volRising ? "60일(" + o.vol60 + "%) 대비 확대되고 있어, 방향성보다 리스크 관리가 우선되는 국면임을 시사한다. " : "안정적이어서 추세 추종 환경은 우호적이다. ");
+      if (o.vol20 != null) th += "변동성은 20일 실현 " + o.vol20 + "%로 " + (o.volRising ? "60일(" + o.vol60 + "%) 대비 확대되고 있어, 방향성보다 리스크 관리가 우선되는 국면임을 시사한다. " : o.vol20 >= 30 ? "더 커지지는 않았지만 여전히 높다 — 하루 등락이 큰 장이라 크기 조절이 먼저다. " : o.vol20 >= 20 ? "평소보다 조금 높은 편이다. " : "낮은 편이어서 추세 추종 환경은 우호적이다. ");
       if (o.vix != null && o.vix >= 20) th += "VIX " + o.vix + "의 " + (o.vix >= 28 ? "공포" : "경계") + " 레벨은 하방 꼬리위험을 경고한다. ";
       if (o.aiMeanP != null) th += "무엇보다 자체 위원회가 " + o.aiN + "개 종목을 스캔해 산출한 평균 성공확률 " + (o.aiMeanP * 100).toFixed(1) + "%는 " + (o.aiMeanP >= 0.53 ? "종목군 전반의 상방 우위를 지지한다" : o.aiMeanP <= 0.47 ? "매력적 진입 후보가 희소함을 시사한다" : "중립적이다") + ". ";
       // [V12.113] 매크로 연계 — 위 거시·금리 섹션(mc)의 결론을 지수 전망에도 명시적으로 연결(요청: 시장전망 강화)
@@ -59351,14 +59353,19 @@ function _luxWriteReport(ym, D) {
       S.push(trig);
       let strat = "**운용 대응.** ";
       if (stance === "상방") strat += "추세 추종 진입을 유지하되 RSI " + o.rsi + " 수준의 신규 진입은 눌림목으로 제한하고, 변동성 타게팅이 사이즈를 자동 조절하도록 둔다.";
-      else if (stance === "하방") strat += "위원회 확률 게이트를 높이고 종목·시장 사이즈 상한을 보수 적용하며, 일일 손실 서킷브레이커의 개입 여지를 남긴다. 방향 베팅 대신 현금·헤지 비중을 확대한다.";
-      else strat += "지수 방향 베팅을 지양하고 종목 선별(알파)에 집중한다. 위원회 고확신 종목만 선별 진입하고 변동성 타게팅으로 노출을 통제한다.";
+      else if (stance === "하방") strat += "종목별 크기 상한과 일일 손실 한도를 지키고, 방향 베팅 대신 현금·헤지 비중을 살핀다.";
+      else strat += "지수 방향 베팅을 지양하고 종목 선별(알파)에 집중한다.";
       S.push(strat);
     }
-    S.push("_상기 전망은 온보드 정량모델의 확률적 추정이며 투자 권유가 아니다. 실제 진입은 종목 단위 위원회 재확인을 통과한 경우에만 집행된다._");
+    S.push("_상기 전망은 온보드 정량모델의 확률적 추정이며 투자 권유가 아니다. 실제 매매는 이 전망이 아니라 종목 점수로 정한다._");
   }
   // ══ 5) 시스템 자가진단 ══
   S.push("\n## 시스템 자가진단");
+  if (COMMITTEE_RETIRED) {   // [V33.1025] 은퇴한 위원회를 '가동 중' 이라 적던 것 — 지금 실제로 사는 엔진만 적는다
+    const lv = D.compOn || {}, on = ["us", "kr"].filter(function (g) { return lv[g]; });
+    S.push(on.length ? on.map(function (g) { return mkNames[g] + " 주식은 종합 판단 AI가 점수 상위 " + lv[g] + "종목을 고른다"; }).join(". ") + ". 나머지 몫은 지수 ETF로 둔다. 옛 매매 엔진은 새로 사지 않고 남은 보유만 정리한다."
+      : "종합 판단 AI의 새 점수가 없어 새 매수를 쉬고 있다. 보유 종목의 손절 감시는 계속된다.");
+  } else {
   const dnnOk = D.dnnT && D.dnnT.trusted, gbdtOk = D.gbdtT && D.gbdtT.trusted;
   let p5 = "";
   if (D.mind && (dnnOk || gbdtOk)) {
@@ -59373,21 +59380,23 @@ function _luxWriteReport(ym, D) {
     else p5 += ".";
   } else p5 += "자가진단상 구조적 문제 없음.";
   S.push(p5);
+  }
   // ══ 6) 다음 달 운용 방침 ══
   S.push("\n## 다음 달 운용 방침");
   let p6 = "";
   const krBad2 = krM && krM.pnl < 0, usBad2 = usM && usM.pnl < 0;
   if (krBad2 && usBad2) p6 += "우선순위는 손실 크기 통제. ";
   else if (!krBad2 && !usBad2 && totSells) p6 += "동일 절차 반복 — 성과 구간에서의 사이즈 확대는 하지 않는다. ";
-  else p6 += "성과 시장 유지, 부진 시장 게이트 강화의 비대칭 대응. ";
-  p6 += "방어 체계: 위원회 확률 게이트 · 분포밖(DI) 기권 · 변동성 타게팅 · 사이즈 상한 · 일일 손실 서킷브레이커가 신규 진입을 감시하고, 야간 자가평가가 전략 차단·해제를 자동 집행한다. ";
-  if (D.picks && D.picks.length) {
+  else p6 += "성과가 난 시장은 유지하고, 부진한 시장은 원인을 점검한다. ";
+  if (COMMITTEE_RETIRED) p6 += "방어 장치는 계좌 낙폭 제동, 일일 손실 한도, 종목별 재난 손절이다. ";
+  else p6 += "방어 체계: 위원회 확률 게이트 · 분포밖(DI) 기권 · 변동성 타게팅 · 사이즈 상한 · 일일 손실 서킷브레이커가 신규 진입을 감시하고, 야간 자가평가가 전략 차단·해제를 자동 집행한다. ";
+  if (!COMMITTEE_RETIRED && D.picks && D.picks.length) {
     const tp = D.picks.slice(0, 5).map(function (p) { return nm2(p.symbol) + " " + (p.p * 100).toFixed(0) + "%"; }).join(", ");
     p6 += "모델 최고확률 후보: " + tp + " — 예측이며, 장중 위원회 재확인 통과 시에만 진입. ";
   }
   p6 += "목표: 지수 대비 초과수익, 그리고 생존.";
   S.push(p6);
-  return "# LUX-AI 월간 운용 리포트 — " + ymKo + "\n(수치=내부 결정론 엔진 · 서술=온플랫폼 AI · 외부 Claude/3rd-party API 미사용 · 모든 수치는 원장·시세 실데이터)\n\n" + S.join("\n");
+  return "# LUX-AI 월간 운용 리포트 — " + ymKo + "\n(모든 수치는 거래 원장과 시세에서 계산 · 가상 자금 모의투자)\n\n" + S.join("\n");
 }
 
 
@@ -59419,7 +59428,7 @@ async function mlMonthlyReport(DB, ym, force, env, ctx) {
     //   같은 주엔 force여도 캐시 그대로 반환(클릭·조회마다 재생성 0). 주가 바뀌면 그 주 첫 조회 1회만 생성.
     const _wk = _saturdayWeekKey(Date.now());
     const cached = await getState(DB, key, null);
-    if (cached && cached.text && cached.weekKey === _wk) {
+    if (cached && cached.text && cached.weekKey === _wk && cached.rv === 2) {   // [V33.1025] rv — 글 규칙이 바뀌면 한 번 새로 쓴다
       return cached;
     }
     // 여기 도달 = 이 주의 리포트가 아직 없음(콜드 or 새 토요일 경과). 이번 주 첫 요청 1회만 재생성.
@@ -59464,14 +59473,14 @@ async function mlMonthlyReport(DB, ym, force, env, ctx) {
     }
 
     // ── 2) AI 자기평가 ──
-    const l1 = await mlLoadModel(DB);
-    const mind = await mlMindLoad(DB);
+    const l1 = COMMITTEE_RETIRED ? null : await mlLoadModel(DB);
+    const mind = COMMITTEE_RETIRED ? null : await mlMindLoad(DB);
     const dnnT = await getState(DB, "dnn_trust", null);
-    const gbdtM = await mlGBDTLoad(DB);
+    const gbdtM = COMMITTEE_RETIRED ? null : await mlGBDTLoad(DB);
     const gbdtT = await getState(DB, "gbdt_trust", null);
     const cal = await getState(DB, "committee_cal", null);
-    const senti = await sentiStatus(DB);
-    const guard = await mlGuardState(DB);
+    const senti = COMMITTEE_RETIRED ? null : await sentiStatus(DB);
+    const guard = COMMITTEE_RETIRED ? null : await mlGuardState(DB);
 
     // ── 3) 뉴스 TextRank 요약 + 그룹 감성 ──
     let newsTop = [], sentiLine = "";
@@ -59515,7 +59524,7 @@ async function mlMonthlyReport(DB, ym, force, env, ctx) {
     const L = [];
     L.push("═══════════════════════════════════════");
     L.push(" LUX-AI 월간 투자 리포트 — " + ym);
-    L.push(" (탑재 AI 자동 생성 · 외부 LLM 미사용)");
+    L.push(" (자동 생성)");
     L.push("═══════════════════════════════════════");
     L.push("");
     L.push("■ 이달의 성과");
@@ -59545,11 +59554,12 @@ async function mlMonthlyReport(DB, ym, force, env, ctx) {
       }
       const stratLines = Object.keys(m.strat).filter(function (k) { return m.strat[k].n >= 2; })
         .sort(function (a, b) { return m.strat[b].pnl - m.strat[a].pnl; }).slice(0, 4)
-        .map(function (k) { const s = m.strat[k]; return k + " " + s.n + "건 " + _rptMoney(s.pnl, mk) + "(승 " + Math.round(s.wins / s.n * 100) + "%)"; });
+        .map(function (k) { const s = m.strat[k]; return _rptStrat(k) + " " + s.n + "건 " + _rptMoney(s.pnl, mk) + "(승 " + Math.round(s.wins / s.n * 100) + "%)"; });
       if (stratLines.length) L.push("   전략별: " + stratLines.join(" · "));
     }
     if (!anyTrades) L.push("· 이달 체결 내역 없음(관망 또는 데이터 미축적).");
     L.push("");
+    if (!COMMITTEE_RETIRED) {   // [V33.1025] 은퇴한 모델의 자가평가는 싣지 않는다
     L.push("■ AI 판단 품질 자가평가 (과신 방지: 전부 검증 신뢰하한 기준)");
     if (l1) L.push("· 기본 모델: 표본 " + l1.n + "개, OOF 정확도 " + (l1.valAcc * 100).toFixed(1) + "% (하한 " + ((l1.valAccLB || 0) * 100).toFixed(1) + "%), 모드 " + l1.mode + ", 사용 피처 " + l1.aliveCount + "/" + LUXML.featNames.length);
     else L.push("· 기본 모델: 학습 전(표본 축적 중) — 거래는 규칙엔진이 전담");
@@ -59569,18 +59579,20 @@ async function mlMonthlyReport(DB, ym, force, env, ctx) {
       L.push("· 판단에 가장 크게 작용한 요인: " + gbdtM.topFeatures.slice(0, 5).map(function (f) { return f.name + "(" + f.pct + "%)"; }).join(", "));
     }
     L.push("");
+    }
     if (newsTop.length) {
       L.push("■ 이달의 시장 헤드라인 (TextRank 핵심문장)");
       for (const h of newsTop) L.push("· " + h);
       if (sentiLine) L.push("· 섹터 감성: " + sentiLine);
       L.push("");
     }
-    if (picks.length) {
+    if (!COMMITTEE_RETIRED && picks.length) {
       L.push("■ 현재 AI 관심 종목 (위원회 승률예측 상위)");
       if (scanMeta) L.push("· 분석 범위: 전 유니버스 " + scanMeta.scanned + "/" + scanMeta.total + "종목 야간 전수 스캔");
       for (const p of picks.slice(0, 10)) L.push("· " + p.symbol + " [" + (mkNames[p.market] || p.market) + "] P=" + Math.round(p.p * 100) + "%" + (p.strategy && p.strategy !== "scan" ? " (" + p.strategy + ")" : ""));
       L.push("");
     }
+    if (!COMMITTEE_RETIRED) {
     L.push("■ 다음 달 운영 방침 (자동)");
     const totPnl = Object.keys(mkts).reduce(function (a, k) { return a + mkts[k].pnl; }, 0);
     if (guard && guard.distrust) L.push("· AI 개입 중단 유지 — 라이브 성능이 검증 약속을 회복할 때까지 규칙엔진 단독 운영.");
@@ -59588,11 +59600,12 @@ async function mlMonthlyReport(DB, ym, force, env, ctx) {
     else L.push("· 관찰(observe) 모드 — 야간 수확·학습으로 표본을 늘려 게이트 발동 조건(하한 " + (LUXML.valAccGate * 100).toFixed(1) + "%↑, " + LUXML.minSamplesGate + "표본↑) 도달 시 자동 개입 시작.");
     if (anyTrades && totPnl < 0) L.push("· 이달 실현손익 음수 — 시간감쇠 가중이 최근 실패 패턴을 우선 학습해 다음 달 반영.");
     L.push("");
-    L.push("(생성: " + new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC · featVer " + LUXML.featVer + ")");
+    }
+    L.push("(생성: " + new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC)");
 
     // 저장 전 대용량 중간데이터 정리(state 용량 절약)
     for (const mk of Object.keys(mkts)) { delete mkts[mk].closed; delete mkts[mk].cum; delete mkts[mk].peak; }
-    const report = { ym: ym, text: L.join("\n"), stats: { markets: mkts, picks: picks.slice(0, 10) }, ts: Date.now() };
+    const report = { ym: ym, rv: 2, text: L.join("\n"), stats: { markets: mkts, picks: picks.slice(0, 10) }, ts: Date.now() };
     // ── [V12.77] ★온보드 NLG 라이터★ — 외부 API 0. 탑재 서사엔진(_luxWriteReport)이 통계를
     //   근거로 운용서한 문체의 리포트를 직접 작성. 원데이터 리포트는 부록으로 보존(검증용).
     try {
@@ -59610,7 +59623,8 @@ async function mlMonthlyReport(DB, ym, force, env, ctx) {
       let _olk = null; try { _olk = await mlMarketOutlook(DB); } catch (e) {}
       let _macsec = null; try { _macsec = await _luxMacroSectorData(DB); } catch (e) {}
       let _crisis = null; try { _crisis = await getState(DB, "crisis_gauge", null); } catch (e) {}
-      const _essay = _luxWriteReport(ym, { mkts: mkts, selfreview: _sr, idxRet: _idxRet, outlook: _olk,
+      const _con = {}; try { const _C = await compLoad(env); for (const _g of ["us", "kr"]) if (compLive(_C, _g, Date.now())) _con[_g] = compFor(_C, _g, Date.now()).buy.length; } catch (e) {}
+      const _essay = _luxWriteReport(ym, { compOn: _con, mkts: mkts, selfreview: _sr, idxRet: _idxRet, outlook: _olk,
         macro: _macsec ? _macsec.macro : null, sectors: _macsec ? _macsec.sectors : null, crisis: _crisis,
         mind: mind, dnnT: dnnT, gbdtT: gbdtT, picks: picks, newsTop: newsTop, scanMeta: scanMeta });
       if (_essay && _essay.length > 300) {
