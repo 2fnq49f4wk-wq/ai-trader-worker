@@ -3,12 +3,14 @@
 GHA 러너는 회차마다 다른 IP 라 한도에 덜 걸리고, 큰 BLS 원본 파일도 받을 수 있다. 순서: BLS API → BLS 원본 파일 → FRED.
 워커(/api/macro-push)는 관측월이 지금 값보다 새로울 때만 받는다(지어내지 않는다 · 되돌리지 않는다). 표준 라이브러리만 쓴다."""
 import csv
+import datetime
 import io
 import json
 import os
 import sys
 import urllib.request
 
+YEAR = datetime.date.today().year   # [V33.1026] 해를 못 박아 두면(2025~2026) 2027년 값이 영영 안 온다
 BASE = os.environ["BASE_URL"].rstrip("/")
 KEY = os.environ["TRAIN_KEY"]
 UA = {"User-Agent": "ai-trader-worker macro sync (github actions) " + os.environ.get("CONTACT", "noreply@github.com")}
@@ -24,7 +26,7 @@ def get(url, data=None, timeout=60, headers=None):
 
 
 def bls_api():
-    body = json.dumps({"seriesid": [v[0] for v in SER.values()], "startyear": "2025", "endyear": "2026"}).encode()
+    body = json.dumps({"seriesid": [v[0] for v in SER.values()], "startyear": str(YEAR - 1), "endyear": str(YEAR)}).encode()
     j = json.loads(get("https://api.bls.gov/publicAPI/v2/timeseries/data/", body, headers={"Content-Type": "application/json"}))
     if j.get("status") != "REQUEST_SUCCEEDED":
         raise RuntimeError("BLS API " + str(j.get("message"))[:120])

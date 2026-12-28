@@ -895,6 +895,8 @@ jobs:
       # [V33.598] 경제지표 — 공식 일정표(발표일·다음 발표일) · BLS 1순위 · 발표일 재시도 · GHA 동기화
       - name: 경제지표 일정 검사
         run: node tools/check-macro-sched.mjs
+      - name: "[V33.1026] 경제지표 2027 일정 · 한국 CPI 캘린더 · 월간 지표 표시"
+        run: node tools/check-macro-2027.mjs
       # [V33.601] 매매법 도감(Strategy-Router Phase A) — 17개 매매법 규격 · 미래 정보 누출 없음 · 워커 문턱과 일치
       - name: 매매법 도감 검사
         run: node tools/check-strategy-catalog.mjs

@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1025";
+const _BUILD_VER = "V33.1026";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -7155,18 +7155,28 @@ function _fredValue(kind, rows, rows2) {
    → BLS 공식 API(키 없이 · 하루 25회 · 6시간마다 1회 + 발표일 재시도)를 1순위, FRED 를 2순위로.
      발표일·다음 발표일은 공식 일정표(BLS 2026 · BEA · FOMC · 한국은행 금통위)에서 — 값이 그 발표분과 맞을 때만 '발표일' 을 붙이고,
      안 맞으면(발표됐는데 아직 못 받음) lagging 으로 표시한다(지어내지 않는다). 한국 CPI 는 '다음 달 초' 관례라 est(예상) 표시. */
+/* [V33.1026] 2027년 일정 — 미국 = 관리예산처 「FY2027 PFEI」 통합 일정표(CPI·PPI·고용·PCE · PCE 는 상무부 BEA 2027 일정과 대조) ·
+   연준 = federalreserve.gov(2026-12-09 갱신판: 마지막 회의 11/16~17 · 10/26~27 은 금리 결정 없는 전략 회의라 뺀다) · 한국은행 = 통화정책방향 결정회의 2027 일정. */
 const MACRO_SCHED = {
   us: {
-    cpi:          ["2026-08-12", "2026-09-11", "2026-10-14", "2026-11-10", "2026-12-10", "2027-01-13"],
-    core_cpi:     ["2026-08-12", "2026-09-11", "2026-10-14", "2026-11-10", "2026-12-10", "2027-01-13"],
-    ppi:          ["2026-08-14", "2026-09-10", "2026-10-15", "2026-11-13", "2026-12-15"],
-    unemployment: ["2026-08-07", "2026-09-04", "2026-10-02", "2026-11-06", "2026-12-04"],
-    core_pce:     ["2026-08-26", "2026-09-30", "2026-10-29", "2026-11-25", "2026-12-23"],
-    fed_rate:     ["2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09"]
+    cpi:          ["2026-08-12", "2026-09-11", "2026-10-14", "2026-11-10", "2026-12-10",
+                   "2027-01-13", "2027-02-11", "2027-03-10", "2027-04-13", "2027-05-12", "2027-06-10", "2027-07-14", "2027-08-11", "2027-09-14", "2027-10-14", "2027-11-10", "2027-12-10"],
+    core_cpi:     ["2026-08-12", "2026-09-11", "2026-10-14", "2026-11-10", "2026-12-10",
+                   "2027-01-13", "2027-02-11", "2027-03-10", "2027-04-13", "2027-05-12", "2027-06-10", "2027-07-14", "2027-08-11", "2027-09-14", "2027-10-14", "2027-11-10", "2027-12-10"],
+    ppi:          ["2026-08-14", "2026-09-10", "2026-10-15", "2026-11-13", "2026-12-15",
+                   "2027-01-14", "2027-02-12", "2027-03-12", "2027-04-14", "2027-05-13", "2027-06-11", "2027-07-15", "2027-08-10", "2027-09-10", "2027-10-15", "2027-11-12", "2027-12-15"],
+    unemployment: ["2026-08-07", "2026-09-04", "2026-10-02", "2026-11-06", "2026-12-04",
+                   "2027-01-08", "2027-02-05", "2027-03-05", "2027-04-02", "2027-05-07", "2027-06-04", "2027-07-02", "2027-08-06", "2027-09-03", "2027-10-08", "2027-11-05", "2027-12-03"],
+    core_pce:     ["2026-08-26", "2026-09-30", "2026-10-29", "2026-11-25", "2026-12-23",
+                   "2027-01-28", "2027-02-25", "2027-03-31", "2027-04-29", "2027-05-27", "2027-06-25", "2027-07-29", "2027-08-25", "2027-09-30", "2027-10-28", "2027-11-24", "2027-12-22"],
+    fed_rate:     ["2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09",
+                   "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17"]
   },
   kr: {
-    base_rate:    ["2026-07-16", "2026-08-27", "2026-10-22", "2026-11-26"],
-    cpi:          { est: true, rule: "firstWeekdayNextMonth" }
+    base_rate:    ["2026-07-16", "2026-08-27", "2026-10-22", "2026-11-26",
+                   "2027-01-14", "2027-02-25", "2027-04-09", "2027-05-27", "2027-07-15", "2027-08-26", "2027-10-15", "2027-11-25"],
+    cpi:          { est: true, rule: "firstWeekdayNextMonth" },
+    ppi:          { rule: "calendar" }
   }
 };
 const MACRO_LAG_M = { cpi: 1, core_cpi: 1, ppi: 1, unemployment: 1, core_pce: 1 };   // 발표월 − 관측월
@@ -7177,13 +7187,18 @@ function macroSchedOf(mk, key, item, nowMs) {
   if (!sc) return null;
   const today = new Date(nowMs + (mk === "kr" ? 9 : -4) * 3600000).toISOString().slice(0, 10);   // 그 나라 날짜(미국은 동부)
   if (!Array.isArray(sc)) {
+    /* [V33.1026] 경제 캘린더가 실제 발표 예정일을 알면 그 날짜(예상 아님) — 12월 CPI 는 관례(1월 첫 평일)와 달리 12/31 에 나온다 */
+    const cal = item && item.calNext && String(item.calNext) > today ? String(item.calNext) : null;
+    if (sc.rule === "calendar") return { released: (item && item.released) || null, next: cal, est: false, lagging: false };
     if (sc.rule !== "firstWeekdayNextMonth") return null;
     const obs = String((item && item.obsDate) || "").slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(obs)) return null;
     let nx = _ymAdd(obs, 2) + "-01";   // 관측월 다음다음 달 초 = 다음 발표(관측월 +1 의 발표)
     let d = new Date(nx + "T00:00:00Z"); while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d = new Date(d.getTime() + 86400000);
     nx = d.toISOString().slice(0, 10);
-    return { released: (item && item.released) || null, next: nx > today ? nx : null, est: true, lagging: false };
+    if (cal) return { released: (item && item.released) || null, next: cal, est: false, lagging: false };
+    const late = new Date(nowMs + 9 * 3600000 - 3 * 86400000).toISOString().slice(0, 10);   // 예상일에서 사흘이 지나도 새 달치가 없으면 '수신 대기'(옛 달 값을 최신인 척하지 않는다)
+    return { released: (item && item.released) || null, next: nx > today ? nx : null, est: true, lagging: nx < late };
   }
   let rel = null, nxt = null;
   for (const d of sc) { if (d <= today) rel = d; else if (!nxt) nxt = d; }
@@ -7250,6 +7265,35 @@ function macroFromCalendar(us, events, nowMs) {
   }
   return took;
 }
+/* [V33.1026] ★한국 CPI·PPI 도 캘린더 발표치로★ — 한국은행 첫 화면에서 물가점검 보도자료가 내려가면 옛 달에 멈췄다(12/28 실측: 10월분에 멈춤 · 11월분 2.7% 는 12/2 발표).
+   관측월은 캘린더의 period("Nov. 2026")에서만 읽는다(발표일로 짐작하지 않는다). 앞으로 나올 발표일은 calNext 로 남긴다. 순수 함수. */
+const MACRO_CAL_KR = { "Inflation Rate YoY": "cpi", "PPI YoY": "ppi" };
+function macroKrFromCalendar(kr, events, nowMs) {
+  const took = [], MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }, nx = {};
+  for (const e of (events || [])) {
+    if (!e || e.country !== "KR") continue;
+    const key = MACRO_CAL_KR[String(e.title || "").trim()]; if (!key) continue;
+    const at = Date.parse(e.date); if (!(at > 0)) continue;
+    const relD = new Date(at + 9 * 3600000).toISOString().slice(0, 10);
+    if (at > nowMs) { if (!nx[key] || relD < nx[key]) nx[key] = relD; continue; }
+    if (e.actual == null || !isFinite(Number(e.actual))) continue;
+    const m = /^([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$/.exec(String(e.period || "").trim()), mo = m && MON[m[1].toLowerCase()]; if (!mo) continue;
+    const ym = m[2] + "-" + String(mo).padStart(2, "0"), obsDate = ym + "-01";
+    if (kr[key] && kr[key].obsDate && String(kr[key].obsDate) >= obsDate) continue;
+    kr[key] = { value: Number(e.actual).toFixed(1), asOf: ym + " (" + mo + "월분)", obsDate: obsDate, released: relD, fetchedAt: nowMs,
+                source: "경제 캘린더 발표치(" + e.title + ")", source_url: "https://www.tradingview.com/economic-calendar/" };
+    took.push("kr." + key + " " + kr[key].asOf + " " + kr[key].value);
+  }
+  for (const k of Object.keys(nx)) if (kr[k]) kr[k].calNext = nx[k];
+  return took;
+}
+/* 캘린더 상태(econ_calendar)는 −1~+7일뿐이라 한 달 치를 따로 받는다 — 공식 지표 갱신(6시간마다)에 외부 1요청 */
+async function _krCalendarEvents(nowMs) {
+  const iso = function (d) { return encodeURIComponent(new Date(nowMs + d * 86400000).toISOString()); };
+  const r = await fetch("https://economic-calendar.tradingview.com/events?from=" + iso(-40) + "&to=" + iso(35) + "&countries=KR", { headers: { "Origin": "https://www.tradingview.com", "Referer": "https://www.tradingview.com/" }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error("calendar HTTP " + r.status);
+  const j = await r.json(); return (j && j.result) || [];
+}
 async function runFredMacroUpdate(DB, force) {
   if (!force) { try { const at = await getState(DB, "macro_fred_at", 0); if (Date.now() - _num(at, 0) < 6 * 3600000) return { ok: true, cached: true }; } catch (e) {} }
   let prev; try { prev = (await getState(DB, "macro_data", null, true)) || { us: {}, kr: {}, updatedAt: null }; } catch (e) { try { await log(DB, "WARN", null, "[거시] macro_data 읽기 실패 — 덮지 않음(빈 값으로 지우지 않는다)"); } catch (e2) {} return { ok: false, reason: "read_fail" }; }   // [V33.623] ★느슨한 읽기 → 빈 기본값으로 덮어 한국·미국 CPI 를 지웠다★(라이브 점검: /api/macro 에 한국 0개)
@@ -7312,9 +7356,11 @@ async function runFredMacroUpdate(DB, force) {
   // [V33.561] 한국 — 네이버 국채(실시간) · 한국은행 기준금리 · 한은 물가점검 보도자료. 못 받은 지표는 이전 값 유지
   try {
     const kr = await _krMacroFetch();
+    if (kr.cpi && next.kr.cpi && String(next.kr.cpi.obsDate || "") >= String(kr.cpi.obsDate || "")) delete kr.cpi;   // [V33.1026] 같은 달·옛 달 보도자료가 더 새 값을 되돌리지 않게
     for (const k of Object.keys(kr)) { next.kr[k] = Object.assign({ released: "", fetchedAt: Date.now() }, kr[k]); got++; }
-    for (const k of ["base_rate", "cpi", "ktb3y", "ktb10y"]) if (!kr[k]) fail.push("kr." + k);
+    for (const k of ["base_rate", "ktb3y", "ktb10y"]) if (!kr[k]) fail.push("kr." + k);
   } catch (e) { fail.push("kr"); }
+  try { const _tk = macroKrFromCalendar(next.kr, await _krCalendarEvents(Date.now()), Date.now()); if (_tk.length) { got += _tk.length; fail.push("cal→" + _tk.join("/")); } } catch (e) { fail.push("kr.cal"); }
   // [V33.600] 3번째 원천 — 캘린더 발표치(앞의 원천이 다 막혀도 발표 당일 반영)
   try { const _cal = await getState(DB, "econ_calendar", null); const _tk = macroFromCalendar(next.us, _cal && _cal.events, Date.now()); if (_tk.length) { got += _tk.length; fail.push("cal→" + _tk.join("/")); } } catch (e) {}
   // [V33.598] 발표일 · 다음 발표일 · 못 받은 최신 발표분(lagging) — 공식 일정표
@@ -19231,12 +19277,13 @@ const FOMC_DAYS = [
   "2026-01-28","2026-03-18","2026-04-29","2026-06-17","2026-07-29","2026-09-16","2026-10-28","2026-12-09",
   // 2027 잠정 일정(연준 2025-09-05 발표). 게이트가 "표가 102일 뒤 끝난다" 고 배포를 막아 연장했다 —
   // 조용히 만료됐다면 그날부터 fomcKnown 이 전부 0 이 되고 아무도 몰랐을 것이다.
-  "2027-01-27","2027-03-17","2027-04-28","2027-06-09","2027-07-28","2027-09-15","2027-10-27","2027-12-08"
+  "2027-01-27","2027-03-17","2027-04-28","2027-06-09","2027-07-28","2027-09-15","2027-11-17"   // [V33.1026] 연준이 2026-11 에 고친 일정 — 마지막 회의 11/16~17(종전 12/08 은 잠정안) · 10/26~27 은 전략 회의(아래 FOMC_STRATEGY)
 ];
 /* ★긴급·취소 선언표 — 표의 "연 8회" 를 설명하는 유일한 출처다.★
    이것이 없으면 게이트의 "매년 정확히 8회" 를 통과시키려고 ★있지도 않은 회의를 지어내거나
    있었던 긴급 조치를 빼는★ 유혹이 생긴다. 예외는 숨기는 게 아니라 ★적는★ 것이다. */
 const FOMC_EMERGENCY = ["2020-03-03", "2020-03-15"];   // 정례 아님 — 회기 중 긴급 인하(둘째는 일요일)
+const FOMC_STRATEGY = ["2027-10-27"];                  // 「통화정책 전략 회의」 — 연 8회에 들지만 금리 결정 발표가 없다(표에 넣으면 없는 발표를 배운다)
 const FOMC_CANCELLED = ["2020-03-18"];                 // 정례 3/17~18 — 3/15 조치로 대체되어 열리지 않았다
 /* ★달력 피처가 실값을 보장하는 가장 오래된 관측일.★
    수확기는 야후 range=max 로 과거를 계속 소급 적재한다 — 표본의 바닥은 고정이 아니라 내려간다.
@@ -38487,7 +38534,7 @@ async function handleRequest(request, env, ctx, _inner) {
         // [V33.600] 캘린더가 새 발표치를 들고 오면 경제지표에도 바로 반영(엄격 읽기 — 못 읽으면 쓰지 않는다)
         try {
           const _md = await getState(env.DB, "macro_data", null, true);
-          if (_md && _md.us) { const _tk = macroFromCalendar(_md.us, events, Date.now());
+          if (_md && _md.us) { const _tk = macroFromCalendar(_md.us, events, Date.now()).concat(macroKrFromCalendar(_md.kr = _md.kr || {}, events, Date.now()));
             if (_tk.length) { _md.updatedAt = Date.now(); await setState(env.DB, "macro_data", _md); await log(env.DB, "INFO", null, "[거시·캘린더] 새 발표분 " + _tk.join(" · ")); } }
         } catch (e3) {}
         return payload;
@@ -57070,7 +57117,7 @@ async function _luxCrisisGauge(DB, opts) {
 const _FOMC_DATES = [
   "2025-09-17", "2025-10-29", "2025-12-10",
   "2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09",
-  "2027-01-27", "2027-03-17"
+  "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17"
 ];
 // 가장 가까운 FOMC까지/이후 경과일. pre: 0~1일 전(결정일 포함), post: 0~1일 후.
 function _fomcProximity(nowMs) {
@@ -61964,7 +62011,7 @@ export default {
 // [검증용 named export] Cloudflare Worker는 default export만 사용하므로 무해.
 //   로컬 백테스트/단위검증 스크립트에서 핵심 함수를 직접 호출하기 위함.
 export { quoteSessionFieldsKeep, PB_API_SQL, trainWeekKey, TRAIN_STAGES, TRAIN_WEEKLY, omniqFresh, ALT_CADENCE, surgeScalpOn, _regimeScalp, evaluateScalpEntry, runTailRiskHedge, externalTrainAges, externalTrainRow, EXT_TRAIN_KEYS, OMNIQ_ROUTE, omniqRoutePick, omniqHoldOf, omniqRouteToday, _entryTag, negExpDefersToPerfGate, evaluateBuyBlocks, setStatesBatch, _ioTag, _setYAuthDB, yahooFetch, _fhKey, _fhRec, _fhMerge, MBPRE, mbPrefetchStart, _nyfedParse, _treasuryParse, omniqView, _omqGateView, omniqViewAll, _fredValue, FRED_MACRO, _bokBaseParse, _bokCpiParse, _naverBondParse, omniqProvOf, OMNIQ_PROV, _usageLimits, USAGE_CPU_ALLOW, _dailyBulkLazy, OMNIQ, omniqSpeakOf, omniqBlocks, omniqPicksAppend, antiChaseRet5, antiChaseWhy, _cronProf, _isWorkGet, _usageCpu, USAGE_ACTUAL_MAX_AGE_MS, buildStatePayload, stateR2Refresh, STATE_R2_KEY, applyKrOverMarket, _pgPooled, perfGateCheck, _omFwdPick, _pgTag, PERF_GATE, stockStatsFromDaily, parseNqSummary, parseNvIntegration, stockProfileExt, nqAnalystRating, parseNqAnalyst, updateAnalystConsensus, parseNasdaqExt, mergeNasdaqExt, _nqTradeMs, _omShadowDecisions, OMNI_SHADOW_DEC_MIN, isExtCloseTail, _stateNumTrim, _patchStateQuotes, microCacheGet, microCachePut, _microTtl, MICRO_CACHE_TTL, _oeParse, _oeMerge, _oePrevWeekday, omniEarnCollect, OMNIEARN, parseNasdaqWatch, nasdaqSym, sigStatsByMarket, negExpBlocked, aiCoreReady, parseSparkQuotes, SPARK_CHUNK, _onHtmlGoneSet, _onParseJson, _onParseHtml, _onMerge, _onMin, _onTone, _onDaily, _onIndexLoad, omniNewsCollect, OMNINEWS, _ofParseJson, _ofParseHtml, _ofMerge, _ofDay, _ofNum, _ofIndexLoad, omniFlowCollect, OMNIFLOW, _omCvSlim, _omNnRepSlim, omniNnScore, omniBlendRaw, omniNnValidate, _omHzOf, omniShadowResolve, updateEquityPeak, applyCashflowToTWR, crowdVote, _obIndexLoad, _obPrevFor, _obSliceTail, _omGridIndex, _omIntraOk, OMNI_SHADOW, RETIRED, _retired, _retiredWhy, RETIRED_STAGES, _omniMeta, omniVizData, omniBuildPanel, omniPanelFill, OMNI_PANEL_FEATS, OMNI_PANEL_MIN, OMNI_MODEL, OMNI_MODEL_FEATS, omniDesign, omniScoreTree, omniScoreRaw, omniValidate, omniHeadsOk, OMNI_CONSTS, OMNI_VER, OMNI_FEATS, OMNI_SETUPS, OMNI_HORIZONS, omniFeatures, _omUsOff, _omLocal, OMNIBARS, _obEmpty, _obBarsFromYahoo, _obBarsFromNaver, _obNormDaily, _obResample, _obMerge, _obSpacingOk, _obKey, _obDayKey, omniBarsCollect };
-export { macroFromCalendar, macroSchedOf, _blsParse, MACRO_SCHED, getStates, _STATE_LITE, getADX, _getADXCore, getHolidaySet, _indexFreshOpen, isMarketTradingDay, KR_LUNAR_HOLIDAYS, _inWin, _winParts, MARKET_HOURS_US_23H, MARKET_HOURS_23H_FROM };
+export { macroFromCalendar, macroKrFromCalendar, macroSchedOf, _blsParse, MACRO_SCHED, getStates, _STATE_LITE, getADX, _getADXCore, getHolidaySet, _indexFreshOpen, isMarketTradingDay, KR_LUNAR_HOLIDAYS, _inWin, _winParts, MARKET_HOURS_US_23H, MARKET_HOURS_23H_FROM };
 export {
   /* [V33.273] 밴딧 상관강건 검정 · MEMO 관련도 가중거리 — tools/check-bandit-memo.mjs 가
      실제로 돌린다. 두 고침 다 "성적으로만 드러나는" 종류라 문장으로는 못 지킨다. */
@@ -61984,7 +62031,7 @@ export {
   optMicroFromChain, _bsDeltaGamma, OPTMICRO,   // [V33.264] 옵션 미시구조
   _dnnStdVec,                                              // [V33.399] 퇴화칸 중립화 서빙정합 검사
   _calFeats, _opexCtx, _fomcCtx, FOMC_DAYS, _thirdFriday,   // [V33.265] 달력 사건
-  FOMC_EMERGENCY, FOMC_CANCELLED, CAL_COVER_FROM,           // [V33.399] 예외 선언표 · 커버 하한
+  FOMC_EMERGENCY, FOMC_CANCELLED, FOMC_STRATEGY, CAL_COVER_FROM,           // [V33.399] 예외 선언표 · 커버 하한
   _calRestampSamples,                                       // [V33.400] 달력 소급 재각인
   ALTBF,                                                    // [V33.406] 프런티어 소급 설정
   ruleEntryAllowed,                                         // [V33.407] AI 미가동 시 규칙 진입 허용 판정

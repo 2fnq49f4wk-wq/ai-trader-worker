@@ -47,15 +47,21 @@
     function tick(){
       if(document.hidden||!stat.offsetParent) return;
       var q=function(s){return stat.querySelector(s);};
-      q('[data-t="ny"]').textContent=hm('America/New_York'); q('[data-t="kr"]').textContent=hm('Asia/Seoul');
-      q('[data-s="us"]').textContent=tx('usMarketStatus')||'—'; q('[data-s="kr"]').textContent=tx('krMarketStatus')||'—';
+      /* [V33.1026] 네 시장을 같은 모양으로 — 점 색(열림·시간외·닫힘) + 짧은 이름. 종전엔 '정규장 OPEN (ES…' 로 잘리고 도쿄·상하이만 점이 없었다. 값이 바뀔 때만 쓴다. */
+      function put(k,v,c){var e=q(k);if(e.__v!==v){e.__v=v;e.textContent=v;}if(c&&e.dataset.k!==c)e.dataset.k=c;}
+      function main(k,id){var e=document.getElementById(id),t=tx(id),c=e?String(e.className):'';if(!t||t==='—'||t==='-')return put(k,'—','off');
+        if(/status-open/.test(c))return put(k,'정규장','on');
+        if(/status-ext/.test(c))return put(k,/프리|pre/i.test(t)?'프리마켓':'애프터마켓','ext');
+        put(k,/휴장|holiday/i.test(t)?'휴장일':'장 종료','off');}
+      put('[data-t="ny"]',hm('America/New_York')); put('[data-t="kr"]',hm('Asia/Seoul'));
+      main('[data-s="us"]','usMarketStatus'); main('[data-s="kr"]','krMarketStatus');
       /* [V33.945] 도쿄·상하이 — 정규장만(도쿄 09:00~11:30·12:30~15:30 · 상하이 09:30~11:30·13:00~15:00 · 주말 휴장) · 휴일은 모름 */
       [['jp','Asia/Tokyo',[[540,690],[750,930]]],['cn','Asia/Shanghai',[[570,690],[780,900]]]].forEach(function(a){
-        q('[data-t="'+a[0]+'"]').textContent=hm(a[1]);
+        put('[data-t="'+a[0]+'"]',hm(a[1]));
         var st='장 종료'; try{var p={};new Intl.DateTimeFormat('en-US',{timeZone:a[1],weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value;});
-          var m=(+p.hour)*60+(+p.minute), we=/Sat|Sun/.test(p.weekday); if(!we){ if(a[2].some(function(w){return m>=w[0]&&m<w[1];})) st='🟢 정규장'; else if(m>=a[2][0][1]&&m<a[2][1][0]) st='점심 휴장'; } else st='주말 휴장'; }catch(e){}
-        q('[data-s="'+a[0]+'"]').textContent=st; });
-      var lv=tx('liveText'); q('[data-s="live"]').textContent=lv||'연결 중'; stat.classList.toggle('on',/LIVE|연결됨|실시간/i.test(lv));
+          var m=(+p.hour)*60+(+p.minute), we=/Sat|Sun/.test(p.weekday); if(!we){ if(a[2].some(function(w){return m>=w[0]&&m<w[1];})) st='정규장'; else if(m>=a[2][0][1]&&m<a[2][1][0]) st='점심 휴장'; } else st='주말 휴장'; }catch(e){}
+        put('[data-s="'+a[0]+'"]',st,st==='정규장'?'on':st==='점심 휴장'?'ext':'off'); });
+      var lv=tx('liveText'); put('[data-s="live"]',lv||'연결 중'); stat.classList.toggle('on',/LIVE|연결됨|실시간/i.test(lv));
     }
     tick(); setInterval(tick,5000);
   }

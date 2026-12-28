@@ -67,7 +67,7 @@ console.log("\n② FOMC — 표는 표일 뿐, 밖은 모른다고 말해야 한
   console.log("  ok   선언표와 본표가 서로 모순되지 않는다(긴급은 있고, 취소는 없다)");
 
   // 정례 = 본표 − 긴급, 여기에 취소된 정례를 되살려 세면 어느 해든 8회여야 한다.
-  const sched = M.FOMC_DAYS.filter(d => !EM.has(d)).concat([...CX]).sort();
+  const sched = M.FOMC_DAYS.filter(d => !EM.has(d)).concat([...CX], M.FOMC_STRATEGY || []).sort();   // [V33.1026] 전략 회의(금리 결정 없음)도 연 8회에는 든다
   const byYear = {};
   for (const d of sched) { const y = d.slice(0, 4); byYear[y] = (byYear[y] || 0) + 1; }
   const years = Object.keys(byYear).sort();
@@ -86,7 +86,9 @@ console.log("\n② FOMC — 표는 표일 뿐, 밖은 모른다고 말해야 한
     "수요일이 " + wed + "건뿐 — 발표일이 아니라 회의 첫날을 넣었을 수 있다");
   // 회의 간격은 5~10주 사이여야 한다(연 8회). ★취소된 정례를 포함한 정례 열★ 로 잰다 —
   //   긴급을 섞으면 12일 간격이 나오고, 취소를 빼면 91일 구멍이 난다. 둘 다 표의 오류가 아니다.
-  const gaps = sched.slice(1).map((d, i) => (D(d) - D(sched[i])) / 86400000);
+  const dec = sched.filter(d => !(M.FOMC_STRATEGY || []).includes(d)); // 간격은 금리 결정 회의끼리
+  for (const d of M.FOMC_STRATEGY || []) if (M.FOMC_DAYS.includes(d)) { console.log("  FAIL 전략 회의 " + d + " 이 결정 표에 있다 — 없는 금리 발표를 배운다"); fails++; }
+  const gaps = dec.slice(1).map((d, i) => (D(d) - D(dec[i])) / 86400000);
   const bad = gaps.filter(g => g < 28 || g > 80);
   chk(bad.length === 0, "정례 간격 " + Math.min(...gaps) + "~" + Math.max(...gaps) + "일 (연 8회와 정합)",
     "간격 이상 " + bad.length + "건: " + bad.slice(0, 4).join(", ") + "일 — 날짜를 잘못 적었을 수 있다");

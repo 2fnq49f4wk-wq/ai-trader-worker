@@ -827,3 +827,42 @@ html.lux-easy:not([data-theme="light"]) body #page-trades #tcCal :is(.tc-dow,.tc
 /* [V33.1022] 글라스(어두운 배경) — 손익 숫자가 구름에 묻히지 않게 밝게 */
 html.lux-easy.lg-on:not([data-theme="light"]) body :is(#page-trades,#page-positions){--pos:#ff8a94;--neg:#8fc0ff}
 html.lg-on:not([data-theme="light"]) body #page-trades .tc-line{font-weight:700}
+/* ── [V33.1026] 환율 · 경제지표 · 사이드바 시계 다듬기(구조 그대로) ── */
+/* 카드 안의 카드(유리판 겹침) 제거 — 바깥 카드 한 장만 남긴다 */
+html:is(:root,[data-theme]) body #page-macro#page-macro :is(.macro-table-wrap,.macro-table,.modal-macro){background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-next{background:none!important;border:0!important;border-left:2px solid var(--m2-bd)!important;border-radius:0!important;box-shadow:none!important;margin:14px 0 6px 6px;padding:0 0 0 18px!important;gap:2px}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-next-card{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:8px 0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible!important}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-next-card::before{left:-25px;top:12px;width:12px;height:12px;box-sizing:border-box}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-next:empty{display:none}
+/* 갱신 단추 — 알약 · 본문 글꼴 */
+html:is(:root,[data-theme]) body #page-macro#page-macro :is(#btnMacroRefresh,#btnFxRefresh){border-radius:999px!important;font-family:inherit!important;font-weight:600;box-shadow:none!important;padding:0 16px}
+/* 숫자 — 다크에서만 타자기 글꼴이던 것을 라이트와 같게 · 자리폭 고정 */
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-table :is(.val,td.r){font-family:inherit!important;font-variant-numeric:tabular-nums}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-table .val{letter-spacing:-.02em}
+html:not([data-theme="light"]) body #page-macro#page-macro :is(#macroUsBody,#macroKrBody,#fxBody) tr:not(:has(td[colspan])){background:rgba(255,255,255,.05)!important}
+/* 환율 타일 — 통화 코드는 늘 둘째 줄(긴 이름만 두 줄이 되어 높이가 들쭉날쭉했다) */
+html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody td.ind-name small{display:block;margin:1px 0 4px;font-size:11px;letter-spacing:.02em}
+html[lang="en"] body #page-macro#page-macro #fxBody tr:not(:first-child):not(:nth-child(2)) td.ind-name small{display:none}
+html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody tr{align-content:start}
+html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody td.r{font-weight:700}
+/* 지표 타일 — 값은 이름 줄에 맞추고, 매일 나오는 금리는 '발표'가 아니라 '기준' */
+html:is(:root,[data-theme]) body #page-macro#page-macro :is(#macroUsBody,#macroKrBody) tr{align-items:start}
+html:is(:root,[data-theme]) body #page-macro#page-macro :is(#macroUsBody,#macroKrBody) td:nth-child(5){align-self:end}
+html:is(:root,[data-theme]) body #page-macro#page-macro :is(#macroUsBody,#macroKrBody) td:nth-child(n+3){font-size:11px!important;color:var(--m2-mm)!important}
+html body #page-macro#page-macro .macro-table tr.mk-daily td:nth-child(3)::before{content:"기준 "}
+html body #page-macro#page-macro .macro-table tr.mk-daily td:nth-child(4){display:none!important}
+html[lang="en"] body #page-macro#page-macro :is(#macroUsBody,#macroKrBody) td:nth-child(3)::before{content:"Released "}
+html[lang="en"] body #page-macro#page-macro :is(#macroUsBody,#macroKrBody) tr.mk-daily td:nth-child(3)::before{content:"As of "}
+html[lang="en"] body #page-macro#page-macro :is(#macroUsBody,#macroKrBody) td:nth-child(4)::before{content:"Next "}
+@media (min-width:761px){
+  html[data-theme="light"]:not(.lux-dz) body nav.sidebar .sb-brand{background:transparent!important}
+  html:not(.lux-dz) .lux-sbstat .lss-r b,html:not(.lux-dz) .lux-sbstat .lss-r.lss-a b{font-size:14.5px;font-weight:700}
+  html:not(.lux-dz) .lux-sbstat .lss-s,html:not(.lux-dz) .lux-sbstat i.lss-a{font-size:11.5px;margin-bottom:4px;color:#93a0b3}
+  html:not(.lux-dz) .lux-sbstat .lss-s::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 6px 1px 1px;background:#7d8899}
+  html:not(.lux-dz) .lux-sbstat .lss-s[data-k="on"]{color:#7fe3cc}html:not(.lux-dz) .lux-sbstat .lss-s[data-k="on"]::before{background:#2fc7a4}
+  html:not(.lux-dz) .lux-sbstat .lss-s[data-k="ext"]{color:#e6c37a}html:not(.lux-dz) .lux-sbstat .lss-s[data-k="ext"]::before{background:#e0a93a}
+  html[data-theme="light"] body .lux-sbstat .lss-s:not([data-k="on"]){color:#5b6575!important}
+  html[data-theme="light"] body .lux-sbstat .lss-s[data-k="ext"]{color:#8a5a00!important}
+}
+html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody tr:has(td[colspan]),html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody td[colspan]{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-mkt-head{margin:18px 0 10px!important}
