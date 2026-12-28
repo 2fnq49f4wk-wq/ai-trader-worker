@@ -49,6 +49,8 @@ chk(/window\.luxGuard=function\(id\)\{if\(id==='dashboard'\|\|id==='detail'\)ret
 chk(/location\.replace\('https:\/\/lux-inv\.com'/.test(H) && H.indexOf("workers\\.dev") < H.indexOf("lux-build"), "workers.dev 화면은 lux-inv.com 으로(맨 앞에서 · 기기 코드 #로 넘김)", "★workers.dev 이동이 빠졌다★");
 chk(/function remember\(nick, since\)/.test(P) && /navigator\.storage\.persist\(\)/.test(P), "로그인 기억(코드·선택 저장 + 저장소 유지 요청)", "★로그인 기억이 없다★");
 chk(/a\.tier - b\.tier \|\| b\.q - a\.q/.test(P) && /data-addwatch="' \+ esc\(r\.s\)/.test(P) && /buyBtn\(r\.s\)/.test(P), "AI 순위 · 줄마다 관찰·사기", "★AI 순위나 관찰·사기 버튼이 빠졌다★");
+// [V33.1019] 장전·장후에 실시간 사본이 표시 가격을 정규장 종가로 덮으면 옛 가격에 모의 매매가 된다
+chk(/if \(!kr && q\.mstate && q\.mstate !== 'REGULAR'\) \{[\s\S]{0,900}?continue;\s*\}\s*if \(q\.price !== v\[0\]/.test(H), "시간외엔 표시 가격(모의 매매가)을 정규장 종가로 덮지 않는다", "★시간외에 옛 종가로 모의 매매가 된다★");
 // [V33.725] 닉네임 중복 금지 · 장부 검사(조작 방지) · 순위 1시간 1회 계산 · 쓰기 분당 30 · 종목 상세 매매 막대
 chk(/CREATE TABLE IF NOT EXISTS user_nicks \(nick_key TEXT PRIMARY KEY/.test(S) && /이미 쓰는 닉네임이에요", 409/.test(S) && /prof\.nick = \(old && old\.nick\) \|\| null;/.test(S), "닉네임: 중복 금지(대소문자 무시) · 가입 때 정함 · 화면이 직접 못 바꾼다", "★닉네임 중복 방지가 빠졌다★");
 {

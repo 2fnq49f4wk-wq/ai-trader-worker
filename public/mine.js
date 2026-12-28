@@ -127,7 +127,8 @@
   var _qT = 0; window.addEventListener("lux:quotes", function () { var pm = $("page-mine"); if (!pm || !pm.classList.contains("active") || Date.now() - _qT < 5000) return; _qT = Date.now(); try { draw(); } catch (e) {} });   // [V33.780] 데이마켓 실시간
   function q(sym) { if (window.luxEtc && /\.(T|SS)$/.test(String(sym || ""))) { window.luxEtc.want(true, "mine", window.luxEtc.region(sym)); return window.luxEtc.get(sym); } var a = quotes(); for (var i = 0; i < a.length; i++) if (a[i].symbol === sym) return a[i]; return null; }   // [V33.942] 일본·중국 시세
   /* [V33.746] 등락률은 ★보여 주는 가격과 같은 기준★(전일 종가 대비) — 종전엔 가격은 시간외 체결가인데 등락은 정규장 값이라 서로 안 맞았다 */
-  function chg(x) { if (!x) return null; if (x.price > 0 && x.prevClose > 0) return (x.price / x.prevClose - 1) * 100; var v = typeof x.dayPct === "number" ? x.dayPct : x.regPct; return typeof v === "number" ? v : null; }
+  function chg(x) { if (!x) return null; if (x.mstate === "PRE" && x.price > 0 && x.regPrice > 0) return (x.price / x.regPrice - 1) * 100; /* [V33.1019] 장전의 전일 종가 = 마지막 정규장 종가(prevClose 는 그저께) */ if (x.price > 0 && x.prevClose > 0) return (x.price / x.prevClose - 1) * 100; var v = typeof x.dayPct === "number" ? x.dayPct : x.regPct; return typeof v === "number" ? v : null; }
+  function tpEn() { try { return window.luxLang && window.luxLang.get() === "en"; } catch (e) { return false; } }
   function px(x) { return x && x.price > 0 ? x.price : null; }
   function liveItem(sym) { var mk = mkOf(sym), it = (PB && PB.live && PB.live[mk] && PB.live[mk].items) || []; for (var i = 0; i < it.length; i++) if (it[i].s === sym) return it[i]; return null; }
   function priceOf(sym) { var p = px(q(sym)); if (p) return p; var it = liveItem(sym); return it && it.px > 0 ? it.px : null; }   // [V33.724] 워치리스트 밖 AI 후보도 살 수 있게(판정 시세)
@@ -914,9 +915,9 @@
           '<rect x="' + x0 + '" y="' + Math.min(ys, ye).toFixed(1) + '" width="' + (Wd - x0) + '" height="' + Math.max(1, Math.abs(ys - ye)).toFixed(1) + '" fill="rgba(239,83,80,.28)"/>' +
           '<line x1="' + x0 + '" x2="' + Wd + '" y1="' + yt.toFixed(1) + '" y2="' + yt.toFixed(1) + '" stroke="#26A69A" stroke-width="1.6"/><line x1="' + x0 + '" x2="' + Wd + '" y1="' + ys.toFixed(1) + '" y2="' + ys.toFixed(1) + '" stroke="#EF5350" stroke-width="1.6"/></g>' +
           '<line x1="0" x2="' + Wd + '" y1="' + ye.toFixed(1) + '" y2="' + ye.toFixed(1) + '" stroke="#8C95A8" stroke-width="1.2" stroke-dasharray="3 4"/>';
-        svg += tag(0, yt - 12 < 9 ? yt + 12 : yt - 12, (M.on ? "" : "(꺼짐) ") + "목표 " + pxS(mk, S.tp) + " · " + pct(S.tp, e0) + (M.q ? " · " + fmt(mk, (S.tp - e0) * M.q, true) : ""), "#26A69A", "r") +
-          tag(0, ys + 12 > Hd - 9 ? ys - 12 : ys + 12, (M.on ? "" : "(꺼짐) ") + "손절 " + pxS(mk, S.sl) + " · " + pct(S.sl, e0) + (M.q ? " · " + fmt(mk, (S.sl - e0) * M.q, true) : ""), "#EF5350", "r") +
-          tag(0, ye, (S.side === "R" ? "평단 " : S.type === "lim" ? "예약 " : "진입 ") + pxS(mk, e0) + (rr > 0 ? " · 손익비 " + rr.toFixed(2) : ""), "#5B6475", "r") +
+        svg += tag(0, yt - 12 < 9 ? yt + 12 : yt - 12, (M.on ? "" : tpEn() ? "(off) " : "(꺼짐) ") + (tpEn() ? "Target " : "목표 ") + pxS(mk, S.tp) + " · " + pct(S.tp, e0) + (M.q ? " · " + fmt(mk, (S.tp - e0) * M.q, true) : ""), "#26A69A", "r") +
+          tag(0, ys + 12 > Hd - 9 ? ys - 12 : ys + 12, (M.on ? "" : tpEn() ? "(off) " : "(꺼짐) ") + (tpEn() ? "Stop " : "손절 ") + pxS(mk, S.sl) + " · " + pct(S.sl, e0) + (M.q ? " · " + fmt(mk, (S.sl - e0) * M.q, true) : ""), "#EF5350", "r") +
+          tag(0, ye, (tpEn() ? (S.side === "R" ? "Avg " : S.type === "lim" ? "Limit " : "Entry ") : S.side === "R" ? "평단 " : S.type === "lim" ? "예약 " : "진입 ") + pxS(mk, e0) + (rr > 0 ? (tpEn() ? " · R/R " + rr.toFixed(2) : " · 손익비 " + rr.toFixed(2)) : ""), "#5B6475", "r") +
           grip(yt, "#26A69A", "tp") + grip(ys, "#EF5350", "sl") + (S.side === "B" ? grip(ye, "#5B6475", "px") : "");
       }
       el.innerHTML = svg + "</svg>" + '<div class="shch-l">≡ 를 위아래로 끌어 ' + (M.sell ? "매도가(예약)" : S.side === "R" ? "목표·손절" : "목표·손절·진입(예약)") + " 조절</div>";
