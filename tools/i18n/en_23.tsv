@@ -55,3 +55,4 @@ KODEX 종합채권(AA-이상)액티브	KODEX Aggregate Bond (AA- or higher) Acti
 매수·매도 물량이 비슷합니다.	Buy and sell orders are about even.
 AI 는 매수 직전에 이 호가를 확인해 기록합니다(관측 단계 — 성과 검증 뒤 매도벽 관문으로 씁니다).	The AI checks and records this order book just before buying (observation only for now; it will become a filter once proven).
 실시간 체결가	Last trade
+분할	Split

@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1012";
+const _BUILD_VER = "V33.1013";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -22723,6 +22723,37 @@ function getPositionSizeRatio(cfg, strategy, regimeName) {
   return base * (sizing.neutralMult != null ? sizing.neutralMult : 1.0);
 }
 
+/* [V33.1013] ★액면분할·감자를 손실·이익으로 착각해 팔지 않는다★ — 분할 처리 코드가 없어 4:1 분할이면 평단 대비 −75% 로 보고 재난 손절했다(장기 모델 자료 점검에서 발견 12-28).
+   현재가/평단이 0.75~1.6 밖일 때만 본다(평소 추가 조회 0). ① 오늘 전일종가(거래소가 조정한 값)가 저장된 마지막 종가와 30% 넘게 다름 ② 평단이 산 뒤의 수정종가 범위를 30% 넘게 벗어남
+   ③ 한국만: 산 뒤 하루 변화가 가격제한(±30%)을 넘음. 진짜 폭락은 ①②에 안 걸린다(전일종가·산 날 종가가 평단과 이어진다). 판정 = 비율(1 이면 정상). */
+function splitRatio(market, avg, openTs, prevClose, d, now) {
+  const B = Math.log(1.3), kr = market === "kr", n = d && d.closes && d.days ? Math.min(d.closes.length, d.days.length) : 0;
+  if (!(avg > 0) || !n) return 1;
+  const td = _dayNumOf(now + (kr ? 9 : -5) * 3600000), od = _dayNumOf(_num(openTs, now) + (kr ? 9 : -5) * 3600000);
+  let last = null, hi = 0, lo = Infinity, prev = null, jump = 1;
+  for (let i = 0; i < n; i++) {
+    const c = d.closes[i], g = d.days[i]; if (!(c > 0) || g >= td) continue;
+    last = c;
+    if (g >= od - 4) { hi = Math.max(hi, c); lo = Math.min(lo, c); }
+    if (kr && prev && g > od) { const r = c / prev; if (r < 0.65 || r > 1.35) jump = r; }
+    prev = c;
+  }
+  if (prevClose > 0 && last > 0 && Math.abs(Math.log(prevClose / last)) > B) return prevClose / last;
+  if (d.days[0] > od) return jump;   // 산 날이 일봉 범위 밖이면 평단과 비교할 수 없다(오래 들고 크게 오른 종목을 분할로 보지 않게)
+  if (hi > 0 && Math.log(avg / hi) > B) return hi / avg;
+  if (hi > 0 && Math.log(lo / avg) > B) return lo / avg;
+  return jump;
+}
+async function splitSuspect(DB, market, pos, price) {
+  const r = price / _num(pos && pos.avg, 0); if (!(r > 0) || (r > 0.75 && r < 1.6) || (market !== "us" && market !== "kr")) return false;
+  let k = 1; try {
+    const q = await getState(DB, "quote:" + pos.symbol, null); const d = await getState(DB, "daily:" + pos.symbol, null);
+    k = splitRatio(market, pos.avg, pos.opened_ts, q && q.prevClose, d, Date.now());
+  } catch (e) { return false; }
+  if (k === 1) return false;
+  await logEvery(DB, "WARN", "split:" + market + ":" + pos.symbol, pos.symbol, "[분할 의심] 평단 " + pos.avg + " · 현재가 " + price + " · 비율 " + k.toFixed(3) + " — 매매 보류(수량·평단을 분할 비율로 맞춰야 한다)", 3600000);
+  return true;
+}
 async function executeSell(DB, market, symbol, pos, sellQty, price, reason, cfg, cash) {
   const strategy = pos.strategy || (pos.meta && pos.meta.strategy) || "swing";
   // [수정] 전량청산 여부를 pos.qty 감소 전에 판정 (부분청산 통계 오집계 방지)
@@ -22740,6 +22771,7 @@ async function executeSell(DB, market, symbol, pos, sellQty, price, reason, cfg,
   sellQty = Math.floor(sellQty);
   if (sellQty <= 0) { return { cash: cash, pnlPct: 0 }; }
   if (sellQty > pos.qty) sellQty = pos.qty;   // 보유 초과 매도 방지
+  if (reason !== "MANUAL-CLOSE" && await splitSuspect(DB, market, Object.assign({}, pos, { symbol: symbol }), price)) return { cash: cash, pnlPct: 0, split: true };   // [V33.1013]
   // [V33.74] 포지션 테이블만 믿지 않는다 — 원장과 교차 검증해 작은 쪽까지만 판다.
   sellQty = await sellQtyDoubleCheck(DB, market, symbol, pos.qty, sellQty, "SELL");
   if (!(sellQty > 0)) { return { cash: cash, pnlPct: 0 }; }
@@ -24090,6 +24122,15 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
   if (cp) S.comp = { day: cp.day, policy: cp.policy, exposure: cp.exposure, top: cp.buy.slice(0, 12).map(function (b) { return { s: b.s, q: b.q, p: b.p, e5: b.e5, w: b.w }; }) };   // 화면·그림자(일본)
   const _minsC = L.m, _winC = _minsC >= A.open + 30 && _minsC < A.close - 45 && !(_minsC >= A.lunch[0] - 5 && _minsC < A.lunch[1] + 10);
   S.compRebDue = !!(CPL && _winC && !frozen && (!(S.compReb > 0) || now - S.compReb >= COMP.rebalMs));
+  /* [V33.1013] 분할·무상증자 — 오늘 전일종가(거래소가 조정한 값)가 어제 마지막으로 본 가격과 20% 넘게 다르면 수량·평단·고점을 그 비율로 맞춘다(단주는 현금). 원장이 아니라 상태 한 벌이라 여기서 바로 고친다. */
+  for (const s of Object.keys(S.pos)) {
+    const p = S.pos[s], v = q[s]; if (!v || !(v[0] > 0) || frozen) continue;
+    if (p.ld && p.ld !== L.day && p.lc > 0 && v[2] > 0 && Math.abs(Math.log(v[2] / p.lc)) > Math.log(1.2)) {
+      const F = p.lc / v[2], nq = Math.floor(p.q * F + 1e-6);
+      if (nq > 0) { S.cash += (p.q * F - nq) * v[0]; acts.push({ t: now, side: "=", s: s, nm: p.nm || "", q: nq, px: +(p.px / F).toFixed(4), why: "액면분할·증자 반영 ×" + F.toFixed(3) }); p.q = nq; p.px = +(p.px / F).toFixed(4); if (p.pk) p.pk = p.pk / F; }
+    }
+    p.lc = v[0]; p.ld = L.day;
+  }
   // 1) 매도
   for (const s of Object.keys(S.pos)) {
     const p = S.pos[s], v = q[s], c = v && v[0] > 0 ? v[0] : null; if (!c || frozen) continue;
@@ -54933,6 +54974,7 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
       } else {
         if (!grow) { left.push(a); continue; }
         if (o && o.dailyLoss) { left.push(a); continue; }
+        if (await splitSuspect(DB, market, p, px)) { left.push(a); continue; }   // [V33.1013]
         const c0 = cash, sig = { name: "COMPOSITE", isComp: true, detail: "비중 맞춤(늘림) → " + (a.w * brakeMult * 100).toFixed(1) + "% (" + m.day + ")" };
         cash = await executeBuy(DB, market, a.s, "comp", d, px, sig, null, mcfg, cash, { stopPctOverride: COMP.stopPct, equity: equity });
         if (cash === c0) left.push(a);

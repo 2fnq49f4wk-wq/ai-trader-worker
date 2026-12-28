@@ -89,7 +89,7 @@
     var hist = j.hist || [];
     var to = trOpen();
     h += '<div class="az-card"><button type="button" class="az-sec az-tg" data-aztg="1" aria-expanded="' + to + '">최근 매매' + (hist.length ? " · " + Math.min(15, hist.length) + "건" : "") + '<span aria-hidden="true">' + (to ? "접기 ▲" : "펼치기 ▼") + "</span></button>" + (!to ? "" : hist.length ? hist.slice(0, 15).map(function (t) {
-      return '<div class="az-tr"><span class="sd ' + t.side + '">' + (t.side === "B" ? "매수" : "매도") + '</span><span>' + esc(nameOf(t.s, t.nm)) + " · " + Number(t.q).toLocaleString("ko-KR") + "주 · " + px(g, t.px) + '</span><span class="' + (t.pnl != null ? cls(t.pnl) : "") + '">' + (t.pnl != null ? pct(t.pnl) : when(t.t)) + '</span><span class="w">' + esc(t.why || "") + (t.pnl != null ? " · " + when(t.t) : "") + "</span></div>";
+      return '<div class="az-tr"><span class="sd ' + t.side + '">' + (t.side === "B" ? "매수" : t.side === "=" ? "분할" : "매도") + '</span><span>' + esc(nameOf(t.s, t.nm)) + " · " + Number(t.q).toLocaleString("ko-KR") + "주 · " + px(g, t.px) + '</span><span class="' + (t.pnl != null ? cls(t.pnl) : "") + '">' + (t.pnl != null ? pct(t.pnl) : when(t.t)) + '</span><span class="w">' + esc(t.why || "") + (t.pnl != null ? " · " + when(t.t) : "") + "</span></div>";
     }).join("") : '<div class="az-empty">아직 매매 기록이 없습니다.</div>') + "</div>";
     var R = j.rule || {};
     h += '<div class="az-card"><details><summary>이 AI 가 사고파는 규칙</summary>' + (CP ?
