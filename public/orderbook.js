@@ -11,13 +11,15 @@
     if (el("luxObCss")) return;
     var st = D.createElement("style"); st.id = "luxObCss";
     st.textContent = "#detailOB{margin:0 0 14px;position:relative}#detailOB .obh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px}#detailOB .obh b{font-size:14px}#detailOB .obh span{font-size:11.5px;color:var(--t3,#8a94a6);white-space:nowrap}" +
-      "#detailOB .obg{display:grid;grid-template-columns:1fr auto 1fr;font:12.5px/1.5 var(--mono,ui-monospace,monospace);border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}" +
+      "#detailOB .obg{display:grid;grid-template-columns:1fr auto 1fr;font:12.5px/1.5 var(--mono,ui-monospace,monospace);border-radius:12px;overflow:hidden;padding:5px 0;font-variant-numeric:tabular-nums;border:1px solid rgba(255,255,255,.08)}" +
       "#detailOB .obr{display:contents}#detailOB .obr>i{font-style:normal;padding:2px 8px;position:relative;white-space:nowrap}#detailOB .obr .q{text-align:right}#detailOB .obr .p{text-align:center;font-weight:700;padding:2px 10px}" +
       "#detailOB .obr.a .p{color:#6EA8FF}#detailOB .obr.b .p{color:#FF7A7F}#detailOB .obr .q b{position:absolute;top:2px;bottom:2px;opacity:.22;border-radius:3px}#detailOB .obr.a .q b{right:0;background:#3B82F6}#detailOB .obr.b .q b{left:0;background:#E5484D}#detailOB .obr.b .q{text-align:left}" +
       "#detailOB .obr.a .q span,#detailOB .obr.b .q span{position:relative}#detailOB .obr.w .p{outline:1px dashed rgba(255,200,80,.7);outline-offset:-2px}" +
       "#detailOB .obs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin:8px 0 0;color:var(--t2,#c9d1dc)}#detailOB .obs b{font-weight:700}#detailOB .obn{font-size:11.5px;color:var(--t3,#8a94a6);margin-top:6px;line-height:1.45}" +
       "#detailOB .obt{margin-top:10px;font:12px/1.55 var(--mono,ui-monospace,monospace);max-height:220px;overflow:auto}#detailOB .obt div{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#detailOB .obt div span:nth-child(2),#detailOB .obt div span:nth-child(3){text-align:right}" +
       "#detailOB .obt .h{color:var(--t3,#8a94a6);font-size:11px}#detailOB .up{color:#FF7A7F}#detailOB .dn{color:#6EA8FF}" +
+      "#detailOB .obe{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:120px;padding:14px 18px;text-align:center}#detailOB .obe svg{width:34px;height:34px;color:var(--t3,#8a94a6);opacity:.7}#detailOB .obe .obn{margin:0;max-width:300px;font-size:12.5px;line-height:1.6;word-break:keep-all}@media(min-width:901px){#detailOB .obe{min-height:calc(100% - 40px)}}" +
+      "html[data-theme=light] #detailOB .obr.a .p,html[data-theme=light] #detailOB .dn{color:#1D56C9}html[data-theme=light] #detailOB .obr.b .p,html[data-theme=light] #detailOB .up{color:#C0262D}" +
       "html[data-theme=light] #detailOB .obg{border-color:rgba(16,24,40,.12)}#detailOB.obbig{margin:0}#detailOB.obbig .obg{font-size:14px}#detailOB.obbig .obt{max-height:none}";
     D.head.appendChild(st);
   }
@@ -36,7 +38,7 @@
     var kr = isKr(sym);
     if (!j || j.ok === false) { h.innerHTML = '<div class="obh"><b>호가 · 체결</b><span>받지 못함</span></div>'; return; }
     var sg = j.sig || null, ask = j.ask || [], bid = j.bid || [], hd = '<div class="obh"><b>호가 · 체결</b><span>' + (kr ? Math.max(ask.length, bid.length) + "단계 · 네이버" : /\.SS$/.test(sym) ? Math.max(ask.length, bid.length) + "단계 · 실시간(상하이)" : "최우선 호가 · 나스닥") + " · 5초</span></div>" + (j.last > 0 ? '<div class="obs" style="margin:0 0 8px">실시간 체결가 <b>' + fmtP(j.last, kr) + "</b>" + (j.lastPct != null ? ' <b class="' + (j.lastPct >= 0 ? "up" : "dn") + '">' + (j.lastPct >= 0 ? "+" : "") + j.lastPct.toFixed(2) + "%</b>" : "") + "</div>" : "");
-    if (!ask.length && !bid.length && !(j.trades && j.trades.length)) { h.innerHTML = hd + '<div class="obn">지금은 호가가 비어 있습니다(장 시작 전·마감 후). ' + (kr ? "정규장 09:00~15:30 에 10단계 잔량이 들어옵니다." : "프리·정규·애프터 시간에 최우선 호가와 체결이 들어옵니다.") + "</div>"; return; }
+    if (!ask.length && !bid.length && !(j.trades && j.trades.length)) { h.innerHTML = hd + '<div class="obe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h7M4 10h4M13 14h7M13 18h4"/></svg><div class="obn">지금은 호가가 비어 있습니다(장 시작 전·마감 후). ' + (kr ? "정규장 09:00~15:30 에 10단계 잔량이 들어옵니다." : "프리·정규·애프터 시간에 최우선 호가와 체결이 들어옵니다.") + "</div></div>"; return; }
     var mx = 1; ask.concat(bid).forEach(function (x) { if (x[1] > mx) mx = x[1]; });
     var g = '<div class="obg">';
     ask.slice().reverse().forEach(function (x) { var w = sg && sg.wall === x[0] && kr; g += '<div class="obr a' + (w ? " w" : "") + '"><i class="q"><b style="width:' + (x[1] / mx * 100).toFixed(1) + '%"></b><span>' + fmtQ(x[1]) + '</span></i><i class="p">' + fmtP(x[0], kr) + "</i><i></i></div>"; });

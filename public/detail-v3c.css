@@ -146,3 +146,9 @@
 }
 /* 왼쪽 글씨 잘림(…): IR 자료 제목 · 내부자 거래 설명 · 섹션 머리 · 실적 기간 — 한 줄 말줄임 대신 줄바꿈 */
 html body #page-detail #luxInfo :is(.li .t,.lxh span:first-child,span.p){white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;word-break:keep-all}
+
+/* [V33.1009] 종목 상세 다듬기 — 시세 표의 빈 칸 채움 · 숫자 자리 맞춤 · 위 버튼 모서리 */
+#page-detail .detail-data{grid-auto-flow:row dense;font-variant-numeric:tabular-nums}
+#page-detail .page-actions .btn,#page-detail .page-actions .detail-alertbtn,#page-detail #detailSearch{border-radius:10px !important}
+@media (max-width:900px){html:root[data-theme="dark"] body #page-detail .page-header.is-refracting{background:rgba(12,17,30,.95) !important}
+html[data-theme="dark"] body #page-detail .dv3-act #mineDetailBar .wbtn2{background:#1b253e !important}}

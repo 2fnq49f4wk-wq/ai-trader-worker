@@ -37,3 +37,7 @@ AI 중국 계좌	AI China account
 미국 종합채권 (BND)	US total bond (BND)
 미국 물가연동국채 (TIP)	US inflation-linked treasuries (TIP)
 KODEX 종합채권(AA-이상)액티브	KODEX Aggregate Bond (AA- or higher) Active
+데이마켓	Overnight
+데이마켓 {n}%	Overnight {n}%
+데이마켓 +{n}%	Overnight +{n}%
+데이마켓 -{n}%	Overnight -{n}%

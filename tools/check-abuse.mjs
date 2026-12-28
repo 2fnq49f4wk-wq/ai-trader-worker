@@ -110,7 +110,7 @@ const BOOT = ["/api/state", "/api/ml-status", "/api/ai-mode", "/api/selfcheck", 
 
 // ── ⑤ 캐시 콜드 경로 단일비행 ──────────────────────────────────────────────
 {
-  const i = src.indexOf("const swrJson = async function (key, freshMs, staleMs, build) {");
+  const i = src.indexOf("const swrJson = async function (key, freshMs, staleMs, build, waitMs) {");
   const j = src.indexOf("\n  };", i);
   const swr = src.slice(i, j + 4);
   chk(/const fk = "__f_" \+ key;/.test(swr) && /store\[fk\] = Promise\.resolve\(\)\.then\(build\)/.test(swr),
@@ -134,7 +134,15 @@ const BOOT = ["/api/state", "/api/ml-status", "/api/ai-mode", "/api/selfcheck", 
       await Promise.all(ps);
       return builds;
     };
+    this.old = async function(ageMin, buildMs, wait){
+      globalThis.__swr = { b: { ts: Date.now() - ageMin * 60000, str: '{"v":"old"}' } };
+      var r = await swrJson("b", 1000, 6*3600000, async function(){ await new Promise(function(r){setTimeout(r,buildMs);}); return {v:"new"}; }, wait);
+      return (await r.json()).v;
+    };
   `).runInContext(c2);
+  // [V33.1009] 잔고 화면: 10분 넘은 사본 → 빠르면 새 값 · 느리면 사본(멈추지 않음) · 10분 안이면 바로 사본
+  const w = [await c2.old(120, 5, 200), await c2.old(120, 400, 50), await c2.old(3, 5, 200), await c2.old(120, 5)].join();
+  chk(w === "new,old,old,old" && (src.match(/\}, 2500\);/g) || []).length >= 2, "오래된 잔고 사본은 새 값을 잠깐 기다려 준다(채권·원자재)", "오래된 사본 대기 동작이 다르다: " + w);
   const built = await c2.run(20);
   chk(built === 1, `콜드 아이솔레이트에 동시 20건이 들어와도 빌드는 ${built}회뿐이다`,
     `동시 20건에 빌드가 ${built}회 돈다 — 사용자가 늘수록 D1 부하가 그대로 곱해진다`);

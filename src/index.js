@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1008";
+const _BUILD_VER = "V33.1009";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -32888,7 +32888,7 @@ async function handleRequest(request, env, ctx, _inner) {
   //   '동시에' 치는데, 콜드 아이솔레이트에서는 전부 각자 D1 빌드를 시작해 D1을 동시에 때린다
   //   (실측: 동시호출 시 heatmap 500 D1_ERROR, trades·indices 빈 응답). 그래서 colo 단위로
   //   공유되는 Edge Cache를 L2로 둔다 — 누가 한 번 빌드하면 같은 지역의 모든 요청이 재사용.
-  const swrJson = async function (key, freshMs, staleMs, build) {
+  const swrJson = async function (key, freshMs, staleMs, build, waitMs) {
     const store = (globalThis.__swr || (globalThis.__swr = {}));
     /* [V33.190] ★브라우저에도 신선도를 알려준다.★ 종전에는 캐시 헤더가 없어, 화면이 5초마다
        같은 것을 물어보면 그때마다 워커가 깨어났다(캐시에서 즉시 답하긴 해도 요청 자체는 온다).
@@ -32931,11 +32931,21 @@ async function handleRequest(request, env, ctx, _inner) {
         ["catch"](function () {})
         ["then"](function () { store[bk] = 0; });
     };
+    /* [V33.1009] ★잔고 화면은 오래된 사본을 주기 전에 잠깐 기다린다★ — 아무도 안 보던 뒤 첫 방문에 2시간 전 잔고(이미 판 금·커피)가 나왔고, 바깥 층(microSwr)이
+       그 낡은 값을 새 것으로 다시 담아 새 값까지 약 2분이 걸렸다(12-28 실측). waitMs 를 준 키만: 사본이 10분을 넘었으면 새 빌드를 waitMs 까지 기다리고, 넘으면 종전대로 사본. */
+    const wait10 = async function (bAt) {
+      if (!waitMs || Date.now() - bAt < 600000) return null;
+      const t0 = Date.now(), p = refresh() || store["__w_" + key]; if (!p) return null;
+      store["__w_" + key] = p; if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+      await Promise.race([p, new Promise(function (r) { setTimeout(r, waitMs); })]);
+      const n = store[key]; return n && n.ts >= t0 - waitMs ? new Response(n.str, { headers: jh("build") }) : null;
+    };
     // ── L1: 아이솔레이트 메모리 ──
     const hit = store[key];
     const age = hit ? Date.now() - hit.ts : Infinity;
     if (hit && age < freshMs) return new Response(hit.str, { headers: jh("l1") });
     if (hit && age < staleMs) {
+      const nw = await wait10(hit.ts); if (nw) return nw;
       const p = refresh();
       if (p && ctx && ctx.waitUntil) ctx.waitUntil(p);
       return new Response(hit.str, { headers: jh("l1s") });
@@ -32949,6 +32959,7 @@ async function handleRequest(request, env, ctx, _inner) {
         if (eAge < staleMs) {
           const body = await er.text();
           store[key] = { ts: bAt, str: body };          // L1 워밍
+          const nw = await wait10(bAt); if (nw) return nw;
           if (eAge > freshMs) {
             const p = refresh();
             if (p && ctx && ctx.waitUntil) ctx.waitUntil(p);
@@ -32973,6 +32984,7 @@ async function handleRequest(request, env, ctx, _inner) {
             const body = await g.text();
             const same = md.ver === _BUILD_VER && rAge < staleMs;
             store[key] = { ts: same ? bAt : 0, str: body };          // L1 워밍(옛 판·오래된 사본이면 곧바로 낡은 것으로)
+            const nw = await wait10(bAt); if (nw) return nw;
             if (!same || rAge > freshMs) { const p = refresh(); if (p && ctx && ctx.waitUntil) ctx.waitUntil(p); }
             return new Response(body, { headers: jh(rAge < staleMs ? "r2" : "r2old") });
           }
@@ -38024,7 +38036,7 @@ async function handleRequest(request, env, ctx, _inner) {
         tradeTime: "16:00 KST",
         isTradeTimeNow: isCommodityTriggerTime()
       });
-      });
+      }, 2500);
     }
 
     // === [BOND] 국채 슬리브 조회 — 미국(bdus)+한국(bdkr) + 금리 ===
@@ -38094,7 +38106,7 @@ async function handleRequest(request, env, ctx, _inner) {
         yields.push({ symbol: y.symbol, label: y.label, name: y.name, rate: (q && q.price != null) ? q.price : null, dayPct: (q && typeof q.dayPct === "number") ? q.dayPct : null, prevClose: (q && q.prevClose != null) ? q.prevClose : null });
       }
       return { realtime: cfg.altRealtime !== false, tradeTime: "실시간(장중)", us: out.us, kr: out.kr, yields: yields, symbols: { us: BONDS_US, kr: BONDS_KR } };
-      });
+      }, 2500);
     }
 
     // === [BOND] 국채 슬리브 수동 실행 (테스트) — ?key=bdus|bdkr|cm ===

@@ -111,13 +111,17 @@
 
   /* [V33.822] 시세 데이터·시세 통계의 긴 값(DMA 기울기 · 스토캐스틱 · 애프터마켓 가격+등락 …)은 두 칸을 합쳐 한 줄로 — 줄바꿈하면 4~5줄로 늘어나 표가 길어지고
      차트 아래가 비었고, 자르면 글자가 잘렸다. */
+  /* [V33.1009] 영어 이름은 글자가 좁은데 글자 수로만 재서 두 칸 표가 한 줄·두 줄로 들쭉날쭉했다 → 글자 수로 넘쳐도 칸 폭(px)에 실제로 들어가면 한 칸에 둔다 */
+  var gw = {};
+  function pxOf(s, a, h) { var n = 0; for (var i = 0; i < s.length; i++) n += s.charCodeAt(i) > 0x2e7f ? h : a; return n; }
+  function colPx(root) { var k = root.id + innerWidth, c = gw[k]; if (c) return c; var cs = getComputedStyle(root), g = cs.gridTemplateColumns.split(" "), w = parseFloat(g[0]) || 0; if (w > 60) gw[k] = w; return w; }
   function widen(root) {
     if (!root) return;
     var cs = root.querySelectorAll(".detail-dcell");
     for (var i = 0; i < cs.length; i++) {
       var c = cs[i], l = c.querySelector(".l"), v = c.querySelector(".v");
       var n = (l ? l.textContent.trim().length : 0) + (v ? v.textContent.trim().length * 1.1 : 0);
-      var w = n > 19; if (c.classList.contains("dv-w") !== w) c.classList.toggle("dv-w", w);
+      var w = n > 19 && pxOf(l ? l.textContent.trim() : "", 6.9, 13.5) + pxOf(v ? v.textContent.trim() : "", 8.5, 14) + 8 > colPx(root); if (c.classList.contains("dv-w") !== w) c.classList.toggle("dv-w", w);
     }
   }
   function watchWide() {
