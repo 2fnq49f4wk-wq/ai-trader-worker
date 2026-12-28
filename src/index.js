@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1023";
+const _BUILD_VER = "V33.1024";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -15782,12 +15782,15 @@ async function getStates(DB, keys) {
 let __cycW = null;
 function cycLater(p) { const q = p.catch(function () {}); if (__cycW) { __cycW.push(q); return undefined; } return q; }
 async function cycLaterFlush() { const w = __cycW; __cycW = null; if (w && w.length) await Promise.all(w); }
+function ioEarly(p) { p.catch(function () {}); return p; }   // [V33.1024] 먼저 띄워 두고 쓸 자리에서 기다린다(오류는 그 자리에서 종전처럼 던진다)
 async function setStatesBatch(DB, entries, chunk) {
   const list = (entries || []).filter(function (e) { return e && e[0]; });
   const n0 = Math.max(1, Math.min(50, chunk || 25));
   let wrote = 0;
-  for (let i = 0; i < list.length; i += n0) {
-    const part = list.slice(i, i + n0);
+  /* [V33.1024] 묶음끼리 함께 보낸다(한 번에 4묶음까지) — 같은 키가 두 묶음에 있으면 순서가 흔들리므로 그때는 하나씩 */
+  const parts = []; for (let i = 0; i < list.length; i += n0) parts.push(list.slice(i, i + n0));
+  const _par = new Set(list.map(function (e) { return e[0]; })).size === list.length ? 4 : 1;
+  const one = async function (part) {
     for (const e of part) __cycMemo.delete(e[0]);
     const now = Date.now();
     try {
@@ -15799,7 +15802,8 @@ async function setStatesBatch(DB, entries, chunk) {
     } catch (err) {
       for (const e of part) { try { await setState(DB, e[0], e[1]); wrote++; } catch (e2) {} }
     }
-  }
+  };
+  for (let i = 0; i < parts.length; i += _par) await Promise.all(parts.slice(i, i + _par).map(one));
   return wrote;
 }
 async function setState(DB, k, v) {
@@ -18096,9 +18100,9 @@ async function analyzeMarketRegime(DB, market) {
   //   같은 index: 행을 두 번째로 다시 읽고 있었다(호출당 D1 왕복 6 → 12).
   //   국면 판단 주기를 올리려면 먼저 이 낭비부터 없애야 한다 — 한 번 읽어 두 계산이 공유한다.
   const _idxCache = {};
-  for (const sym of indices) {
+  await Promise.all(indices.map(async function (sym) {
     try { _idxCache[sym] = await getState(DB, "index:" + sym, null); } catch (e) { _idxCache[sym] = null; }
-  }
+  }));
   /* [V33.925] ★장전에 지난 거래일 지수 등락을 '오늘'로 읽었다★ — 한국 장전 08:00 에 ^KQ11 금요일 −5.9% 로 MARKET_CRASH(일반 신규 전면 차단)·CRASH 위상,
      미국 장전에 금요일 하락으로 인버스 _crashToday. 지수 마지막 거래 시각(marketTime)이 이 시장의 오늘이 아니면 '오늘' 신호(today·worst)에서 뺀다(20일 추세·MA 는 그대로). */
   let _dayN = 0;
@@ -25879,6 +25883,10 @@ async function autoTune(DB, cfg, regimes) {
     // [V8.3] window 크기를 cfg.signalStatsWindow로 제어 (기본 80건)
     //        + 최근 거래에 더 큰 가중치 (시간 감쇠) — 시장 국면 변화 추종력↑
     const statsWindow = cfg.signalStatsWindow || 80;
+    /* [V33.1024] 이 함수의 원장 조회 4건·상태 1건은 서로 상관없다(사이클 락 안 · 여기서 거래는 안 생긴다) — 함께 띄운다 */
+    const _pMktT = ioEarly(DB.prepare("SELECT market, pnl_pct, reason FROM trades WHERE side = ? ORDER BY ts DESC LIMIT ?").bind("SELL", statsWindow * 8).all()),
+          _pMss = ioEarly(getState(DB, "mkt_strat_stats", null)), _pMt = {};
+    for (const _m of ["us", "kr"]) _pMt[_m] = ioEarly(DB.prepare("SELECT * FROM trades WHERE side = ? AND market = ? ORDER BY ts DESC LIMIT 50").bind("SELL", _m).all());
     const tradesResAll = await DB.prepare("SELECT * FROM trades WHERE side = ? ORDER BY ts DESC LIMIT ?")
       .bind("SELL", statsWindow).all();
     const recentSellsAll = tradesResAll.results || [];
@@ -25962,14 +25970,14 @@ async function autoTune(DB, cfg, regimes) {
     }
     // [V33.116] 검정을 끝냈으니 원자료는 버린다 — 저장 목적이 아니라 계산 중간물이다.
     for (const k in signalStats) delete signalStats[k].R;
-    await setState(DB, "signal_stats", signalStats);
-    await setState(DB, "signal_stats_strat", signalStatsByStrat);
+    const _wSig = ioEarly(setState(DB, "signal_stats", signalStats));
+    await cycLater(setState(DB, "signal_stats_strat", signalStatsByStrat));
     /* [V33.480] 시장별 — 시장마다 최근 statsWindow 건(섞어 세지 않는다). */
     try {
-      const _rm = await DB.prepare("SELECT market, pnl_pct, reason FROM trades WHERE side = ? ORDER BY ts DESC LIMIT ?")
-        .bind("SELL", statsWindow * 8).all();
+      const _rm = await _pMktT;
       await setState(DB, "signal_stats_mkt", sigStatsByMarket(_rm.results || [], statsWindow));
     } catch (e) {}
+    await _wSig;
 
     // [V33.44] ★시장×전략 성과 롤업★ — 실거래 811건에서 가장 큰 단일 누수는 '신호'가 아니라
     //   '시장×전략' 조합이었다:
@@ -25982,7 +25990,7 @@ async function autoTune(DB, cfg, regimes) {
     //     회복되면 자동으로 다시 켜진다(영구 하드코딩 아님).
     //   D1 부하를 감안해 2시간에 1번만 재계산한다.
     try {
-      const _msPrev = await getState(DB, "mkt_strat_stats", null);
+      const _msPrev = await _pMss;
       if (!_msPrev || (nowTs - (_msPrev.ts || 0)) >= 2 * 3600 * 1000) {
         const _msRes = await DB.prepare("SELECT market, pnl_pct, reason FROM trades WHERE side = ? ORDER BY ts DESC LIMIT 400").bind("SELL").all();
         const _agg = {};
@@ -26111,8 +26119,7 @@ async function autoTune(DB, cfg, regimes) {
 
     for (const market of ['us', 'kr']) {
       // 시장별 최근 SELL 50건
-      const mtRes = await DB.prepare("SELECT * FROM trades WHERE side = ? AND market = ? ORDER BY ts DESC LIMIT 50")
-        .bind("SELL", market).all();
+      const mtRes = await _pMt[market];
       const mtSells = mtRes.results || [];
       if (mtSells.length < 10) continue;  // 시장별 표본 10 미만 → 학습 보류
 
@@ -28017,12 +28024,16 @@ async function runTradingCycle(env) {
       //   portfolioValue(=equity)로 고점 추적 → 드로다운/연속손실/패닉을 종합.
       //   gate.blockNew(신규매수 차단), gate.sizeScale(사이즈 축소),
       //   gate.deRisk(보유 손절·트레일 타이트닝)로 아래 매도/매수 루프에 작용.
+      /* [V33.1024] 아래 관문들이 차례로 기다리던 독립 읽기 — 이 사이에 매매는 없다(헤지·인버스·종합 차선은 뒤) */
+      const _pVix = ioEarly(getState(DB, "vix", null)), _pBr = ioEarly(getState(DB, "breadth:" + market, null)),
+            _pEcf = (function (c) { return (c && c.enabled !== false) ? ioEarly(DB.prepare("SELECT pnl_pct FROM trades WHERE market = ? AND side = 'SELL' ORDER BY ts DESC LIMIT ?").bind(market, c.lookback || 15).all()) : null; })(mcfg.equityCurveFilter || DEFAULT_CFG.equityCurveFilter);
       let crashGate = { blockNew: false, heatBlock: false, sizeScale: 1, deRisk: false, ddLevel: 0, ddPct: 0, reasons: [] };
       try {
         // equity 고점 갱신엔 방금 구한 portfolioValue를 그대로 사용(중복 fetch 회피).
+        const cs = mcfg.crashSurvival;
+        const _pLs = (cs && cs.enabled) ? ioEarly(checkLossStreak(DB, market, cs.lossStreak)) : null;
         const peakInfo = await updateEquityPeak(DB, market, portfolioValue);
         crashGate.ddPct = peakInfo.ddPct;
-        const cs = mcfg.crashSurvival;
         if (cs && cs.enabled) {
           const lvl = drawdownLevel(peakInfo.ddPct, cs.drawdown);
           crashGate.ddLevel = lvl;
@@ -28031,7 +28042,7 @@ async function runTradingCycle(env) {
             else { crashGate.sizeScale *= cs.drawdown.l1SizeScale; crashGate.reasons.push("DD_L1 " + peakInfo.ddPct.toFixed(1) + "%"); }
             if (lvl >= 3) crashGate.deRisk = true;
           }
-          const ls = await checkLossStreak(DB, market, cs.lossStreak);
+          const ls = await _pLs;
           if (ls.paused) {
             // [V9.8] 연속손실'만'으로는 신규매수를 전면 차단하지 않는다.
             //   한 사이클에 손절이 몰리면(예: 트레일/하드스톱 동시 발동 20건) 계좌 낙폭이 0%여도
@@ -28125,7 +28136,7 @@ async function runTradingCycle(env) {
       // [VIX 변동성 레짐] 글로벌 공포지수로 시장 전체 진입 사이즈 자동 조절 (외부 데이터 활용).
       //   고변동(불안) → 축소(손실 방어), 저변동(안정) → 약한 부스트(기회). crashGate.sizeScale에 통합.
       try {
-        const vix = await getState(DB, "vix", null);
+        const vix = await _pVix;
         if (vix && typeof vix.value === "number" && vix.value > 0) {
           let vScale = 1.0, vNote = "";
           if (vix.value >= 35)      { vScale = 0.4; vNote = "EXTREME"; }
@@ -28145,7 +28156,7 @@ async function runTradingCycle(env) {
       // [시장 폭(Breadth)] 직전 사이클의 상승종목 비율로 시장 건강도 반영 (추가 fetch 0).
       //   광범위 약세(상승<30%)면 신규 진입 보수화 → 추세전략의 휩쏘 회피.
       try {
-        const br = await getState(DB, "breadth:" + market, null);
+        const br = await _pBr;
         if (br && typeof br.upRatio === "number" && br.total >= 30) {
           if (br.upRatio < 0.30)      { crashGate.sizeScale *= 0.7; crashGate.reasons.push("BREADTH_WEAK " + Math.round(br.upRatio * 100) + "%"); }
           else if (br.upRatio < 0.40) { crashGate.sizeScale *= 0.85; crashGate.reasons.push("BREADTH_SOFT " + Math.round(br.upRatio * 100) + "%"); }
@@ -28175,9 +28186,7 @@ async function runTradingCycle(env) {
         const _ecf = mcfg.equityCurveFilter || DEFAULT_CFG.equityCurveFilter;
         if (_ecf && _ecf.enabled !== false) {
           const _lb = _ecf.lookback || 15;
-          const _ecRows = await DB.prepare(
-            "SELECT pnl_pct FROM trades WHERE market = ? AND side = 'SELL' ORDER BY ts DESC LIMIT ?"
-          ).bind(market, _lb).all();
+          const _ecRows = await _pEcf;
           const _ecTrades = (_ecRows && _ecRows.results) ? _ecRows.results : [];
           if (_ecTrades.length >= Math.ceil(_lb / 2)) {   // 최소 절반이상 데이터 있을 때만 적용
             const _ecSum = _ecTrades.reduce(function(s, t) { return s + (t.pnl_pct || 0); }, 0);
