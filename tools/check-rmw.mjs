@@ -29,7 +29,6 @@ const ALLOW = {
   "\"daily:\" + symbol": "캐시 — 새로 받은 일봉으로 통째로 갈아 끼운다(병합 아님)",
   "ckey": "캐시 — 6시간짜리 베타 계수",
   "\"sec_cik_map\"": "캐시 — SEC 티커→CIK 표",
-  "\"quote:\" + y.symbol": "읽기와 쓰기가 다른 분기다(없을 때만 읽고, 새 값이 있을 때만 쓴다)",
 };
 
 function matchParen(src, i) {

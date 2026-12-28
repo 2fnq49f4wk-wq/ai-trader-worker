@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1022";
+const _BUILD_VER = "V33.1023";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -9746,13 +9746,13 @@ async function fetchBatchQuotes(symbols, opts) {
      미국 시세의 1차 수집원이 죽어도 아무 신호가 없었다 — 시간외 결측을 오래 못 본 이유다. */
   if (opts.DB) {
     try {
-      await setState(opts.DB, "yahoo_v7", {
+      await cycLater(setState(opts.DB, "yahoo_v7", {
         dead: v7Dead, fields: v7Fields, first: v7First, slices: slices.length,
         err: v7Err, shape: (v7Dead || __v7BadSlice) ? _v7Shape : null, ts: Date.now(),
         /* [V33.357] ★의심 배치를 남긴다.★ 안 남기면 "v7 이 왜 0건이냐" 를 다음에 또
            코드를 읽어 추측하게 된다(F-3 이 요청한 "죽은 티커가 아무 데도 안 남는다" 의 답). */
         badSlice: __v7BadSlice || null
-      });
+      }));
     } catch (e) {}
   }
 
@@ -9780,7 +9780,7 @@ async function fetchBatchQuotes(symbols, opts) {
       }
     }
     if (opts.DB && nqCalls > 0) {
-      try { await setState(opts.DB, "nasdaq_batch", { got: nqGot, calls: nqCalls, err: nqErr, ts: Date.now() }); } catch (e) {}
+      try { await cycLater(setState(opts.DB, "nasdaq_batch", { got: nqGot, calls: nqCalls, err: nqErr, ts: Date.now() })); } catch (e) {}
     }
   }
 
@@ -9874,7 +9874,7 @@ async function fetchBatchQuotes(symbols, opts) {
     }
   }
   if (opts.DB && sparkCalls > 0) {
-    try { await setState(opts.DB, "yahoo_spark", { got: sparkGot, calls: sparkCalls, err: sparkErr, path: __sparkPath, v7Dead: v7Dead, ts: Date.now() }); } catch (e) {}
+    try { await cycLater(setState(opts.DB, "yahoo_spark", { got: sparkGot, calls: sparkCalls, err: sparkErr, path: __sparkPath, v7Dead: v7Dead, ts: Date.now() })); } catch (e) {}
   }
 
   // --- 2) v7 으로 채워지지 않은 심볼만 v8 chart 로 폴백 ---
@@ -15778,6 +15778,10 @@ async function getStates(DB, keys) {
 
 /* [V33.573] 여러 state 를 한 번에 쓴다(D1 batch · chunk 개씩 한 왕복). 한 묶음이 실패하면 그 묶음만 하나씩 다시 쓴다(종전 동작으로 물러선다).
    반환: 실제로 쓴 개수. 같은 행·같은 값·같은 updated_ts 규칙 — setState 와 결과가 같다. */
+/* [V33.1023] 이번 사이클에서 다시 읽지 않는 기록(진단·회전 커서·화면용 상태)은 기다리지 않고 띄워 두고, 락을 놓기 전에 한 번에 기다린다(값·횟수 같음 · 왕복만 겹친다). 사이클 밖이면 종전처럼 그 자리에서 기다린다. */
+let __cycW = null;
+function cycLater(p) { const q = p.catch(function () {}); if (__cycW) { __cycW.push(q); return undefined; } return q; }
+async function cycLaterFlush() { const w = __cycW; __cycW = null; if (w && w.length) await Promise.all(w); }
 async function setStatesBatch(DB, entries, chunk) {
   const list = (entries || []).filter(function (e) { return e && e[0]; });
   const n0 = Math.max(1, Math.min(50, chunk || 25));
@@ -27548,6 +27552,7 @@ async function runTradingCycle(env) {
     return;
   }
 
+  __cycW = [];
   try {
     const enabledStrats = STRATEGIES.filter(function(s){ return cfg.strategies && cfg.strategies[s]; }).join(",");
     const disabledSigNote = (cfg.disabledSignals && cfg.disabledSignals.length > 0)
@@ -27560,7 +27565,7 @@ async function runTradingCycle(env) {
     const __phMark = function (k) { try { if (__ph.length < 24) __ph.push(k + ":" + ((Date.now() - cycleStartedAt) / 1000).toFixed(1)); } catch (e) {} };
     // [FIX V8.8] 엔진 heartbeat — 사이클 시작 직후 기록. 사이클이 중간에 타임아웃/중단돼도
     //   "엔진이 최근 돌긴 했다"를 추적해 last_tick만으로 '지연'을 오판하지 않도록 한다.
-    try { await setState(DB, "last_heartbeat", Date.now()); } catch (e) {}
+    try { await cycLater(setState(DB, "last_heartbeat", Date.now())); } catch (e) {}
 
     // [V19] LLM 일일 분석은 거래 사이클에서 분리됨 — scheduled()에서 거래 전에 단독 실행.
     //   기존엔 여기(사이클 내부)서 await 호출했는데, 293종목 평가로 사이클이 115초까지 늘어진
@@ -27665,10 +27670,9 @@ async function runTradingCycle(env) {
     await Promise.allSettled(indexJobs);
     globalThis.__asiaIdxSeed = 1;
 
-    const regimes = {
-      us: await analyzeMarketRegime(DB, "us"),
-      kr: await analyzeMarketRegime(DB, "kr")
-    };
+    /* [V33.1023] ★서로 상관없는 읽기는 함께 기다린다★ — D1 은 APAC 인데 크론은 매번 다른 지역(SJC·AMS·FRA·SIN)에서 돌아 왕복이 회당 0.15~0.4초다(12-28 실측). 값·순서 의존은 그대로. */
+    const _rg = await Promise.all([analyzeMarketRegime(DB, "us"), analyzeMarketRegime(DB, "kr")]);
+    const regimes = { us: _rg[0], kr: _rg[1] };
     await log(DB, "INFO", null, "Regime US:" + regimes.us.regime + "/" + regimes.us.phase + " (worst " + regimes.us.worstDayPct.toFixed(2) + "%, idx20=" + (regimes.us.idxReturn20 != null ? regimes.us.idxReturn20.toFixed(1) : "?") + "%, ER=" + (regimes.us.er != null ? regimes.us.er : "?") + "), KR:" + regimes.kr.regime + "/" + regimes.kr.phase + " (worst " + regimes.kr.worstDayPct.toFixed(2) + "%, idx20=" + (regimes.kr.idxReturn20 != null ? regimes.kr.idxReturn20.toFixed(1) : "?") + "%, ER=" + (regimes.kr.er != null ? regimes.kr.er : "?") + ")");
     // [V33.44] 위상을 상태로 남긴다 — runFastWatch(청산 전담 루프)와 대시보드가 같은 국면을 공유.
     try {
@@ -27685,6 +27689,8 @@ async function runTradingCycle(env) {
     cfg = await autoTune(DB, cfg, regimes);
     /* [V33.575] ★준비 단계 상태 읽기 묶음★ — 단계 시각(V33.574): 준비(prep) 14.5~15.8s. D1 평균 지연이 ~0.28s/질의(162회 45s)라
        서로 독립인 상태 10개를 하나씩 읽으면 그것만 ~3s. 한 질의(getStates)로 읽고 아래는 그 값을 쓴다(같은 행 · 없거나 못 읽으면 종전 기본값). */
+    const _early = function (p) { p.catch(function () {}); return p; };   // 먼저 띄워 두고 쓸 자리에서 기다린다(오류는 그 자리에서 종전처럼)
+    const _pEvent = _early(buildEventRiskData(DB)), _pCash = _early(computeAllCash(DB, cfg)), _pLex = _early(sentiLexGet(DB)), _pCorr = _early(earnCorrGet(DB));
     let __prepS = {};
     try { __prepS = await getStates(DB, ["signal_stats", "signal_stats_mkt", "mkt_strat_stats", "xmkt_lead", "sector_pulse",
                                          "sec_filings", "signal_type_stats", "rv_panel", "earnings_surprise", "mega_spill", "news_boost", "pb_regime"]); } catch (e) { __prepS = {}; }
@@ -27706,7 +27712,7 @@ async function runTradingCycle(env) {
       if (!_sp0 || (Date.now() - (_sp0.ts || 0)) >= 30 * 60000) await computeSectorPulse(DB);
     } catch (e) {}
     const secData = __pv("sec_filings", {});  // [SEC 공시] 미국 종목 보수화
-    const eventData = await buildEventRiskData(DB);  // [V62] 어닝스·경제지표·내부자 이벤트 리스크 (캐시 read만)
+    const eventData = await _pEvent;  // [V62] 어닝스·경제지표·내부자 이벤트 리스크 (캐시 read만)
     // [V10] 스캘프 적응형 엣지 — 신호별 실현 성과(승률·평균손익) 캐시 1회 로드. 지는 신호 자동 가지치기에 사용.
     let _sigTypeStats = {};
     try { _sigTypeStats = __pv("signal_type_stats", {}) || {}; } catch (e) {}
@@ -27715,7 +27721,7 @@ async function runTradingCycle(env) {
        evaluateAllStrategies 는 종목 하나만 보므로 교차종목 관계는 여기서 주입해야 한다.
        패널이 낡으면 rvContextFor 가 스스로 null 을 돌려준다(낡은 공적분으로 매매 금지). */
     try { eventData.rvPanel = __pv("rv_panel", null); } catch (e) {}
-    let cash = await computeAllCash(DB, cfg);
+    let cash = await _pCash;
     // [V9.1] executeBuy/Sell이 거래마다 cash 전체를 저장하므로, cm 키가 누락된 옛 상태를
     //   읽었을 때 원자재 현금이 사라지지 않도록 보강.
     if (typeof cash.cm !== "number") cash.cm = cfg.initialCashCM;
@@ -27740,12 +27746,12 @@ async function runTradingCycle(env) {
     };
     // 적용 현황 저장 — UI(/api/state)와 로그에서 확인용
     try {
-      await setState(DB, "budget_split_applied", {
+      await cycLater(setState(DB, "budget_split_applied", {
         ts: Date.now(),
         us: { trend: _splitUS.trend, scalp: _splitUS.scalp, snap: _splitUS.snap, regime: regimes.us.regime },
         kr: { trend: _splitKR.trend, scalp: _splitKR.scalp, snap: _splitKR.snap, regime: regimes.kr.regime },
         base: _split
-      });
+      }));
     } catch (e) {}
     const cycleSpent = {
       us: { trend: 0, scalp: 0, snap: 0 },
@@ -27772,10 +27778,10 @@ async function runTradingCycle(env) {
     } catch (e) {}
     // [V33.42] 실제 실적 서프라이즈 맵 — 사이클당 1회만 읽어 평가 루프에서 재사용(D1 왕복 1회).
     // [V33.67] 학습된 뉴스 어휘가중을 사이클 1회 로드(10분 메모) — 동기 스코어러가 참조한다.
-    try { __sentiLexW = await sentiLexGet(DB); } catch (e) { __sentiLexW = {}; }
+    try { __sentiLexW = await _pLex; } catch (e) { __sentiLexW = {}; }
     // [V33.68] 학습된 실적↔주가 상관(15분 메모) — 실적 점수 보정에 쓴다.
     let __earnCorr = null;
-    try { __earnCorr = await earnCorrGet(DB); } catch (e) { __earnCorr = null; }
+    try { __earnCorr = await _pCorr; } catch (e) { __earnCorr = null; }
     let __earnSurp = null;
     try { const _esS = __pv("earnings_surprise", null); __earnSurp = (_esS && _esS.m) || null; } catch (e) {}
     // [V33.46] 메가캡 실적 파급 — 시총 상위 종목의 큰 서프라이즈를 섹터 전체 재평가로 확장.
@@ -27941,10 +27947,10 @@ async function runTradingCycle(env) {
       // [V33.119] 국면 스냅샷을 남긴다 — AI 두뇌 창이 "폭등 레버리지가 왜 안 열리나" 를
       //   설정값이 아니라 ★지금 실제 값★ 으로 설명할 수 있어야 한다(시장당 사이클 1회 쓰기).
       try {
-        if (regime) await setState(DB, "regime_snap:" + market, {
+        if (regime) await cycLater(setState(DB, "regime_snap:" + market, {
           phase: regime.phase || null, regime: regime.regime || null,
           er: _num(regime.er, null), avgDayPct: _num(regime.avgDayPct, null),
-          idxReturn5: _num(regime.idxReturn5, null), canon: regime.canon || null, ts: Date.now() });
+          idxReturn5: _num(regime.idxReturn5, null), canon: regime.canon || null, ts: Date.now() }));
       } catch (e) {}
       let canTrade = marketsToTrade.indexOf(market) !== -1;
       // [V31] 매매 직전 락 소유권 재확인 — US 처리가 길어져 락이 만료·탈취됐으면
@@ -28316,7 +28322,7 @@ async function runTradingCycle(env) {
       } catch (e) {
       }
       const qpSlices = Math.max(1, Math.ceil(tickers.length / priceBudget));
-      await setState(DB, qpRrKey, (qpRr + 1) % qpSlices);
+      await cycLater(setState(DB, qpRrKey, (qpRr + 1) % qpSlices));
       // quote: 상태 저장 (UI 표시용). 일봉 지표는 기존 quote에서 보존(있으면).
       // [V10] D1 부하 최소화 — 기존 quote를 종목마다 읽지 않고 한 번의 쿼리로 일괄 로드.
       // [V33.12] 종전엔 'quote:' 전량(약 980행)을 읽었지만, 아래 루프는 이번 슬라이스의
@@ -28324,11 +28330,14 @@ async function runTradingCycle(env) {
       //   필요한 종목만 IN 으로 읽는다.
       const prevQuoteMap = {};
       try {
+        const _qj = [];   // [V33.1023] 100개씩 나눈 질의를 함께 보낸다
         for (let _i = 0; _i < tickers.length; _i += 100) {
           const _ck = tickers.slice(_i, _i + 100);
           const _ph = _ck.map(function () { return "?"; }).join(",");
           const _st = DB.prepare("SELECT k, v FROM state WHERE k IN (" + _ph + ")");
-          const _rw = await _st.bind.apply(_st, _ck.map(function (s) { return "quote:" + s; })).all();
+          _qj.push(_st.bind.apply(_st, _ck.map(function (s) { return "quote:" + s; })).all());
+        }
+        for (const _rw of await Promise.all(_qj)) {
           for (const r of ((_rw && _rw.results) || [])) {
             try { prevQuoteMap[r.k.slice(6)] = JSON.parse(r.v); } catch (e) {}
           }
@@ -28402,11 +28411,8 @@ async function runTradingCycle(env) {
         );
       }
       // D1 batch는 한 번에 너무 많으면 거부될 수 있어 100개씩 나눠 커밋
-      for (let i = 0; i < quoteStmts.length; i += 100) {
-        try { await DB.batch(quoteStmts.slice(i, i + 100)); } catch (e) {
-          await log(DB, "WARN", null, "[V10] quote batch write fail: " + e.message);
-        }
-      }
+      { const _wj = []; for (let i = 0; i < quoteStmts.length; i += 100) _wj.push(DB.batch(quoteStmts.slice(i, i + 100)));   // [V33.1023] 서로 다른 행이라 함께 보낸다
+        for (const _wr of await Promise.allSettled(_wj)) if (_wr.status === "rejected") await log(DB, "WARN", null, "[V10] quote batch write fail: " + (_wr.reason && _wr.reason.message)); }
       // [V81] 발행주식수/시총 맵 갱신 — 기존 값과 병합 저장(다른 시장·미수신 종목 보존)
       if (Object.keys(sharesUpd).length > 0) {
         try {
@@ -28420,7 +28426,7 @@ async function runTradingCycle(env) {
       let _brPre = false; try { _brPre = marketSessionNow(market) === "PRE"; } catch (e) {}
       if (brTotal >= 30 && !_brPre) {
         __brLast[market] = { upRatio: brUp / brTotal, up: brUp, total: brTotal, ts: nowTs };   // [V33.797 국면] 정식 국면 시장폭(아이솔레이트 · D1 0)
-        try { await setState(DB, "breadth:" + market, { upRatio: brUp / brTotal, up: brUp, total: brTotal, ts: nowTs }); } catch (e) {}
+        try { await cycLater(setState(DB, "breadth:" + market, { upRatio: brUp / brTotal, up: brUp, total: brTotal, ts: nowTs })); } catch (e) {}
       }
 
       // [통계FIX] 시세 배치 전멸 감지 — priced=0이면 데이터 소스 다운으로 보고 ERROR(통계 errors 집계).
@@ -28469,7 +28475,7 @@ async function runTradingCycle(env) {
       // [V33.332] 시간외엔 일봉을 새로 받지 않는다 — 봉이 안 변하므로 받을 게 없다.
       //   회전 위치(rrIdx)도 전진시키지 않는다. 시간외에 헛돌리면 정규장 순회에 구멍이 난다.
       const rrSymbols = extSessMkt ? [] : tickers.slice(rrStart, rrStart + perCycle);
-      if (!extSessMkt) await setState(DB, rrKey, (rrIdx + 1) % sliceCount);
+      if (!extSessMkt) await cycLater(setState(DB, rrKey, (rrIdx + 1) % sliceCount));
 
       // 보유 종목 추가 (중복 제거)
       const dailyTargets = new Set(rrSymbols);
@@ -28971,6 +28977,9 @@ async function runTradingCycle(env) {
       const __candBatch = [], __candSyms = new Set();  // [LUX-AI] 반사실 후보 배치(사이클당 1커밋)
       const __aiPicks = [];   // [V5] AI 픽 — 위원회가 이번 사이클 평가한 종목별 승률예측(대시보드/리포트 노출)
       try {
+        const _ml2 = function (p) { p.catch(function () {}); return p; };   // [V33.1023] 아래에서 차례로 기다리던 독립 읽기를 먼저 띄운다
+        const _pIdxC = _ml2(_mlLoadIndexCloses(DB, market)), _pScalp = _ml2(mlScalpLoad(DB)), _pSigT = _ml2(getState(DB, "signal_type_stats", {})),
+              _pMae = _ml2(scalpMaeMult(DB)), _pPeak = _ml2(getState(DB, "equity_peak:" + market, null)), _pEvM = _ml2(mlLoadEventMemory(DB));
         if (typeof LUXML !== "undefined" && LUXML.enabled) {
           /* [V33.782] ★위원회 완전 퇴역 — 매 사이클 모델 읽기도 안 한다★(사용자 11/6 "AI 두뇌에 위원회 7개 중 6개 돌아간다 · 단타 엔진 · CPU 낭비 · 완전히 은퇴")
              실측: 학습·표본 수집·야간 적합은 V33.634~712 에 이미 껐는데, 거래 사이클이 매분 시장마다 위원회 모델(MIND·앙상블·밴딧·GBDT·SEQ·MEMO·이중헤드·후보 분포)을
@@ -28998,7 +29007,7 @@ async function runTradingCycle(env) {
           try { __evStats = __mv("ml_evstats"); } catch (e) {}
           // [V33.90] 실제 원장 기준 성과통계 — EV 게이트가 표본풀 대신 이 값을 우선한다(사이클 1회).
           try { __portStats = __mv("port_stats"); } catch (e) {}
-          try { __idxCloses = await _mlLoadIndexCloses(DB, market); } catch (e) {}
+          try { __idxCloses = await _pIdxC; } catch (e) {}
           try { __xsPanel = __mv("xs_panel"); } catch (e) {}   // [V21] 횡단면 랭크 패널
           // [V33.78] FLOW 모델 + 피어용 일봉 스냅샷(사이클 1회). 모델이 없어도 표본 수집을 위해 캐시는 만든다.
           // [V33.107] ★연결 버그 — FLOW 스위치 하나에 무관한 8종이 묶여 있었다★
@@ -29030,9 +29039,9 @@ async function runTradingCycle(env) {
             //   ★단타 레버리지 게이트가 영원히 열리지 않는 죽은 코드였다★.
             //   실제 단타 모델 신뢰 판정은 mlScalpLoad(scalp_model + scalp_trust + 스키마 일치)다.
             const _stTrust = await (async function () {
-              try { const _L = await mlScalpLoad(DB); return _L ? { trusted: true } : null; } catch (e) { return null; }
+              try { const _L = await _pScalp; return _L ? { trusted: true } : null; } catch (e) { return null; }
             })();
-            const _ss = await getState(DB, "signal_type_stats", {});
+            const _ss = await _pSigT;
             // 단타 계열 신호(SC_*)를 합쳐 하나의 켈리로 본다 — 개별 신호는 표본이 얇다.
             let nW = 0, nL = 0, sW = 0, sL = 0;
             for (const k in (_ss || {})) {
@@ -29066,13 +29075,13 @@ async function runTradingCycle(env) {
             }
             // [V33.120] 경로 문지기(MAE) — 사이클 1회 조회. 측정 전이면 1(종전 동작).
             let _mae = { mult: 1, note: null };
-            try { _mae = await scalpMaeMult(DB); } catch (e2) {}
+            try { _mae = await _pMae; } catch (e2) {}
             __scalpEdge = { trusted: !!(_stTrust && _stTrust.trusted), kelly: _k, n: nW + nL, why: _scWhy,
                             maeMult: _num(_mae.mult, 1), maeNote: _mae.note };
           } catch (e) {}
           try {
             // [V33.589] 읽기만 — 고점은 폭락장 게이트(updateEquityPeak) 한 곳에서만 숫자로 쓴다(종전 {v,ts} 덮어쓰기가 낙폭을 0 으로 지웠다)
-            const _pk = _eqPeakVal(await getState(DB, "equity_peak:" + market, null));
+            const _pk = _eqPeakVal(await _pPeak);
             const _eqNow = (typeof portfolioValue === "number" && portfolioValue > 0) ? portfolioValue : null;
             if (_eqNow) {
               const _peak = Math.max(_num(_pk, 0), _eqNow);
@@ -29135,8 +29144,9 @@ async function runTradingCycle(env) {
             //   섹터 ETF는 11개뿐이라 순차 GET 비용이 무시할 수준이고, R2 미바인딩 시엔
             //   histGet 이 D1 폴백을 타므로 동작이 종전과 동일하다.
             const _ds = await getStates(DB, _etfs.map(function (e2) { return "daily:" + e2; }));
-            for (const e2 of _etfs) {
-              let sd = null; try { sd = await histGet(DB, e2); } catch (e3) {}
+            const _hs = await Promise.all(_etfs.map(function (e2) { return histGet(DB, e2).catch(function () { return null; }); }));   // [V33.1023]
+            for (let _hi = 0; _hi < _etfs.length; _hi++) {
+              const e2 = _etfs[_hi]; let sd = _hs[_hi];
               if (!sd) sd = _ds["daily:" + e2] || null;
               __secCache[e2] = (sd && Array.isArray(sd.closes)) ? sd.closes : null;
             }
@@ -29144,10 +29154,11 @@ async function runTradingCycle(env) {
           // 재무 캐시도 종목마다 1 read였다 — 이번 사이클 평가 대상만 한 번에 당겨온다.
           try {
             const _fsyms = orderedEval.slice(0, 700).map(function (it) { return "fund:" + it.symbol; });
-            __fundCache = await getStates(DB, _fsyms);
+            /* [V33.1023] 한 질의 값 100개 한도를 넘겨(559종목) 늘 실패 → 종목마다 다시 읽었다. 나눠서 함께 읽고, 종합 판단 실전이면(후보 심사 생략 V33.1010) 안 읽는다 */
+            if (!compLive(await compLoad(env), market, Date.now())) { const _fj = []; for (let i = 0; i < _fsyms.length; i += 90) _fj.push(getStates(DB, _fsyms.slice(i, i + 90))); for (const _fr of await Promise.all(_fj)) Object.assign(__fundCache, _fr); }
           } catch (e) { __fundCache = {}; }
           try { __noiseFilter = __mv("noise_filter"); } catch (e) {}
-          try { __evMem = await mlLoadEventMemory(DB); } catch (e) {}
+          try { __evMem = await _pEvM; } catch (e) {}
           try { __sectorNews = __mv("sector_news_sentiment"); } catch (e) {}
           // [V16] 모델 열화(Concept Drift) 감지 — 위원회 검증정확도 기반. 열화면 ML 개입 보수화 + 재학습 플래그.
           try {
@@ -29209,11 +29220,11 @@ async function runTradingCycle(env) {
           //   featVer 불일치로 null → AI가 '가동'된다면서 실은 MIND 단독으로 돌아 requireTrustedModel
           //   취지에 반했다. 이제 '실제 로드된 현재 featVer 모델'(__dnn/__gbdt 객체)이 있을 때만 준비완료.
           let __boostersLive = 0;
-          try { __boostersLive = ((await _boostersCached(DB)) || []).length; } catch (e) {}
+          if (!COMMITTEE_RETIRED) try { __boostersLive = ((await _boostersCached(DB)) || []).length; } catch (e) {}   // [V33.1023] 위원장이 없으면(퇴역) 결과가 정해져 있다
           __aiReady = aiCoreReady(!!__mind, !!__gbdt, __boostersLive);   // [V33.477] MIND + (GBDT 또는 라이브 부스터)
           /* [V33.477] ★미가동은 조용히 두지 않는다★ — 로그는 1,500줄(약 5시간)만 남아 며칠 멈춰도 흔적이 지워졌다.
              시작 시각을 상태에 남기고(자가진단이 읽는다), 다시 서면 지운다. */
-          try {
+          if (!COMMITTEE_RETIRED) try {
             const _h = await getState(DB, "ai_halt", null, true);   // 엄격 — 못 읽으면 since 를 덮지 않는다(던져서 아래를 건너뛴다)
             if (!__aiReady) {
               const _why = !__mind ? "위원장(MIND) 없음" : "트리 위원(GBDT·XGB·LGB·CatBoost) 중 신뢰된 것 없음";
@@ -31588,10 +31599,8 @@ async function runTradingCycle(env) {
         }
       }
       // [성능] 평가 중 모은 quote 지표 갱신을 일괄 커밋(100개씩) — 종목당 D1 write 제거 효과
-      for (let i = 0; i < evalQuoteStmts.length; i += 100) {
-        try { await DB.batch(evalQuoteStmts.slice(i, i + 100)); }
-        catch (e) { await log(DB, "WARN", null, "[성능] eval quote batch fail: " + e.message); }
-      }
+      { const _wj = []; for (let i = 0; i < evalQuoteStmts.length; i += 100) _wj.push(DB.batch(evalQuoteStmts.slice(i, i + 100)));
+        for (const _wr of await Promise.allSettled(_wj)) if (_wr.status === "rejected") await log(DB, "WARN", null, "[성능] eval quote batch fail: " + (_wr.reason && _wr.reason.message)); }
       // [LUX-AI] 반사실 후보 배치 1회 커밋(종목×전략 개별 write 제거)
       if (__candBatch.length) {
         try { const _cn = await mlFlushCandidates(DB, __candBatch); if (_cn) await log(DB, "INFO", null, "[LUX-AI] 반사실후보 " + _cn + "건 기록[" + market + "]"); }
@@ -31625,7 +31634,7 @@ async function runTradingCycle(env) {
       if (!evalTimedOut) {
         try {
           const _stride = ((AI_PARAMS && AI_PARAMS.aiPrimary && AI_PARAMS.aiPrimary.maxPerCycle) || 30);
-          await setState(DB, "eval_offset:" + market, fetched.length ? ((evalOffset + _stride) % fetched.length) : 0);
+          await cycLater(setState(DB, "eval_offset:" + market, fetched.length ? ((evalOffset + _stride) % fetched.length) : 0));
         } catch (e) {}
       }
       // [V12.130] 후보 신호 일괄 기록 — 종전 종목별 D1 write N회를 1회로. '후보'임을 명시(매수 확정 아님).
@@ -31850,6 +31859,7 @@ async function runTradingCycle(env) {
       await DB.prepare("DELETE FROM daily_stats WHERE day_key NOT IN (SELECT day_key FROM daily_stats ORDER BY day_key DESC LIMIT 30)").run();
     } catch (e) { console.error("daily_stats upsert fail:", e.message); }
   } finally {
+    try { await cycLaterFlush(); } catch (e) {}   // [V33.1023] 띄워 둔 기록을 락 안에서 마무리
     await releaseCycleLock(DB, myLockPid);
   }
 }
@@ -38150,14 +38160,17 @@ async function handleRequest(request, env, ctx, _inner) {
       const out = { us: { cash: (typeof cash.bdus === "number" ? cash.bdus : cfg.initialCashBDUS), initialCash: cfg.initialCashBDUS, positions: [], watchlist: [] },
                     kr: { cash: (typeof cash.bdkr === "number" ? cash.bdkr : cfg.initialCashBDKR), initialCash: cfg.initialCashBDKR, positions: [], watchlist: [] } };
       const groups = [{ k: "bdus", list: BONDS_US, side: out.us }, { k: "bdkr", list: BONDS_KR, side: out.kr }];
-      for (const g of groups) {
-        const rawPos = await getPositions(env.DB, g.k);
+      /* [V33.1023] 종목마다 한 줄씩(20번 가까이) 읽어 4초를 넘겨, 매수 직후에도 옛 잔고가 나갔다(12-28 14:51Z) → 보유 2계좌 함께 · 시세 한 번에 */
+      const [_bp, _bq] = await Promise.all([Promise.all(groups.map(function (g) { return getPositions(env.DB, g.k); })),
+        getStates(env.DB, BONDS_US.concat(BONDS_KR).concat(TREASURY_YIELDS).map(function (b) { return "quote:" + b.symbol; }))]);
+      for (let gi = 0; gi < groups.length; gi++) {
+        const g = groups[gi], rawPos = _bp[gi];
         for (const key in rawPos) {
           const p = rawPos[key];
           g.side.positions.push({ symbol: p.symbol, name: (BOND_META[p.symbol] && BOND_META[p.symbol].name) || p.symbol, qty: p.qty, avg: p.avg, opened_ts: p.opened_ts, meta: p.meta || {}, stopPrice: (p.meta && p.meta.stopPrice) || null, peakPrice: (p.meta && p.meta.peakPrice) || null });
         }
         for (const b of g.list) {
-          let q = await getState(env.DB, "quote:" + b.symbol, null);
+          let q = _bq["quote:" + b.symbol] || null;
           // 온디맨드로 막 받은 값이 있으면 우선 반영(저장 누락 대비)
           if ((!q || q.price == null) && onDemand[b.symbol]) q = Object.assign({ ts: Date.now() }, onDemand[b.symbol]);
           g.side.watchlist.push(q ? Object.assign({ symbol: b.symbol, name: b.name }, q) : { symbol: b.symbol, name: b.name });
@@ -38167,7 +38180,7 @@ async function handleRequest(request, env, ctx, _inner) {
       const yields = [];
       for (const y of TREASURY_YIELDS) {
         let q = onDemand[y.symbol];
-        if (!q || q.price == null) { try { q = await getState(env.DB, "quote:" + y.symbol, null); } catch (e) {} }
+        if (!q || q.price == null) { q = _bq["quote:" + y.symbol] || null; }
         else { try { await setState(env.DB, "quote:" + y.symbol, Object.assign({ ts: Date.now() }, q)); } catch (e) {} }
         yields.push({ symbol: y.symbol, label: y.label, name: y.name, rate: (q && q.price != null) ? q.price : null, dayPct: (q && typeof q.dayPct === "number") ? q.dayPct : null, prevClose: (q && q.prevClose != null) ? q.prevClose : null });
       }

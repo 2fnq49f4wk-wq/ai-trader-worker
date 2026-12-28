@@ -223,7 +223,7 @@ const _num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d;
   if (/price: evPrice, prevClose: \(extSessMkt === "pre" && bq\.price > 0\) \? bq\.price : bq\.prevClose/.test(cyc))
     ok("평가에 넘기는 가격이 시간외 값이고, 기준가는 전일 정규장 종가다(dayPct 의미 유지)");
   else bad("평가에 넘기는 가격이 시간외 값이 아니다");
-  if (/const rrSymbols = extSessMkt \? \[\] : tickers\.slice/.test(cyc) && /if \(!extSessMkt\) await setState\(DB, rrKey/.test(cyc))
+  if (/const rrSymbols = extSessMkt \? \[\] : tickers\.slice/.test(cyc) && /if \(!extSessMkt\) await (cycLater\()?setState\(DB, rrKey/.test(cyc))
     ok("시간외엔 일봉을 새로 받지 않고 회전 위치도 전진시키지 않는다 — 봉이 안 변하고, 정규장 순회에 구멍을 내지 않는다");
   else bad("시간외에 일봉 라운드로빈을 돌린다 — 예산만 태우고 정규장 순회가 어긋난다");
 
