@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1011";
+const _BUILD_VER = "V33.1012";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -31630,8 +31630,8 @@ async function runTradingCycle(env) {
           await log(DB, _per > ENRICH.slowSymMs ? "WARN" : "INFO", null,
             "[EVAL-COST] " + market.toUpperCase() + " 종목당 평균 " + _per + "ms" +
             (__ioMine ? " · IO(사이클 누적) D1 " + __ioMine.d1n + "회 " + (__ioMine.d1ms / 1000).toFixed(1) + "s · 외부 " + __ioMine.fn + "회 " + (__ioMine.fms / 1000).toFixed(1) + "s" : "") +
-            /* [V33.568] D1 상위 질의 4개(횟수·대기) — 'D1 260회' 가 어디서 나는지 */
-            (__ioMine && __ioMine.q && __ioMine.d1n > 20 ? " [D1 상위 " + Object.entries(__ioMine.q).sort(function (a, b) { return b[1].ms - a[1].ms; }).slice(0, 4)
+            /* [V33.568] D1 상위 질의 12개(횟수·대기) — 'D1 260회' 가 어디서 나는지 */
+            (__ioMine && __ioMine.q && __ioMine.d1n > 20 ? " [D1 상위 " + Object.entries(__ioMine.q).sort(function (a, b) { return b[1].ms - a[1].ms; }).slice(0, 12)
               .map(function (x) { return x[0] + " ×" + x[1].n + " " + (x[1].ms / 1000).toFixed(1) + "s"; }).join(" · ") + "]" : "") +
             " · 부가조회 " +
             Math.round(_enrich.spent) + "/" + _enrich.budget + "ms" +
@@ -54845,8 +54845,11 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
   } catch (e) {}
   if (openTs > 0 && market === "kr" && now - _num(globalThis.__ktAt, 0) > 6 * 3600000) { globalThis.__ktAt = now; try { await krTurnoverGet(DB, mcfg, true); } catch (e) {} }   // [V33.997] 한국 회전 표시 — 종합 판단은 이 계산을 안 지나 12-14 값에 멈춰 있었다(표시용 · 6시간)
   if (!(openTs > 0)) return await _skip("정규장 밖");   // 정규장 밖 — 사지도 팔지도 않는다(시간외 체결 비용·얇은 호가)
+  /* [V33.1012] 보유·매수 목록 시세를 한 번에 — 종전엔 보유 종목마다 손절 확인·비중 계산 때 각각 한 줄씩(한국 36번 · 약 10초). 낡음 판정은 같고, 묶음에 없는 것만 한 줄씩 */
+  const _pq = {}; try { const _pk = Array.from(new Set(_heldNorm.map(function (p) { return p.symbol; }).concat(m.buy.map(function (b) { return typeof b === "string" ? b : b && b.s; }), POLICY.core[market] || []))).filter(Boolean).map(function (x) { return "quote:" + x; });
+    for (let i = 0; i < _pk.length; i += 90) Object.assign(_pq, await getStates(DB, _pk.slice(i, i + 90))); } catch (e) {}
   const _px = async function (sym) {
-    try { const q = await getState(DB, "quote:" + sym, null); if (q && q.price > 0 && now - _num(q.ts, 0) < 30 * 60000 && _num(q.ts, 0) >= openTs) return q.price; } catch (e) {}
+    try { const q = _pq["quote:" + sym] || await getState(DB, "quote:" + sym, null); if (q && q.price > 0 && now - _num(q.ts, 0) < 30 * 60000 && _num(q.ts, 0) >= openTs) return q.price; } catch (e) {}
     return null;
   };
   let ST; try { ST = (await getState(DB, "comp_state", null, true)) || {}; } catch (e) { return await _skip("comp_state 읽기 실패 " + String(e && e.message || e).slice(0, 60)); }   // 엄격 읽기 — 실패하면 쓰지 않는다(check-rmw)
