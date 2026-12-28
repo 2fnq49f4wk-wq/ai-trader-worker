@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1014";
+const _BUILD_VER = "V33.1015";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -8468,16 +8468,13 @@ function _nqNum(v) {
   const n = Number(v.replace(/[$,%+\s]/g, ""));
   return isFinite(n) ? n : null;
 }
-/* [V33.1014] ★나스닥이 워커의 브라우저 흉내 헤더에 HTTP 520 을 준다★(12월 내내: 목표가·실적 달력·미국 시간외 시세 전부) — FRED 때(V33.563)와 같은 증상.
-   520 이면 흉내를 뺀 정직한 요청(Accept 만)으로 한 번 더 묻고, 되면 그 아이솔레이트는 계속 그쪽을 쓴다. 둘 다 520 이면 10분 동안 다시 묻지 않는다(요청 두 배 방지). */
-const __nq = { plain: false, at: 0 };
+/* [V33.1015] ★나스닥이 우리 워커 요청을 통째로 거절한다(HTTP 520 · 12월)★ — 브라우저 흉내 헤더를 빼도 같았다(V33.1014 라이브 실측). 우회하지 않는다.
+   520 이면 이 아이솔레이트는 30분 동안 묻지 않고 바로 520 을 돌려준다(호출부는 종전 폴백 = 야후) — 매분 수십 번 헛요청·대기가 사라진다. 풀리면 30분 안에 저절로 돌아온다. */
+let __nqDeadTil = 0;
 async function nqFetch(url, init) {
-  const o = init || {}, PL = { "Accept": "application/json" };
-  const r = await fetch(url, __nq.plain ? Object.assign({}, o, { headers: PL }) : o);
-  if (r.status !== 520 || Date.now() - __nq.at < 600000) return r;
-  __nq.at = Date.now();
-  const r2 = await fetch(url, { headers: __nq.plain ? (o.headers || {}) : PL, signal: AbortSignal.timeout(6000) }).catch(function () { return null; });
-  if (r2 && r2.ok) { __nq.plain = !__nq.plain; return r2; }
+  if (Date.now() < __nqDeadTil) return new Response("", { status: 520 });
+  const r = await fetch(url, init);
+  if (r.status === 520) __nqDeadTil = Date.now() + 1800000;
   return r;
 }
 function nasdaqSym(sym) { return String(sym || "").replace(/-/g, ".").toLowerCase(); }
