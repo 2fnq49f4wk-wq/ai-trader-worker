@@ -56,7 +56,7 @@
       note = heavy ? "위쪽에 매도 물량이 두껍습니다(" + (sg.wall ? fmtP(sg.wall, true) + "원 " + fmtQ(sg.wallQ) + "주" : "") + "). 올라가려면 이 물량을 소화해야 합니다." :
         (sg.imb != null && sg.imb >= 0.65 ? "아래쪽 매수 대기 물량이 더 많습니다." : "매수·매도 물량이 비슷합니다.");
     }
-    note += (note ? " " : "") + "AI 는 매수 직전에 이 호가를 확인해 기록합니다(관측 단계 — 성과 검증 뒤 매도벽 관문으로 씁니다).";
+    note = (note ? "<span>" + note + "</span> " : "") + "<span>" + "AI 는 매수 직전에 이 호가를 확인해 기록합니다(관측 단계 — 성과 검증 뒤 매도벽 관문으로 씁니다).</span>";
     var t = "";
     if (j.trades && j.trades.length) {
       t = '<div class="obt"><div class="h"><span>체결 시각</span><span>가격</span><span>수량</span></div>';

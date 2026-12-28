@@ -373,7 +373,7 @@
       var one = L2.map(function (x) { var q = idx(x[0]); if (!q) return ""; return '<span><em>' + esc(x[1]) + "</em><b>" + num(PX(q), 2) + '</b><i class="' + cls(DP(q)) + '">' + pct(DP(q)) + "</i></span>"; }).join("");
       return '<div class="ezix" aria-label="주요 지수"><div class="ezixt" style="animation-delay:-' + ((Date.now() / 1000) % 45).toFixed(2) + 's">' + one + '<span aria-hidden="true" class="ezdup">' + one + "</span></div></div>"; };
     var PAL = ["#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6", "#06b6d4", "#ec4899", "#64748b"];
-    var logo = function (sym, nm) { var f = FAM.filter(function (z) { return z[0] === sym; })[0], h = 0; for (var k = 0; k < sym.length; k++) h = (h * 31 + sym.charCodeAt(k)) >>> 0;
+    var logo = function (sym, nm) { if (isEn()) nm = enName(nm); var f = FAM.filter(function (z) { return z[0] === sym; })[0], h = 0; for (var k = 0; k < sym.length; k++) h = (h * 31 + sym.charCodeAt(k)) >>> 0;
       var bg = f ? f[2] : PAL[h % PAL.length]; return '<span class="ezlo" style="background:' + bg + (bg === "#FEE500" ? ";color:#3A1D1D" : "") + '">' + esc(((String(nm || "").match(/\(([A-Z]+)\)/) || [])[1] || String(nm || sym).replace(/^[^A-Za-z0-9가-힣]+/, "")).slice(0, 1)) + "</span>"; };
     var tabs0 = function () { return '<div class="ezt">' + [["pop", "인기"], ["up", "급상승"], ["dn", "급하락"], ["amt", "거래대금"], ["vol", "거래량"], ["buy", "매수 거래량"], ["sell", "매도 거래량"]].map(function (t) { return '<button type="button" data-rk="' + t[0] + '" class="' + (rkTab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("") + "</div>"; };
     var rank = function () {

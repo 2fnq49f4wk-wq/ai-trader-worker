@@ -812,3 +812,7 @@ html[data-theme="light"] body #detailChart :is(text,tspan)[fill="#e8b339" i]{fil
 body #mineRoot .sync.ok i{background:#22b07d}body #mineRoot .pf .sb .ok{color:#3ddc97;font-weight:600}html[data-theme="light"] body #mineRoot .pf .sb .ok{color:#0a7048}
 body #mineRoot .card>.note+.mu{display:inline-block;margin-top:8px}body #mineRoot .av2{color:#fff;font-weight:700;letter-spacing:0;text-shadow:0 1px 2px rgba(20,34,66,.25)}
 body #mineRoot .pf .lb+b,body #mineRoot .pf b{font-variant-numeric:tabular-nums}
+/* [V33.1010] 대시보드 다듬기 — 제목 위 숨 쉴 자리 · 시장 카드 겹줄 제거 · 다크 작은 하락률 밝게 */
+#easyDash .hd{padding-top:10px}
+#easyDash .ezmood .ch + .ezmd,#easyDash .ezmood .ezmd:first-of-type{border-top:0}
+html:not([data-theme="light"]) #easyDash :is(li i.dn,.ezix i.dn){color:#6ba3ff}

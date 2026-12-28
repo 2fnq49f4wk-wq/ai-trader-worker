@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1009";
+const _BUILD_VER = "V33.1010";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -28868,7 +28868,7 @@ async function runTradingCycle(env) {
          평가 → 후보 → 매수시도 → 체결 을 시장별로 세어 [EVAL] 한 줄에 붙인다.
          후보가 0 이면 막힌 곳은 ★상류★(신호·AI픽·평가 커버리지)이고,
          후보는 많은데 체결이 0 이면 ★하류★(위원회·사전검사·예산)다 — 처방이 정반대다. */
-      let __funCand = 0, __funTry = 0, __funBuy = 0;
+      let __funCand = 0, __funTry = 0, __funBuy = 0, __funComp = 0;
       // [성능] 평가 중 quote 지표 갱신을 종목당 D1 write(saveQuote) 대신 batch로 모아
       //   루프 끝에 일괄 커밋 → 종목당 ~419ms였던 평가 속도를 ms 단위로 단축(커버리지 확대 가능).
       const evalQuoteStmts = [];
@@ -30370,6 +30370,9 @@ async function runTradingCycle(env) {
             __candLog.push(symbol + "/" + _sr.strategy + "/" + (_sig && _sig.name ? _sig.name : "?") +
               " RSI=" + (dailyRsi != null ? dailyRsi.toFixed(0) : "?") + " d=" + dayPct.toFixed(1) + "%");
           }
+          /* [V33.1010] ★종합 판단 실전 시장은 여기서 끝낸다★ — executeBuy 가 이 후보들을 어차피 전부 거부하는데(V33.976), 그 앞의 심사(재무·시세·거래 조회)를 후보마다 다 거쳐
+             한국장 사이클이 17~101초(D1 190~290회 · 12-28 00시 실측)였다. 같은 판정(compLive)을 앞에서 한 번 — 살 수 있는 것은 안 바뀐다. 청산은 이 위에서 이미 끝났다. */
+          if ((market === "us" || market === "kr") && compLive(await compLoad(env), market, Date.now())) { __funComp++; incNobuy("comp_lane_only"); continue; }
 
           // [V12.64] ★AI 주도 진입(엔진 대체)★ 규칙엔진이 신호를 못 낸 종목도, 상승추세 정렬 + 위원회
           //   고확신이면 합성 후보(AI_PRIMARY)를 주입해 기존 진입 파이프라인(감성·재무 게이트 → 위원회 →
@@ -31588,7 +31591,7 @@ async function runTradingCycle(env) {
           " · 깔때기 평가 " + evalProcessed + " → 후보종목 " + __funCand +
             "(신호 " + __funTry + ") → 체결 " + __funBuy +
             (__funCand === 0 && evalProcessed > 0 ? "  ★후보 0 — 상류(신호·AI픽·커버리지)에서 끊겼다★"
-             : (__funCand > 0 && __funBuy === 0 ? "  ★후보는 있는데 체결 0 — 하류(위원회·사전검사·예산)에서 끊겼다★" : "")) +
+             : (__funComp > 0 ? "  · 신규 매수는 종합 판단 차선만(후보 " + __funComp + " 심사 생략)" : __funCand > 0 && __funBuy === 0 ? "  ★후보는 있는데 체결 0 — 하류(위원회·사전검사·예산)에서 끊겼다★" : "")) +
             (__aiPickPool ? " · AI픽풀 " + __aiPickPool.size + "종목" : " · AI픽풀 없음"));
       } catch (e) {}
       __phMark(market + ".ee");   // [V33.574] 평가 루프 끝

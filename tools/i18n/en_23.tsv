@@ -41,3 +41,17 @@ KODEX 종합채권(AA-이상)액티브	KODEX Aggregate Bond (AA- or higher) Acti
 데이마켓 {n}%	Overnight {n}%
 데이마켓 +{n}%	Overnight +{n}%
 데이마켓 -{n}%	Overnight -{n}%
+실시간 순위	Live ranking
+거래대금	Turnover
+매수 거래량	Buy volume
+매도 거래량	Sell volume
+정규장	Regular session
+🟢 정규장	🟢 Regular session
+위쪽에 매도 물량이 두껍습니다({n}원 {n}주). 올라가려면 이 물량을 소화해야 합니다.	Sell orders are heavy above (₩{n}, {n} shares). Price must absorb them to rise.
+위쪽에 매도 물량이 두껍습니다({n}원 {n}K주). 올라가려면 이 물량을 소화해야 합니다.	Sell orders are heavy above (₩{n}, {n}K shares). Price must absorb them to rise.
+위쪽에 매도 물량이 두껍습니다({n}원 {n}M주). 올라가려면 이 물량을 소화해야 합니다.	Sell orders are heavy above (₩{n}, {n}M shares). Price must absorb them to rise.
+위쪽에 매도 물량이 두껍습니다(). 올라가려면 이 물량을 소화해야 합니다.	Sell orders are heavy above. Price must absorb them to rise.
+아래쪽 매수 대기 물량이 더 많습니다.	More buy orders are waiting below.
+매수·매도 물량이 비슷합니다.	Buy and sell orders are about even.
+AI 는 매수 직전에 이 호가를 확인해 기록합니다(관측 단계 — 성과 검증 뒤 매도벽 관문으로 씁니다).	The AI checks and records this order book just before buying (observation only for now; it will become a filter once proven).
+실시간 체결가	Last trade
