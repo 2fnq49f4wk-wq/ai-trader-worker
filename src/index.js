@@ -3096,7 +3096,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1017";
+const _BUILD_VER = "V33.1018";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -27422,6 +27422,11 @@ async function runAltSleeveCycle(env, key, shared) {
    워커 시계는 I/O 동안엔 흐르므로 D1·fetch 대기를 직접 잴 수 있다. 사이클 동안 D1 핸들을 감싸 질의 수·대기 합을,
    fetch 는 호출 수·대기 합을 센다 → EVAL-COST 줄에 'IO D1 n회 xs · 외부 n회 ys' 로 남긴다(판단에는 관여하지 않는다). */
 let __ioMeter = null;
+let __cronColo = "";   // [V33.1018] 크론이 도는 지역(아이솔레이트마다 한 번만 묻는다)
+async function _cronColoGet() {
+  if (__cronColo) return; __cronColo = "?";
+  try { const r = await fetch("https://www.cloudflare.com/cdn-cgi/trace", { signal: AbortSignal.timeout(3000) }); const m = /colo=(\w+)/.exec(await r.text()); if (m) __cronColo = m[1]; } catch (e) {}
+}
 /* ══ [V33.565] ★외부 원천 건강표 — 실제 운영 호출의 성공/실패를 원천별로 센다★ ══════════════════════════
    10/12 사고 둘(휴장 오판 · 금융 지표 날짜 멈춤)의 공통점: 고장이 ★조용했다★. FRED 는 우리가 붙인 옛 브라우저 흉내 헤더 때문에
    워커에서 매번 520 이었는데, 호출부가 실패를 '이전 값 유지' 로 삼켜 몇 달 같은 날짜가 떠 있었다.
@@ -27488,11 +27493,16 @@ function _ioTag(q, a0) {
   const k = (typeof a0 === "string" && tb === "state") ? a0.split(":")[0].slice(0, 24) : "";
   return head + (k ? " [" + k + "]" : "");
 }
+/* [V33.1018] D1 대기가 '질의가 무거워서'인지 '왕복·줄 서기'인지 — 응답 meta 의 실제 실행 시간(duration)과 처리 지역을 함께 센다(.first() 는 meta 가 없다 · 표본만). */
+function _ioMeta(M, res, wall) {
+  try { const m = M && res && res.meta; if (!m || typeof m.duration !== "number") return;
+    const x = M.x || (M.x = { n: 0, sql: 0, wall: 0, reg: {} }); x.n++; x.sql += m.duration; x.wall += wall; const g = m.served_by_region || "?"; x.reg[g] = (x.reg[g] || 0) + 1; } catch (e) {}
+}
 function _ioDB(DB) {
   const M = __ioMeter;
   const wrapS = function (raw, tag) {
     const timed = function (fnName) {
-      return async function () { const t = Date.now(); try { return await raw[fnName].apply(raw, arguments); } finally { if (M) { const d = Date.now() - t; M.d1n++; M.d1ms += d; if (M.q && tag) { const e0 = M.q[tag] || (M.q[tag] = { n: 0, ms: 0 }); e0.n++; e0.ms += d; } } } };
+      return async function () { const t = Date.now(); try { const _r = await raw[fnName].apply(raw, arguments); _ioMeta(M, _r, Date.now() - t); return _r; } finally { if (M) { const d = Date.now() - t; M.d1n++; M.d1ms += d; if (M.q && tag) { const e0 = M.q[tag] || (M.q[tag] = { n: 0, ms: 0 }); e0.n++; e0.ms += d; } } } };
     };
     return { __raw: raw, bind: function () { return wrapS(raw.bind.apply(raw, arguments), _ioTag(tag, arguments[0])); },
              all: timed("all"), first: timed("first"), run: timed("run"), raw: timed("raw") };
@@ -27509,6 +27519,7 @@ function _avgVol20Of(vs) { if (!Array.isArray(vs) || vs.length < 21) return null
 let __cycQuote = null;   // [V33.645] 매매 사이클 시장 루프가 채우는 '이번 사이클 시세' 조회기(없으면 D1)
 async function runTradingCycle(env) {
   __cycQuote = null; __cycPrevQ = null;   // [V33.645] 지난 사이클·다른 시장의 조회기를 쓰지 않는다
+  _cronColoGet();
   __ioMeter = { d1n: 0, d1ms: 0, fn: 0, fms: 0, q: {} };
   /* [V33.570] ★이 사이클의 계량기를 붙잡아 둔다★ — __ioMeter 는 전역이라, 같은 아이솔레이트에서 다음 크론이 겹쳐 시작하면(사이클 60s+ ·
      크론 1분) 새 계량기로 바뀐다. 그러면 EVAL-COST 가 ★겹친 호출(락에 막혀 D1 6회로 끝난)의 수치★ 를 찍었다 —
@@ -31680,6 +31691,7 @@ async function runTradingCycle(env) {
           await log(DB, _per > ENRICH.slowSymMs ? "WARN" : "INFO", null,
             "[EVAL-COST] " + market.toUpperCase() + " 종목당 평균 " + _per + "ms" +
             (__ioMine ? " · IO(사이클 누적) D1 " + __ioMine.d1n + "회 " + (__ioMine.d1ms / 1000).toFixed(1) + "s · 외부 " + __ioMine.fn + "회 " + (__ioMine.fms / 1000).toFixed(1) + "s" : "") +
+            (__ioMine && __ioMine.x ? " · D1 표본 " + __ioMine.x.n + "건 실행 " + (__ioMine.x.sql / 1000).toFixed(1) + "s / 대기 " + (__ioMine.x.wall / 1000).toFixed(1) + "s · 지역 " + Object.keys(__ioMine.x.reg).join("/") + (__cronColo ? " · 워커 " + __cronColo : "") : "") +
             /* [V33.568] D1 상위 질의 12개(횟수·대기) — 'D1 260회' 가 어디서 나는지 */
             (__ioMine && __ioMine.q && __ioMine.d1n > 20 ? " [D1 상위 " + Object.entries(__ioMine.q).sort(function (a, b) { return b[1].ms - a[1].ms; }).slice(0, 12)
               .map(function (x) { return x[0] + " ×" + x[1].n + " " + (x[1].ms / 1000).toFixed(1) + "s"; }).join(" · ") + "]" : "") +
