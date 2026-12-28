@@ -817,3 +817,5 @@ body #mineRoot .pf .lb+b,body #mineRoot .pf b{font-variant-numeric:tabular-nums}
 #easyDash .ezmood .ch + .ezmd,#easyDash .ezmood .ezmd:first-of-type{border-top:0}
 html:not([data-theme="light"]) #easyDash :is(li i.dn,.ezix i.dn){color:#6ba3ff}
 html[lang="en"] .pps-label::after{content:' · open only'}
+/* [V33.1016] 계좌 칩 — 폭이 남는 폴더블·태블릿에서 오른쪽이 비지 않게 */
+@media (min-width:600px) and (max-width:900px){body #page-positions .pza-chips{width:100%}body #page-positions .pza-chip{flex:1 1 104px}}

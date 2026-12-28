@@ -66,7 +66,7 @@
     var keep = h.__us ? h.scrollTop : -1;
     h.innerHTML = hd + (ask.length || bid.length ? g : "") + s + '<div class="obn">' + note + "</div>" + t;
     /* 칸 안에서 스크롤되는 배치(차트 옆)면 매도↔매수 경계를 가운데로 — 사용자가 직접 굴린 뒤엔 그 위치 유지 */
-    if (h.scrollHeight > h.clientHeight + 4) { if (keep >= 0) h.scrollTop = keep; else { var b0 = h.querySelector(".obr.b .p"); if (b0) h.scrollTop = Math.max(0, b0.offsetTop - h.clientHeight / 2); } }
+    if (h.scrollHeight > h.clientHeight + 4) { if (keep >= 0) h.scrollTop = keep; else { var b0 = h.querySelector(".obr.b .p"); if (b0 && b0.offsetTop > h.clientHeight - 70) h.scrollTop = Math.max(0, b0.offsetTop - h.clientHeight / 2); } }
     if (!h.__usw) { h.__usw = 1; h.addEventListener("wheel", function () { h.__us = 1; }, { passive: true }); h.addEventListener("touchmove", function () { h.__us = 1; }, { passive: true }); }
   }
   function visible() { var p = el("page-detail"); return p && p.classList.contains("active") && !D.hidden; }
