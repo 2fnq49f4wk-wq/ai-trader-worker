@@ -629,6 +629,7 @@ console.log('\n⑥ 접속 직후 — 대시보드 · 모두 접힘');
   if (/id="nlvPipeFold"/.test(H) && /pn\.classList\.toggle\('folded'\)/.test(H))
     ok('엔진 파이프라인에 접기/펼치기 버튼이 배선돼 있다');
   else bad('엔진 파이프라인 접기 버튼이 없거나 안 걸려 있다');
+  // [V33.1031] 접힌 표 두 개는 없어지고 '거래 내역' 하나(check-trade-log.mjs)가 됐다 — 옛 표가 되살아나는지만 본다.
   // ★자동 펼치기가 되살아나면 "접속 시 접힘" 이 무너진다★ — 데이터가 오면 스스로 펼쳐졌었다.
   if (!/자동 펼치기\n?\s*if \((recentTradesFull|allTradesFull)\.length > 0/.test(H)
       && !/tradesExpanded = true;/.test(H) && !/allTradesExpanded = true;/.test(H))

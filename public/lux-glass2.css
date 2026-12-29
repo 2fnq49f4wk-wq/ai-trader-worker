@@ -889,3 +889,59 @@ html body #mineRoot .wil .kpi b{display:block;margin-top:2px}
 html body #mineRoot .wil .tr .r{min-width:44px}
 html body #mineRoot #wiRes{scroll-margin-top:14px}
 @media (max-width:760px){html body #mineRoot #wiRes{scroll-margin-top:44px}}
+/* [V33.1031] 거래 기록 새 화면 — 탭 셋 · 날짜 묶음 목록(public/trade-log.js). 흐림·애니메이션 없음, 화면 밖 날짜 묶음은 다가올 때 배치 */
+html body #page-trades[data-tl="list"] .tl-p:not(.tl-p-list),html body #page-trades[data-tl="cal"] .tl-p:not(.tl-p-cal),html body #page-trades[data-tl="pnl"] .tl-p:not(.tl-p-pnl){display:none!important}
+#page-trades{--tl-l:color-mix(in srgb,var(--m2-mm,#7d8799) 18%,transparent);--tl-c:rgba(255,255,255,.72);--tl-h:rgba(20,40,90,.05);--tl-t2:#526079;--tl-on:#1d2b4d;--tl-ont:#fff}
+html:not([data-theme="light"]) #page-trades{--tl-l:rgba(255,255,255,.1);--tl-c:rgba(255,255,255,.045);--tl-h:rgba(255,255,255,.06);--tl-t2:#a3aec2;--tl-on:#a9bdf0;--tl-ont:#0b1220}
+html body #page-trades .tl-tabs{display:flex;gap:4px;margin:2px 14px 14px;padding:4px;border-radius:14px;background:var(--tl-c);border:1px solid var(--tl-l);max-width:460px}
+html body #page-trades .tl-tabs button{flex:1 1 0;min-height:40px;border:0;border-radius:10px;background:none;color:var(--tl-t2);font:600 14px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+html body #page-trades .tl-tabs button.on{background:var(--tl-on);color:var(--tl-ont)}
+html body #tradeLog{padding:0 14px 24px}
+html body #tradeLog button{font-family:inherit;cursor:pointer}
+html body #tradeLog .tl-f{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+html body #tradeLog .tl-top{display:flex;gap:8px}
+html body #tradeLog #tlQ{flex:1 1 auto;min-width:0;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--tl-l);background:var(--tl-c);color:var(--t1);font-size:16px;font-family:inherit}
+@media (min-width:761px){html body #tradeLog #tlQ{max-width:420px;font-size:14px}}
+html body #tradeLog .tl-csv{flex:none;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--tl-l);background:var(--tl-c);color:var(--t1);font-size:13px;font-weight:600}
+html body #tradeLog .tl-c{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}
+html body #tradeLog .tl-c::-webkit-scrollbar{display:none}
+html body #tradeLog .tl-c button{flex:none;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--tl-l);background:var(--tl-c);color:var(--tl-t2);font-size:13px;font-weight:600;white-space:nowrap}
+html body #tradeLog .tl-c button i{font-style:normal;font-weight:500;opacity:.7;margin-left:5px;font-variant-numeric:tabular-nums}
+html body #tradeLog .tl-c button.on{background:var(--tl-on);border-color:var(--tl-on);color:var(--tl-ont)}
+html body #tradeLog .tl-two{display:flex;flex-direction:column;gap:10px}
+@media (min-width:1100px){html body #tradeLog .tl-two{flex-direction:row;justify-content:space-between}html body #tradeLog .tl-two .tl-c{margin:0;padding:0}}
+html body #tradeLog .tl-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px;border:1px solid var(--tl-l);border-radius:16px;background:var(--tl-c)}
+html body #tradeLog .tl-sum>div{padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:4px;border-left:1px solid var(--tl-l)}
+html body #tradeLog .tl-sum>div:first-child{border-left:0}
+html body #tradeLog .tl-sum>div>span:first-child{font-size:12px;color:var(--tl-t2)}
+html body #tradeLog .tl-sum b{font-size:19px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+html body #tradeLog .tl-sum small{font-size:12px;color:var(--tl-t2);font-variant-numeric:tabular-nums}
+html body #tradeLog .tl-mo{display:flex;flex-direction:column;gap:2px}html body #tradeLog .tl-mo b{font-size:15px;overflow-wrap:anywhere}
+@media (max-width:760px){html body #tradeLog .tl-sum{grid-template-columns:1fr 1fr}html body #tradeLog .tl-sum>div{padding:12px 14px}html body #tradeLog .tl-sum>div:nth-child(odd){border-left:0}html body #tradeLog .tl-sum>div:nth-child(n+3){border-top:1px solid var(--tl-l)}}
+html body #tradeLog .tl-day{margin-bottom:16px;border:1px solid var(--tl-l);border-radius:16px;background:var(--tl-c);overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 420px}
+html body #tradeLog .tl-day h3{margin:0;padding:12px 16px;display:flex;align-items:baseline;gap:10px;font-size:14px;font-weight:700;color:var(--t1);background:var(--tl-h)}
+html body #tradeLog .tl-day h3 small{font-size:12px;font-weight:500;color:var(--tl-t2)}
+html body #tradeLog .tl-day h3 em{margin-left:auto;font-style:normal;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+html body #tradeLog .tl-it{border-top:1px solid var(--tl-l)}
+html body #tradeLog .tl-r{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 16px;min-height:58px;border:0;background:none;color:var(--t1);text-align:left}
+@media (hover:hover){html body #tradeLog .tl-r:hover{background:var(--tl-h)}}
+html body #tradeLog .tl-sd{min-width:40px;padding:5px 0;border-radius:8px;font-size:12px;font-weight:700;text-align:center;border:1px solid var(--tl-l);color:var(--t1)}
+html body #tradeLog .tl-sd.b{background:var(--tl-on);border-color:var(--tl-on);color:var(--tl-ont)}
+html body #tradeLog :is(.tl-nm,.tl-am){display:flex;flex-direction:column;gap:3px;min-width:0}
+html body #tradeLog .tl-nm b{font-size:14.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #tradeLog .tl-nm small{font-size:12.5px;line-height:1.35;color:var(--tl-t2)}
+html body #tradeLog .tl-am{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+html body #tradeLog .tl-am b{font-size:14.5px;font-weight:650}html body #tradeLog .tl-am small{font-size:12.5px}html body #tradeLog .tl-am small:not(.pos):not(.neg){color:var(--tl-t2)}
+html body #tradeLog .tl-dt{margin:0;padding:4px 16px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:12px 18px}
+html body #tradeLog .tl-dt>div{min-width:0}html body #tradeLog .tl-dt .w{grid-column:1/-1}
+html body #tradeLog .tl-dt dt{font-size:12px;color:var(--tl-t2);margin-bottom:2px}
+html body #tradeLog .tl-dt dd{margin:0;font-size:13.5px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}html body #tradeLog .tl-dt .w dd{font-size:12px;color:var(--tl-t2)}
+html body #tradeLog :is(.tl-go,.tl-more){min-height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--tl-l);background:var(--tl-c);color:var(--t1);font-size:13.5px;font-weight:600}
+html body #tradeLog .tl-more{width:100%;min-height:46px}
+html body #tradeLog .tl-em{padding:36px 16px;text-align:center;font-size:14px;color:var(--tl-t2);border:1px dashed var(--tl-l);border-radius:16px}
+@media (max-width:380px){html body #tradeLog .tl-dt{grid-template-columns:1fr 1fr}}
+html body #page-trades :is(.tl-tabs button,#tradeLog button,#tlQ,.tc-cell):focus-visible{outline:2px solid var(--tl-on);outline-offset:2px}
+html body #page-trades #tradeLog .tl-r:focus-visible{outline-offset:-3px;border-radius:14px}
+html body #page-trades .tc-cell[data-day]{cursor:pointer}
+@media (hover:hover){html body #page-trades .tc-cell[data-day]:hover{border-color:var(--tl-on)}}
+

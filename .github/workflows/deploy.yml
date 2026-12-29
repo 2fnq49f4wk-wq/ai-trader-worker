@@ -410,6 +410,8 @@ jobs:
         run: node tools/check-asia-ai.mjs
       - name: Position floor check
         run: node tools/check-pos-floor.mjs
+      - name: Trade log check
+        run: node tools/check-trade-log.mjs
       - name: What-if lab check
         run: node tools/check-whatif-lab.mjs
       - name: TP/SL chart check

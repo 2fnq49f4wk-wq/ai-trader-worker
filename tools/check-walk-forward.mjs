@@ -37,7 +37,7 @@ print("FRESH", ",".join(sorted(k[:2].strip() + ":" + (x["fresh"] if isinstance(x
 print("ADOPT", ",".join(sorted(k[:2].strip() for k, x in v.items() if x["adopt"])) or "-")
 print("NW", min(x["n"] for x in v.values()))
 `;
-const run = (sig, fresh) => { try { return execFileSync("python3", ["-c", py(sig, fresh)], { encoding: "utf8", timeout: 240000 }); } catch (e) { return String(e.stdout || "") + String(e.message || ""); } };
+const run = (sig, fresh) => { try { return execFileSync("python3", ["-c", py(sig, fresh)], { encoding: "utf8", timeout: 240000, env: Object.assign({}, process.env, { OMP_NUM_THREADS: "1", OPENBLAS_NUM_THREADS: "1" }) }); } catch (e) { return String(e.stdout || "") + String(e.message || ""); } };
 const r1 = run(true, true), r0 = run(false, true), rh = run(true, false);
 const a1 = (/ADOPT (\S+)/.exec(r1) || [])[1], a0 = (/ADOPT (\S+)/.exec(r0) || [])[1];
 chk(/NW 4/.test(r1), "4창 모두 채점된다", r1.slice(-300));
