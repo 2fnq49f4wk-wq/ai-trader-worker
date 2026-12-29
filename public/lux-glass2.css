@@ -945,3 +945,18 @@ html body #page-trades #tradeLog .tl-r:focus-visible{outline-offset:-3px;border-
 html body #page-trades .tc-cell[data-day]{cursor:pointer}
 @media (hover:hover){html body #page-trades .tc-cell[data-day]:hover{border-color:var(--tl-on)}}
 
+/* [V33.1038] AI 작동원리 02 — 각진 판을 옆 카드와 같은 둥근 판으로 · 빈 칸 회색 덩어리 없앰 · 접힌 파이프라인이 빈 카드로 크게 남지 않게 */
+html body #page-nnviz :is(.nlv-scanwrap,.nlv-cf){border-radius:16px;overflow:hidden}
+html[data-theme="light"] body #page-nnviz :is(.nlv-scanwrap,.nlv-cf){background:#fff}
+html:is(:root,[data-theme]) body #page-nnviz :is(.nlv-picks-grid,.nlv-cf-grid){background:transparent!important}
+html:is(:root,[data-theme]) body #page-nnviz :is(.nlv-pick,.nlv-cf-item){box-shadow:0 0 0 1px var(--ops-line2)}
+html:is(:root,[data-theme]) body #page-nnviz .nlv-lower:has(.nlv-foldable.folded){grid-template-columns:minmax(0,1fr)}
+html body #page-nnviz :is(.nlv-pick-chg,.nlv-pick-tech,.nlv-scancard-foot,.nlv-cf-item .entry){font-variant-numeric:tabular-nums}
+html body #page-nnviz .nlv-pick-c :is(.nlv-pick-tech,.nlv-pick-name){font-size:11px}
+html body #page-nnviz .nlv-scancard-foot{font-size:11px}
+@media (max-width:640px){html:is(:root,[data-theme]) body #page-nnviz .nlv-picks-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}html:is(:root,[data-theme]) body #page-nnviz .nlv-pick{padding:14px 12px!important}}
+@media (max-width:640px){html:is(:root,[data-theme]) body #page-nnviz :is(.nlv-scanwrap .nlv-sec-h,.nlv-picks-head){flex-wrap:wrap;row-gap:6px}
+html:is(:root,[data-theme]) body #page-nnviz :is(.nlv-scanwrap .nlv-sec-h small,.nlv-picks-sub){flex:1 0 100%;margin-left:0!important;line-height:1.4!important}
+html[data-lang="en"] body #page-nnviz.page .mission-nav button,html[lang="en"] body #page-nnviz.page .mission-nav button{white-space:nowrap;font-size:12.5px!important;padding:0 4px!important}}
+@media (max-width:640px){html[lang="en"] body #page-nnviz#page-nnviz.page .mission-nav{flex-wrap:nowrap!important}html[lang="en"] body #page-nnviz#page-nnviz.page .mission-nav button{flex:1 1 auto!important;font-size:12px!important;padding:0 2px!important}}
+html:is(:root,[data-theme]) body #page-nnviz#page-nnviz .nnv-healthbar{background:transparent!important;box-shadow:none!important}

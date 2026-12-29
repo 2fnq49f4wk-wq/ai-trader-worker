@@ -60,3 +60,17 @@ AI 순위 상위 {n}% · 목표 비중 약 {n}%	AI rank top {n}% · target weigh
 아직 매수 전	No purchases yet
 첫 종목을 사면 순위에 올라요	Buy your first stock to enter the ranking
 실전 AI가 다음에 살 목록의 맨 위예요 · 사라는 뜻이 아니에요 · 모의투자로 먼저 연습해 보세요	Top of the list the live AI buys next · not a recommendation to buy · try it with paper trading first
+다음 교체 때 살 목록 · 미국 {n} · 한국 {n} · {n}/{n} 채점	Buys at the next rebalance · US {n} · Korea {n} · scored {n}/{n}
+다음 교체 때 살 목록 · 미국 {n} · {n}/{n} 채점	Buys at the next rebalance · US {n} · scored {n}/{n}
+다음 교체 때 살 목록 · 한국 {n} · {n}/{n} 채점	Buys at the next rebalance · Korea {n} · scored {n}/{n}
+미국 {n}위	US #{n}
+한국 {n}위	Korea #{n}
+{n}위	#{n}
+비중 {n}%	Weight {n}%
+OMNI-Q 순위모델 진입 좁히기	OMNI-Q ranking model · narrows entries
+AI 픽 {n}시간 전	AI picks {n}h ago
+AI 픽 {n}분 전	AI picks {n}m ago
+AI 픽 {n}일 전	AI picks {n}d ago
+AI 매수 추천	AI buy list
+다음 교체 때	Next rebalance
+AI 매수 추천 다음 교체 때	AI buy list · next rebalance

@@ -75,5 +75,7 @@ const E = readFileSync(new URL("../public/easy-dash.js", import.meta.url), "utf8
 chk(/cpBuy\(mk\); if \(cb\) return cb\.map\(function \(b\) \{ return \{ s: b\.s, tier: 0/.test(P) && /var cb = CP && CP\.m && CP\.m\[mk\];/.test(E), "AI 매수 추천 = 실전 AI(종합 판단) 목록", "★AI 매수 추천이 매수를 멈춘 옛 엔진 목록을 보여 준다★");
 chk(/idle = all\.filter\(function \(r\) \{ return !r\.n && !r\.ret; \}\)/.test(P), "한 번도 안 산 계좌는 순위 밖", "★안 산 계좌가 공동 1위★");
 chk(/if \(mo\) pbGet\(\);/.test(E) && /var more = !mo \? ""/.test(E) && (E.match(/pbGet\(\)/g) || []).length === 2, "초보 화면: 접힌 묶음은 계산·요청 0", "★접힌 묶음을 매번 만든다★");
+const I = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+chk(/L = luxCompList\(c\); if \(!L\) return loadAiPicksOld\(el\)/.test(I) && (I.match(/d = compView\(d\)/g) || []).length === 2 && /_cl = window\.luxCompList\(window\.luxCompNow\(\)\)/.test(I), "종목 상세·AI 작동원리의 추천 4곳 = 실전 AI 목록", "★AI 픽·스캔 순회·후보 종목이 옛 엔진 목록으로 돌아갔다★");
 console.log(fails === 0 ? "\n✓ 내 맞춤 검사 통과" : "\n✗ " + fails + "건 실패");
 process.exit(fails ? 1 : 0);

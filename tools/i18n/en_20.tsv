@@ -81,7 +81,7 @@ AI 분석	AI analysis
 화면 · 유리	Display · glass
 ({n}/{n} · 실전 데이터 수집 · 손절·노출 상한은 유지) · {n}일 회전	({n}/{n} · collecting live data · stops and exposure caps kept) · {n}-day turnover
 {n} / {n} 종목이 봉 날짜를 갖고 있다. {n}% 가 되면 소급생성이 근사 없이 정확한 봉을 고른다.	{n} / {n} symbols have bar dates. At {n}% the backfill picks exact bars without approximation.
-{n} 작동 · 모델 구조	{n} How it works · model structure
+{n} 작동 · 모델 구조	{n} How it works
 {n}시간 전 · 오래됨	{n}h ago · stale
 {n}일 머리 하위 절반 신규 매수 안 함 · {n}일은 OMNI-Q	No new buys in the bottom half of the {n}-day head · {n}-day uses OMNI-Q
 / 상한 {n}배 — 열림 · 갭 손실 예산 ₩{n}({n}×ATR) · 자투리 문턱 ₩{n} 미만 정리 · 장 시작 {n}분 손절 대기	/ cap {n}x — open · gap-loss budget ₩{n} ({n}×ATR) · odd lots under ₩{n} cleaned up · stops wait {n}m after the open
