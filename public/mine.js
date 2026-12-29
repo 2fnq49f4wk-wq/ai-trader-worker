@@ -520,7 +520,7 @@
     rows.sort(function (a, b) { return b.mv - a.mv; });
     var sp = stk / tot * 100;
     var fo = !!foldOpen.aipf;
-    return '<section class="card fold aipf' + (fo ? " open" : "") + '" aria-label="AI 포트폴리오"><button type="button" class="fh" data-fold="aipf" aria-expanded="' + fo + '"><span class="h2">AI 포트폴리오</span><span class="sb">' + MK[mk] + " · 주식 " + sp.toFixed(0) + '%</span><i class="chev" aria-hidden="true"></i></button><div class="fb">' +
+    return '<section class="card fold aipf' + (fo ? " open" : "") + '" aria-label="AI 포트폴리오"><button type="button" class="fh" data-fold="aipf" aria-expanded="' + fo + '"><span class="h2">AI 포트폴리오</span><span class="sb">' + MK[mk] + " · <span>주식 " + sp.toFixed(0) + '%</span></span><i class="chev" aria-hidden="true"></i></button><div class="fb">' +
       '<div class="h1" style="font-size:22px">' + fmt(mk, tot) + '</div><div class="cashbar"><i style="width:' + sp.toFixed(1) + '%"></i></div>' +
       '<div class="aipk"><span><i class="d1"></i>주식 <b>' + sp.toFixed(1) + "%</b> " + fmt(mk, stk) + '</span><span><i class="d2"></i>현금 <b>' + (100 - sp).toFixed(1) + "%</b> " + fmt(mk, cash) + "</span></div>" +
       (rows.length ? rows.slice(0, 6).map(function (r) { return '<div class="row" data-open="' + esc(r.s) + '"><div class="av">' + esc(short(r.s).slice(0, 4)) + '</div><div class="l"><span class="nm">' + esc(nm(r.s)) + '</span><span class="sb">비중 ' + (r.mv / tot * 100).toFixed(1) + '%</span></div><div class="r"><span class="p">' + fmt(mk, r.mv) + '</span><span class="' + cls(r.r) + '" style="font-size:12.5px">' + pctS(r.r) + "</span></div></div>"; }).join("") + (rows.length > 6 ? '<div class="note">외 ' + (rows.length - 6) + "종목</div>" : "") : '<div class="note" style="margin-top:6px">지금은 주식 없이 현금만 들고 있어요 · 시장 국면이 나쁠 때 AI 는 현금 비중을 높입니다</div>') +
@@ -589,7 +589,7 @@
         var on = prof.watch.indexOf(r.s) >= 0;
         return rowQ(r.s, rankSub(r), aiTag(r.s), '<button type="button" class="tag2 wbtn' + (on ? " on" : "") + '" data-addwatch="' + esc(r.s) + '" aria-label="관찰에 ' + (on ? "담김" : "추가") + '">' + (on ? "관찰중" : "관찰") + "</button>" + buyBtn(r.s), i + 1, r.tier);
       }).join("") : '<div class="empty">AI 판정을 불러오는 중이거나 아직 오늘 판정이 없습니다.</div>') +
-      '<div class="note" style="margin-top:6px">' + MK[rmk] + " " + (REG[rg] || "") + " · 순위 = 매수 신호 → 검증 대기 → AI 점수 순 · 관찰 = 관심종목에 담기 · <b class=\"aiK\">AI 보유 중</b> = AI 계좌가 지금 들고 있음 · <b class=\"aiK2\">AI 매수함</b> = 최근 30일 안에 실제로 삼 · 모의투자</div></section>";
+      '<div class="note" style="margin-top:6px">' + "<span>" + MK[rmk] + " " + (REG[rg] || "") + "</span> · 순위 = 매수 신호 → 검증 대기 → AI 점수 순 · 관찰 = 관심종목에 담기 · <b class=\"aiK\">AI 보유 중</b> = AI 계좌가 지금 들고 있음 · <b class=\"aiK2\">AI 매수함</b> = 최근 30일 안에 실제로 삼 · 모의투자</div></section>";
     h += aiPortfolio(rmk);
     h += '</div></div>';
     return h;

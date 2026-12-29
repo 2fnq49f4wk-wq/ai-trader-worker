@@ -878,3 +878,14 @@ html body #pbObs#pbObs .kx-hero .ko-core{bottom:-66px!important}
 html[data-theme="light"] body #pbObs#pbObs .kx-hero .ko-core strong{text-shadow:none!important}
 @media (max-width:760px){html body #pbObs#pbObs .kx-hero .ko-side{display:grid!important;grid-auto-rows:1fr;align-self:stretch!important}html body #pbObs#pbObs .kx-hero .ko-c{margin-bottom:80px!important}}
 @media (min-width:761px){html body #pbObs#pbObs .kx-hero .ko-side .ko-k{min-height:132px}html body nav.sidebar.sidebar.sidebar .sb-mode-w .sb-mode{width:auto!important;margin:2px 3px 10px 2px!important}}
+/* [V33.1029] What-if 연구실 다듬기 — 거래 줄 버튼 30px 규칙이 큰 '계산하기' 를 눌렀고, 전역 슬라이더 색(초록)이 파랑 버튼과 따로 놀았다 */
+html body #mineRoot.mineRoot .wil .go.go,html body #mineRoot .wil .row .go.go.go{min-height:46px!important;padding:0 16px!important;font-size:15px!important;transition:filter .15s,transform .15s}
+html body #mineRoot .wil .go.go:active{transform:scale(.99)}
+@media (hover:hover){html body #mineRoot .wil .go.go:hover{filter:brightness(1.06)}html body #mineRoot .wil :is(.fac button,.pre button,.sug button):hover{border-color:var(--ac)}}
+html body #mineRoot .wil .shk input[type=range]{accent-color:var(--ac)!important;height:20px;cursor:pointer}
+html body #mineRoot .wil .shk .pre button{font-variant-numeric:tabular-nums}
+html body #mineRoot .wil :is(.go,.fac button,.seg button,.pre button,.chip):focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+html body #mineRoot .wil .kpi b{display:block;margin-top:2px}
+html body #mineRoot .wil .tr .r{min-width:44px}
+html body #mineRoot #wiRes{scroll-margin-top:14px}
+@media (max-width:760px){html body #mineRoot #wiRes{scroll-margin-top:44px}}

@@ -14,21 +14,24 @@
 (function () {
   "use strict";
   var D = document, W = window;
+  /* [V33.1029] 변수·종목 수·숫자가 끼어드는 문장은 사전(틀)으로 못 옮겨 한국어·영어가 섞였다("내 symbols은?") — 그런 문장만 여기서 언어별로 쓴다. 고정 문구는 tools/i18n 사전. 언어를 바꾸면 화면이 새로 열린다. */
+  var EN = false; try { EN = localStorage.getItem("lux-lang") === "en"; } catch (e) {}
+  function L(k, e) { return EN ? e : k; }
   var FAC = {
-    rate: { s: "^TNX", n: "미국 10년 금리", u: "pp", lvl: true, p: [-1, -0.5, 0.5, 1], ic: "🏦" },
-    rate5: { s: "^FVX", n: "미국 5년 금리", u: "pp", lvl: true, p: [-1, -0.5, 0.5, 1], ic: "🏦" },
-    spx: { s: "^GSPC", n: "S&P 500", u: "%", p: [-10, -5, 5, 10], ic: "📈" },
-    ndx: { s: "^IXIC", n: "나스닥", u: "%", p: [-10, -5, 5, 10], ic: "💻" },
-    kospi: { s: "^KS11", n: "코스피", u: "%", p: [-10, -5, 5, 10], ic: "📊" },
-    vix: { s: "^VIX", n: "공포지수 VIX", u: "%", p: [-30, 30, 60, 100], ic: "😨" },
-    oil: { s: "CL=F", n: "국제 유가", u: "%", p: [-20, -10, 10, 20], ic: "🛢" },
-    gold: { s: "GC=F", n: "금", u: "%", p: [-10, -5, 5, 10], ic: "🥇" },
-    usdkrw: { s: "KRW=X", n: "달러/원", u: "%", p: [-5, -3, 3, 5], ic: "💱" },
-    dxy: { s: "DX-Y.NYB", n: "달러지수", u: "%", p: [-5, -3, 3, 5], ic: "💵" },
-    copper: { s: "HG=F", n: "구리", u: "%", p: [-15, -8, 8, 15], ic: "🔶" },
-    btc: { s: "BTC-USD", n: "비트코인", u: "%", p: [-30, -15, 15, 30], ic: "₿" }
+    rate: { s: "^TNX", n: L("미국 10년 금리", "US 10Y yield"), u: "pp", lvl: true, p: [-1, -0.5, 0.5, 1], ic: "🏦" },
+    rate5: { s: "^FVX", n: L("미국 5년 금리", "US 5Y yield"), u: "pp", lvl: true, p: [-1, -0.5, 0.5, 1], ic: "🏦" },
+    spx: { s: "^GSPC", n: L("S&P 500", "S&P 500"), u: "%", p: [-10, -5, 5, 10], ic: "📈" },
+    ndx: { s: "^IXIC", n: L("나스닥", "Nasdaq"), u: "%", p: [-10, -5, 5, 10], ic: "💻" },
+    kospi: { s: "^KS11", n: L("코스피", "KOSPI"), u: "%", p: [-10, -5, 5, 10], ic: "📊" },
+    vix: { s: "^VIX", n: L("공포지수 VIX", "VIX (volatility)"), u: "%", p: [-30, 30, 60, 100], ic: "😨" },
+    oil: { s: "CL=F", n: L("국제 유가", "Crude oil"), u: "%", p: [-20, -10, 10, 20], ic: "🛢" },
+    gold: { s: "GC=F", n: L("금", "Gold"), u: "%", p: [-10, -5, 5, 10], ic: "🥇" },
+    usdkrw: { s: "KRW=X", n: L("달러/원", "USD/KRW"), u: "%", p: [-5, -3, 3, 5], ic: "💱" },
+    dxy: { s: "DX-Y.NYB", n: L("달러지수", "Dollar index"), u: "%", p: [-5, -3, 3, 5], ic: "💵" },
+    copper: { s: "HG=F", n: L("구리", "Copper"), u: "%", p: [-15, -8, 8, 15], ic: "🔶" },
+    btc: { s: "BTC-USD", n: L("비트코인", "Bitcoin"), u: "%", p: [-30, -15, 15, 30], ic: "₿" }
   };
-  var HZ = [[1, "1일"], [5, "1주"], [21, "1달"], [63, "3달"]];
+  var HZ = [[1, L("1일", "1 day")], [5, L("1주", "1 week")], [21, L("1달", "1 month")], [63, L("3달", "3 months")]];
   var KEY = "lux-wi-v1", HK = "lux-wih:", HTTL = 6 * 3600000;
   var S = load();
   function load() {
@@ -162,6 +165,7 @@
       "html[data-theme=dark] .wil,html:not([data-theme=light]) .wil.dk{--g1:rgba(40,48,64,.62);--g2:rgba(20,24,34,.38);--gb:rgba(255,255,255,.14);--tx:#E8ECF2;--t2:#98A2B3;--ac:#7FA6FF;--up:#FF6B6B;--dn:#6BA5FF}" +
       ".wil *{box-sizing:border-box}.wil .gc{position:relative;border-radius:22px;padding:16px;background:linear-gradient(155deg,var(--g1),var(--g2));border:1px solid var(--gb);box-shadow:0 10px 30px rgba(16,24,40,.10),inset 0 1px 0 rgba(255,255,255,.55);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);min-width:0;overflow:hidden}" +
       ".wil .gc::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 60% at 10% 0%,rgba(255,255,255,.35),transparent 60%)}" +
+      "html:not([data-theme=light]) .wil .gc{box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.10)}html:not([data-theme=light]) .wil .gc::before{background:radial-gradient(90% 90px at 12% 0%,rgba(255,255,255,.07),transparent 100%)}" +
       "@media (max-width:760px){.wil .gc{-webkit-backdrop-filter:none;backdrop-filter:none}}" +
       ".wil h3{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--t2);display:flex;align-items:center;gap:8px;position:relative}.wil h3 b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ac);color:#fff;font-size:11px}" +
       ".wil .hero{display:flex;flex-direction:column;gap:4px}.wil .hero .t{font-size:20px;font-weight:800;letter-spacing:-.01em}.wil .hero .s{font-size:12.5px;color:var(--t2);line-height:1.5}" +
@@ -186,12 +190,12 @@
       ".wil svg.sp{display:block;width:100%;height:120px}.wil .empty{font-size:13px;color:var(--t2);padding:6px 0}";
     D.head.appendChild(st);
   }
-  function srcLabel() { return S.src === "acct" ? "내 모의계좌" : S.src === "watch" ? "관심종목" : "직접 고른 바구니"; }
+  function srcLabel() { return S.src === "acct" ? L("내 모의계좌", "My paper account") : S.src === "watch" ? L("관심종목", "Watchlist") : L("직접 고른 바구니", "My basket"); }
   function basketHtml() {
     var b = curBasket();
     var chips = b.length ? b.map(function (x, i) {
       return '<span class="chip">' + esc(nameOf(x[0])) + (S.src === "mine" ? '<input inputmode="decimal" aria-label="비중" data-bw="' + i + '" value="' + (+x[1]).toFixed(0) + '"><button type="button" class="x" data-bx="' + i + '" aria-label="빼기" style="border:0;background:none;color:inherit;cursor:pointer">✕</button>' : "") + "</span>";
-    }).join("") : '<span class="empty">' + (S.src === "acct" ? "모의계좌에 보유 종목이 없어요 — '직접 고르기'로 아무 종목·ETF 나 넣어 보세요" : S.src === "watch" ? "관심종목이 없어요" : "아래에서 종목·ETF 를 찾아 넣으세요") + "</span>";
+    }).join("") : '<span class="empty">' + (S.src === "acct" ? L("모의계좌에 보유 종목이 없어요 — '직접 고르기'로 아무 종목·ETF 나 넣어 보세요", "No holdings in your paper account — use 'Pick my own' to add any stock or ETF") : S.src === "watch" ? "관심종목이 없어요" : "아래에서 종목·ETF 를 찾아 넣으세요") + "</span>";
     return '<div class="chips">' + chips + "</div>" + (S.src === "mine" ? '<div class="row"><input class="inp" id="wiQ" placeholder="종목·ETF 검색 (예: NVDA, QQQ, 삼성전자, 069500.KS, 7203.T)" autocomplete="off" enterkeyhint="search"></div><div class="sug" id="wiSug"></div><div class="note" style="margin-top:6px">숫자 = 비중(합이 100 이 아니어도 비율로 계산)</div>' : "");
   }
   function facHtml() {
@@ -200,14 +204,14 @@
     h += '<div class="shk">' + S.fac.map(function (f, i) {
       var F = FAC[f[0]], mx = F.u === "pp" ? 3 : Math.max(50, Math.abs(F.p[3]) * 2), st = F.u === "pp" ? 0.05 : 1;
       return '<div class="one"><span class="nm">' + F.ic + " " + F.n + '</span><span class="v ' + cls(f[1]) + '">' + (f[1] > 0 ? "+" : "") + (+f[1]).toFixed(F.u === "pp" ? 2 : 0) + (F.u === "pp" ? "%p" : "%") + "</span>" +
-        '<input type="range" min="' + (-mx) + '" max="' + mx + '" step="' + st + '" value="' + f[1] + '" data-fr="' + i + '" aria-label="' + F.n + ' 변화">' +
+        '<input type="range" min="' + (-mx) + '" max="' + mx + '" step="' + st + '" value="' + f[1] + '" data-fr="' + i + '" aria-label="' + F.n + L(' 변화', ' change') + '">' +
         '<div class="pre">' + F.p.map(function (v) { return '<button type="button" data-fp="' + i + ":" + v + '">' + (v > 0 ? "+" : "") + v + (F.u === "pp" ? "%p" : "%") + "</button>"; }).join("") + "</div></div>";
     }).join("") + "</div>";
     return h + '<div class="row"><span class="lab">기간</span><div class="seg" style="flex:1">' + HZ.map(function (z) { return '<button type="button" data-hz="' + z[0] + '" class="' + (S.hz === z[0] ? "on" : "") + '">' + z[1] + "</button>"; }).join("") + "</div></div>" +
       '<div class="note" style="margin-top:6px">변수는 3개까지 함께 · 금리는 %p(1%p = 4.0%→5.0%) · 나머지는 %</div>';
   }
   function buyHtml() {
-    return '<div class="row"><span class="lab">언제</span><div class="seg" style="flex:1">' + [[1, "1달 전"], [3, "3달 전"], [6, "6달 전"], [12, "1년 전"], [23, "2년 전"]].map(function (z) { return '<button type="button" data-ago="' + z[0] + '" class="' + (S.buyAgo === z[0] ? "on" : "") + '">' + z[1] + "</button>"; }).join("") + "</div></div>" +
+    return '<div class="row"><span class="lab">언제</span><div class="seg" style="flex:1">' + [[1, L("1달 전", "1 mo ago")], [3, L("3달 전", "3 mo ago")], [6, L("6달 전", "6 mo ago")], [12, L("1년 전", "1 yr ago")], [23, L("2년 전", "2 yr ago")]].map(function (z) { return '<button type="button" data-ago="' + z[0] + '" class="' + (S.buyAgo === z[0] ? "on" : "") + '">' + z[1] + "</button>"; }).join("") + "</div></div>" +
       '<div class="row"><span class="lab">얼마</span><input class="inp" id="wiAmt" inputmode="numeric" value="' + S.amt + '" aria-label="투자 금액"></div>' +
       '<div class="row"><span class="lab">방법</span><div class="seg" style="flex:1"><button type="button" data-dca="0" class="' + (!S.dca ? "on" : "") + '">한 번에</button><button type="button" data-dca="1" class="' + (S.dca ? "on" : "") + '">매달 나눠서</button></div></div>' +
       '<div class="note" style="margin-top:6px">금액은 통화 구분 없이 비율로 봅니다(₩ 로 넣으면 ₩ 로 · $ 로 넣으면 $ 로) · 비교 지수: 미국 종목 S&P 500 · 한국 종목 코스피</div>';
@@ -220,7 +224,7 @@
     var dk = D.documentElement.getAttribute("data-theme") !== "light";
     var h = '<div class="wil' + (dk ? " dk" : "") + '">' +
       '<section class="gc hero"><span class="t">What-if 연구실</span><span class="s">"금리가 1%p 오르면 내 종목은?" · "1년 전에 샀다면 지금?" — 2년 일봉으로 회귀·과거 비슷한 때·범위까지 계산합니다. 계산은 이 기기에서만 하고, 시나리오는 내 계정에 따로 저장됩니다.</span></section>' +
-      '<section class="gc"><h3><b>1</b>무엇을 볼까</h3><div class="seg">' + [["acct", "내 모의계좌"], ["watch", "관심종목"], ["mine", "직접 고르기"]].map(function (z) { return '<button type="button" data-src="' + z[0] + '" class="' + (S.src === z[0] ? "on" : "") + '">' + z[1] + "</button>"; }).join("") + '</div><div style="margin-top:10px;position:relative">' + basketHtml() + "</div></section>" +
+      '<section class="gc"><h3><b>1</b>무엇을 볼까</h3><div class="seg">' + [["acct", L("내 모의계좌", "My holdings")], ["watch", "관심종목"], ["mine", "직접 고르기"]].map(function (z) { return '<button type="button" data-src="' + z[0] + '" class="' + (S.src === z[0] ? "on" : "") + '">' + z[1] + "</button>"; }).join("") + '</div><div style="margin-top:10px;position:relative">' + basketHtml() + "</div></section>" +
       '<section class="gc"><h3><b>2</b>만약…</h3><div class="seg"><button type="button" data-mode="shock" class="' + (S.mode === "shock" ? "on" : "") + '">시장이 이렇게 움직이면</button><button type="button" data-mode="buy" class="' + (S.mode === "buy" ? "on" : "") + '">그때 샀다면</button></div><div style="margin-top:10px;position:relative">' + (S.mode === "shock" ? facHtml() : buyHtml()) + '</div><div class="row" style="margin-top:12px"><button type="button" class="go" id="wiGo">' + (busy ? "계산 중…" : "계산하기") + "</button></div></section>" +
       '<section class="gc" id="wiRes"' + (last ? "" : ' hidden') + "></section>" +
       '<section class="gc"><h3>저장한 시나리오</h3>' + savedHtml() + "</section>" +
@@ -228,33 +232,33 @@
     root.innerHTML = h; if (last) drawRes(last);
   }
   function scenName() {
-    if (S.mode === "buy") return srcLabel() + " · " + S.buyAgo + "달 전 " + (S.dca ? "매달" : "한 번에");
+    if (S.mode === "buy") return srcLabel() + " · " + (EN ? S.buyAgo + " mo ago, " + (S.dca ? "monthly" : "all at once") : S.buyAgo + "달 전 " + (S.dca ? "매달" : "한 번에"));
     return S.fac.map(function (f) { var F = FAC[f[0]]; return F.n + " " + (f[1] > 0 ? "+" : "") + f[1] + (F.u === "pp" ? "%p" : "%"); }).join(" · ") + " · " + (HZ.filter(function (z) { return z[0] === S.hz; })[0] || [0, ""])[1];
   }
   function drawRes(R) {
     var el = D.getElementById("wiRes"); if (!el) return; el.hidden = false;
     if (R.err) { el.innerHTML = '<h3>결과</h3><div class="empty">' + esc(R.err) + "</div>"; return; }
-    var h = '<h3>결과 · ' + esc(R.title) + '</h3><div class="res">';
+    var h = '<h3>' + L("결과", "Result") + ' · ' + esc(R.title) + '</h3><div class="res">';
     if (R.kind === "shock") {
       var M = R.port, lo = Math.min(M.lo90, 0, M.aLo == null ? 0 : M.aLo), hi = Math.max(M.hi90, 0, M.aHi == null ? 0 : M.aHi), sp = (hi - lo) || 1, X = function (v) { return ((v - lo) / sp * 100).toFixed(2) + "%"; };
-      h += '<div class="big"><b class="' + cls(M.final) + '">' + pct(M.final) + '</b><span>' + esc(R.who) + " 예상 · 68% 범위 " + pct(M.lo68) + " ~ " + pct(M.hi68) + "</span></div>" +
+      h += '<div class="big"><b class="' + cls(M.final) + '">' + pct(M.final) + '</b><span>' + esc(R.who) + L(" 예상 · 68% 범위 ", " estimate · 68% range ") + pct(M.lo68) + " ~ " + pct(M.hi68) + "</span></div>" +
         '<div class="band" aria-label="예상 범위"><i class="b90" style="left:' + X(M.lo90) + ";width:calc(" + X(M.hi90) + " - " + X(M.lo90) + ')"></i><i class="b68" style="left:' + X(M.lo68) + ";width:calc(" + X(M.hi68) + " - " + X(M.lo68) + ')"></i><i class="z" style="left:' + X(0) + '"></i><i class="pt" style="left:calc(' + X(M.final) + ' - 2px)"></i></div>' +
-        '<div class="bandl"><span>90% 하단 ' + pct(M.lo90) + "</span><span>0</span><span>90% 상단 " + pct(M.hi90) + "</span></div>" +
-        '<div class="kpis"><div class="kpi"><span>회귀(민감도)</span><b class="' + cls(M.est) + '">' + pct(M.est) + "</b><small>설명력 R² " + (M.all.r2 * 100).toFixed(0) + "% · 표본 " + M.n + "</small></div>" +
-        '<div class="kpi"><span>같은 방향일 때만</span><b class="' + cls(M.estA) + '">' + pct(M.estA) + "</b><small>" + (M.asym ? "표본 " + M.asym.n + " · 오를 때·내릴 때 민감도 차이" : "표본 부족") + "</small></div>" +
-        '<div class="kpi"><span>과거 비슷한 때</span><b class="' + cls(M.aMed) + '">' + (M.an.length ? pct(M.aMed) : "—") + "</b><small>" + (M.an.length ? M.an.length + "번 · 오른 비율 " + Math.round(M.aUp * 100) + "% · 10~90% " + pct(M.aLo) + " ~ " + pct(M.aHi) : "2년 안에 이만큼 움직인 때가 없음") + "</small></div>" +
-        '<div class="kpi"><span>민감도 β (t)</span><b>' + R.facs.map(function (f, q) { return (M.all.b[q] >= 0 ? "+" : "") + M.all.b[q].toFixed(2) + '<small style="display:inline;font-size:11px"> (' + M.all.t[q].toFixed(1) + ")</small>"; }).join(" / ") + "</b><small>" + R.facs.map(function (f) { var F = FAC[f[0]]; return F.n + " 1" + (F.u === "pp" ? "%p" : "%") + "당 %"; }).join(" · ") + " · |t|<2 면 약해서 0 쪽으로 줄여 씀</small></div></div>" +
-        (M.weak ? '<div class="note" style="padding:10px 12px;border-radius:12px;background:rgba(212,47,47,.08)">⚠ 이 변수로는 ' + esc(R.who) + '의 움직임이 거의 설명되지 않습니다(설명력 ' + (M.all.r2 * 100).toFixed(0) + '%) — 예상치는 대부분 \'평소 흐름\'이고, 범위가 넓은 것이 정직한 답입니다. 다른 변수(지수·VIX 등)를 함께 넣어 보세요.</div>' : "") +
-        '<div class="note">평소 흐름(변수가 그대로일 때 ' + esc(R.hzName) + ' 평균) ' + pct(M.all.a) + ' · 변수 효과 ' + pct(M.final - M.all.a) + '</div>';
-      if (M.an.length) h += '<div><div class="note" style="margin-bottom:6px">가장 비슷했던 때(그 뒤 ' + esc(R.hzName) + " 결과)</div><div class=\"ep\">" + M.an.slice().sort(function (a, b) { return a.dist - b.dist; }).slice(0, 6).map(function (a) { return '<span>' + new Date(a.d * 86400000).toISOString().slice(0, 10) + ' <b class="' + cls(a.y) + '">' + pct(a.y) + "</b></span>"; }).join("") + "</div></div>";
+        '<div class="bandl"><span>' + L("90% 하단 ", "90% low ") + pct(M.lo90) + "</span><span>0</span><span>" + L("90% 상단 ", "90% high ") + pct(M.hi90) + "</span></div>" +
+        '<div class="kpis"><div class="kpi"><span>회귀(민감도)</span><b class="' + cls(M.est) + '">' + pct(M.est) + "</b><small>" + L("설명력 R² ", "Fit R² ") + (M.all.r2 * 100).toFixed(0) + L("% · 표본 ", "% · samples ") + M.n + "</small></div>" +
+        '<div class="kpi"><span>같은 방향일 때만</span><b class="' + cls(M.estA) + '">' + pct(M.estA) + "</b><small>" + (M.asym ? L("표본 ", "Samples ") + M.asym.n + L(" · 오를 때·내릴 때 민감도 차이", " · up and down moves differ") : L("표본 부족", "Too few samples")) + "</small></div>" +
+        '<div class="kpi"><span>과거 비슷한 때</span><b class="' + cls(M.aMed) + '">' + (M.an.length ? pct(M.aMed) : "—") + "</b><small>" + (M.an.length ? M.an.length + L("번 · 오른 비율 ", " times · rose ") + Math.round(M.aUp * 100) + "% · 10~90% " + pct(M.aLo) + " ~ " + pct(M.aHi) : L("2년 안에 이만큼 움직인 때가 없음", "No move this large in 2 years")) + "</small></div>" +
+        '<div class="kpi"><span>민감도 β (t)</span><b>' + R.facs.map(function (f, q) { return (M.all.b[q] >= 0 ? "+" : "") + M.all.b[q].toFixed(2) + '<small style="display:inline;font-size:11px"> (' + M.all.t[q].toFixed(1) + ")</small>"; }).join(" / ") + "</b><small>" + R.facs.map(function (f) { var F = FAC[f[0]]; return EN ? "% per 1" + (F.u === "pp" ? "%p" : "%") + " in " + F.n : F.n + " 1" + (F.u === "pp" ? "%p" : "%") + "당 %"; }).join(" · ") + L(" · |t|<2 면 약해서 0 쪽으로 줄여 씀", " · |t|<2 is weak, so shrunk toward 0") + "</small></div></div>" +
+        (M.weak ? '<div class="note" style="padding:10px 12px;border-radius:12px;background:rgba(212,47,47,.08)">' + (EN ? '⚠ These factors explain almost none of the moves in ' + esc(R.who) + ' (fit ' + (M.all.r2 * 100).toFixed(0) + '%). The estimate is mostly its usual drift, and the wide range is the honest answer. Try adding other factors such as an index or VIX.' : '⚠ 이 변수로는 ' + esc(R.who) + '의 움직임이 거의 설명되지 않습니다(설명력 ' + (M.all.r2 * 100).toFixed(0) + '%) — 예상치는 대부분 \'평소 흐름\'이고, 범위가 넓은 것이 정직한 답입니다. 다른 변수(지수·VIX 등)를 함께 넣어 보세요.') + '</div>' : "") +
+        '<div class="note">' + (EN ? 'Usual drift (' + esc(R.hzName) + ' average with factors unchanged) ' : '평소 흐름(변수가 그대로일 때 ' + esc(R.hzName) + ' 평균) ') + pct(M.all.a) + L(' · 변수 효과 ', ' · factor effect ') + pct(M.final - M.all.a) + '</div>';
+      if (M.an.length) h += '<div><div class="note" style="margin-bottom:6px">' + (EN ? "Closest past cases (result over " + esc(R.hzName) + ")" : "가장 비슷했던 때(그 뒤 " + esc(R.hzName) + " 결과)") + "</div><div class=\"ep\">" + M.an.slice().sort(function (a, b) { return a.dist - b.dist; }).slice(0, 6).map(function (a) { return '<span>' + new Date(a.d * 86400000).toISOString().slice(0, 10) + ' <b class="' + cls(a.y) + '">' + pct(a.y) + "</b></span>"; }).join("") + "</div></div>";
       if (R.rows.length > 1) h += '<div><div class="note" style="margin-bottom:4px">종목별(각자 회귀 · 큰 영향 순)</div><div class="tbl">' + R.rows.map(function (r) { return '<div class="tr"><span class="n">' + esc(r.n) + "<small>" + esc(r.s) + " · β " + r.b + " · R² " + r.r2 + '%</small></span><span class="r ' + cls(r.v) + '">' + pct(r.v) + '</span><span class="r" style="color:var(--t2);font-size:11.5px">' + r.w + "%</span></div>"; }).join("") + "</div></div>";
-      h += '<div class="note">기간 ' + new Date(M.span[0] * 86400000).toISOString().slice(0, 10) + " ~ " + new Date(M.span[1] * 86400000).toISOString().slice(0, 10) + " · " + esc(R.hzName) + " 수익률을 겹치게 잘라 회귀 · 최종 = 회귀" + (M.an.length >= 8 ? "·과거 비슷한 때 반반" : M.an.length >= 4 ? " 75% + 과거 비슷한 때 25%" : "") + " · 통화는 각 종목 자국 통화 기준</div>";
+      h += '<div class="note">' + L("기간 ", "Period ") + new Date(M.span[0] * 86400000).toISOString().slice(0, 10) + " ~ " + new Date(M.span[1] * 86400000).toISOString().slice(0, 10) + " · " + (EN ? "overlapping " + esc(R.hzName) + " returns · final = regression" + (M.an.length >= 8 ? " and past cases, half each" : M.an.length >= 4 ? " 75% + past cases 25%" : "") + " · each stock in its own currency" : esc(R.hzName) + " 수익률을 겹치게 잘라 회귀 · 최종 = 회귀" + (M.an.length >= 8 ? "·과거 비슷한 때 반반" : M.an.length >= 4 ? " 75% + 과거 비슷한 때 25%" : "") + " · 통화는 각 종목 자국 통화 기준") + "</div>";
     } else {
       var B = R.buy;
       h += '<div class="big"><b class="' + cls(B.ret) + '">' + pct(B.ret) + "</b><span>" + esc(R.who) + " · " + Math.round(B.val).toLocaleString() + " ← " + Math.round(B.paid).toLocaleString() + "</span></div>" +
-        '<div class="kpis"><div class="kpi"><span>지금 가치</span><b>' + Math.round(B.val).toLocaleString() + "</b><small>넣은 돈 " + Math.round(B.paid).toLocaleString() + "</small></div>" +
+        '<div class="kpis"><div class="kpi"><span>지금 가치</span><b>' + Math.round(B.val).toLocaleString() + "</b><small>" + L("넣은 돈 ", "Invested ") + Math.round(B.paid).toLocaleString() + "</small></div>" +
         '<div class="kpi"><span>최대 낙폭</span><b class="dn">' + pct(B.mdd) + "</b><small>가장 많이 빠졌을 때</small></div>" +
-        '<div class="kpi"><span>지수였다면</span><b class="' + cls(B.idx) + '">' + pct(B.idx) + "</b><small>" + esc(B.idxN) + " 같은 방법</small></div>" +
+        '<div class="kpi"><span>지수였다면</span><b class="' + cls(B.idx) + '">' + pct(B.idx) + "</b><small>" + esc(B.idxN) + L(" 같은 방법", ", same method") + "</small></div>" +
         '<div class="kpi"><span>지수보다</span><b class="' + cls(B.ret - B.idx) + '">' + (B.idx == null ? "—" : (B.ret - B.idx >= 0 ? "+" : "−") + Math.abs(B.ret - B.idx).toFixed(1) + "%p") + "</b><small>초과 성과</small></div></div>" + B.svg;
       if (R.rows.length > 1) h += '<div class="tbl">' + R.rows.map(function (r) { return '<div class="tr"><span class="n">' + esc(r.n) + "<small>" + esc(r.s) + '</small></span><span class="r ' + cls(r.v) + '">' + pct(r.v) + '</span><span class="r" style="color:var(--t2);font-size:11.5px">' + r.w + "%</span></div>"; }).join("") + "</div>";
     }
@@ -262,7 +266,7 @@
     el.innerHTML = h;
   }
   function run() {
-    var b = curBasket(); if (!b.length) { last = { err: srcLabel() + "에 종목이 없습니다 — '직접 고르기'에서 아무 종목·ETF 나 넣어 보세요" }; drawRes(last); return; }
+    var b = curBasket(); if (!b.length) { last = { err: L(srcLabel() + "에 종목이 없습니다 — '직접 고르기'에서 아무 종목·ETF 나 넣어 보세요", srcLabel() + " is empty — use 'Pick my own' to add any stock or ETF") }; drawRes(last); return; }
     var my = ++tok; busy = 1; var g = D.getElementById("wiGo"); if (g) { g.disabled = true; g.textContent = "계산 중…"; }
     var done = function (R) { if (my !== tok) return; busy = 0; last = R; var g2 = D.getElementById("wiGo"); if (g2) { g2.disabled = false; g2.textContent = "계산하기"; } drawRes(R); var e = D.getElementById("wiRes"); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: "smooth", block: "start" }); };
     (S.src === "acct" ? usdW(b) : Promise.resolve(b)).then(function (bw) {
@@ -272,10 +276,10 @@
         var items = [], miss = [];
         bw.forEach(function (x, i) { if (hs[i]) items.push({ s: x[0], w: x[1], h: hs[i] }); else miss.push(x[0]); });
         var fx = hs.slice(syms.length);
-        if (!items.length) return done({ err: "시세 기록을 받지 못했습니다(" + miss.join(", ") + ")" });
+        if (!items.length) return done({ err: L("시세 기록을 받지 못했습니다(", "Could not load price history (") + miss.join(", ") + ")" });
         if (fx.some(function (x) { return !x; })) return done({ err: "비교 변수 기록을 받지 못했습니다 — 잠시 뒤 다시 시도해 주세요" });
         var tw = items.reduce(function (s, x) { return s + x.w; }, 0);
-        var who = items.length === 1 ? nameOf(items[0].s) : srcLabel() + " " + items.length + "종목" + (miss.length ? " (기록 없음 " + miss.length + ")" : "");
+        var who = items.length === 1 ? nameOf(items[0].s) : srcLabel() + " " + (EN ? "(" + items.length + (items.length > 1 ? " stocks)" : " stock)") : items.length + "종목") + (miss.length ? L(" (기록 없음 ", " (no history: ") + miss.length + ")" : "");
         if (S.mode === "shock") {
           var port = items.length === 1 ? items[0].h : basketSeries(items); if (!port) return done({ err: "공통 거래일이 부족합니다" });
           var M = shockModel(port, fx, S.fac, S.hz); if (!M) return done({ err: "기록이 부족해 계산할 수 없습니다(상장 2년 미만일 수 있어요)" });
@@ -283,11 +287,11 @@
           done({ kind: "shock", title: scenName(), who: who, port: M, rows: rows, facs: S.fac.slice(), hzName: (HZ.filter(function (z) { return z[0] === S.hz; })[0] || [0, ""])[1] });
         } else {
           var r = buyHold(items, fx[0], S.buyAgo, +S.amt || 1000000, S.dca); if (!r) return done({ err: "그 시점의 기록이 없습니다(상장 전일 수 있어요)" });
-          r.buy.idxN = isKr(syms[0]) ? "코스피" : "S&P 500";
+          r.buy.idxN = isKr(syms[0]) ? L("코스피", "KOSPI") : "S&P 500";
           done({ kind: "buy", title: scenName(), who: who, buy: r.buy, rows: r.rows });
         }
       });
-    })["catch"](function (e) { done({ err: "계산 중 오류: " + (e && e.message || e) }); });
+    })["catch"](function (e) { done({ err: L("계산 중 오류: ", "Calculation error: ") + (e && e.message || e) }); });
   }
   function buyHold(items, idx, ago, amt, dca) {
     var al = align(items.map(function (x) { return x.h; }).concat([idx])), n = al.days.length; if (n < 30) return null;

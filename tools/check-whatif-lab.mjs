@@ -12,6 +12,11 @@ ok(/whatif: "What-if"/.test(M) && /window\.luxWI\.mount\(\$\("wiLab"\)\)/.test(M
 ok(/o\.wi = luxWiClean\(b\.wi\)/.test(S) && /function luxWiClean/.test(S), "서버: 시나리오 모양 검사");
 ok(/if\(id === 'whatif'\)\{ id = 'mine';/.test(H) && /<script src="\/whatif-lab\.js\?v=[\d.]+" defer><\/script>/.test(H), "옛 WHAT-IF 메뉴 → MY What-if");
 ok(/@media \(max-width:760px\)\{\.wil \.gc\{-webkit-backdrop-filter:none/.test(J) && /minmax\(min\(100%,/.test(J), "폰: 흐림 끔 · 칸은 100% 안으로(잘림 없음)");
+{ // [V33.1029] 영어: 변수·숫자가 끼어드는 문장은 L(한,영) · 계산 버튼은 거래 줄 30px 규칙에 안 눌림
+  const C = readFileSync(new URL("../public/lux-glass2.css", import.meta.url), "utf8");
+  ok(/L\("1주", "1 week"\)/.test(J) && (J.match(/^    \w+: \{ s: "[^"]+", n: L\(/gm) || []).length === 12, "영어: 기간·변수 12개 이름에 영어 짝");
+  ok(/\.wil \.row \.go\.go\.go\{min-height:46px!important/.test(C), "계산 버튼 높이 46px 유지");
+}
 // 계산 검증: y 수익 = 2 × x 수익 + 잡음 → β ≈ 2 · 바구니 = 같은 종목 둘이면 같은 β
 const sb = { window: {}, document: { getElementById: () => null, documentElement: { getAttribute: () => "light" } }, localStorage: { getItem: () => null, setItem() {} }, fetch: () => Promise.reject(new Error("no")), console };
 sb.window = sb; vm.createContext(sb);
