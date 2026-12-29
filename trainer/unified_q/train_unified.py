@@ -47,7 +47,7 @@ def wide(syms, cal):
     P = {k: {} for k in "ohlcva"}
     for s in syms:
         df = load_bars(s)
-        if df is None or len(df) < 300:
+        if df is None or len(df) < fd.MIN_BARS:
             continue
         df = df.reindex(cal)
         for k in "ohlcva":
@@ -302,7 +302,7 @@ def build(fetch=True):
             if _add: cal = cal.union(pd.DatetimeIndex(_add)); LOG("  %s: 지수에 없는 날 달력 보충 %s" % (g, [str(d.date()) for d in sorted(_add)]))
         except Exception as _e:
             LOG("  달력 보충 실패 %s" % _e)
-        cal = cal[cal >= cal.max() - pd.Timedelta(days=3650)]
+        cal = cal[cal >= cal.max() - pd.Timedelta(days=int(365 * fd.YEARS))]
         macro = {s: series(s, cal) for s in set(fd.MACRO + ["CL=F", "GC=F", "HG=F"])}
         _miss = [k for k, v in macro.items() if v is None]
         if _miss:

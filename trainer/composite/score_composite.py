@@ -36,7 +36,7 @@ def main():
     UB = {mb: [lb(f, U) for f in fs] for mb, fs in uq["members"].items()}
     MB = [lb(f, HERE) for f in rec["members"]]
     import common, omq_core
-    out = {}; nw, nd = news_weight(rec)
+    out = {}; nw, nd = news_weight(rec); NB = tu.fd.no_buy(tu.load_bars)   # [V33.1032] 점수만 내고 사지 않는 종목(ETF · 상장 60거래일 미만)
     shadow = {}   # [V33.1002] C1(장기 머리 추가) 그림자 전진 기록 — 매수에 쓰지 않는다. 실패해도 실전 채점은 그대로 간다
     try:
         import c1_score; rec1 = c1_score.load_recipe()
@@ -69,16 +69,16 @@ def main():
         if rec1 is not None and g in ("us", "kr", "jp", "cn"):
             try:
                 c1 = c1_score.c1_scores(x, sc, rec1)[g]; n2 = 2 * rec["K"][g]   # 유지 띠(2K)까지 순위 순으로 — 나중에 같은 교체 규칙으로 두 안을 비교
-                shadow[g] = {"day": str(pd.Timestamp(last).date()), "k": rec["K"][g], "c1": sorted(c1, key=lambda s: -c1[s])[:n2], "v1": list(q.sort_values(ascending=False).index[:n2])}
+                shadow[g] = {"day": str(pd.Timestamp(last).date()), "k": rec["K"][g], "c1": [s for s in sorted(c1, key=lambda s: -c1[s]) if s not in NB][:n2], "v1": [s for s in q.sort_values(ascending=False).index if s not in NB][:n2]}
             except Exception as e: print("  [C1 그림자]", g, repr(e)[:160], flush=True)
             if rec2 is not None and g in shadow:
                 try:
                     q2, _, d2 = score_v2.scores(sub, g, rec2)
-                    if str(pd.Timestamp(d2).date()) == shadow[g]["day"]: shadow[g]["v2"] = list(q2.sort_values(ascending=False, kind="stable").index[:n2])
+                    if str(pd.Timestamp(d2).date()) == shadow[g]["day"]: shadow[g]["v2"] = [s for s in q2.sort_values(ascending=False, kind="stable").index if s not in NB][:n2]
                 except Exception as e: print("  [V2 그림자]", g, repr(e)[:160], flush=True)
         pwin = np.interp(q.values, C["q"], C["p"]); e5 = np.interp(q.values, C["q"], C["e5"])
         vol = x["raw_vol20"].values if "raw_vol20" in x else np.full(len(x), C["vol_med"])
-        k = rec["K"][g]; top = q.sort_values(ascending=False).index[:k]
+        k = rec["K"][g]; top = pd.Index([s for s in q.sort_values(ascending=False).index if s not in NB][:k])
         w = pd.Series(min(1.0 / k, rec["name_cap"]), index=top)
         bear = float(x["ix_ma200"].iloc[0]) <= 0 if "ix_ma200" in x else False
         expo = rec["exposure"]["bear_mult"] if (bear and g in rec["exposure"]["groups_regime"]) else 1.0

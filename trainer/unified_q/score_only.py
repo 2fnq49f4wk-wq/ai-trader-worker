@@ -35,7 +35,7 @@ def main():
         miss = [x for x in c if x not in df.columns]
         if miss:
             raise SystemExit("피처 불일치(%s): %s — 학습기와 train_unified.py 판이 다르다" % (mb, miss[:8]))
-    out = {}
+    out = {}; NB = tu.fd.no_buy(tu.load_bars)
     for g, heads in rec["heads"].items():
         sub = closed_only(df[df["grp"] == g], g); print("  [채점일]", g, coverage_note(sub), flush=True)
         cnt = sub.groupby("date").size(); good = cnt[cnt >= 0.8 * cnt.tail(60).median()].index   # [V33.980] 끝날이 비면(야후 null 봉) 그 날 빼고 채점
@@ -63,12 +63,12 @@ def main():
         gates = {h: heads[h]["gate"] for h in heads}
         m = {"mkt": g, "day": str(pd.Timestamp(last).date()), "h": 5, "q": q, "model": "unified-q3",
              "recipe5": "+".join(heads["h5"]["members"]), "n": int(len(r5)), "scores": r5.to_dict(),
-             "top": list(r5.sort_values(ascending=False).index[:k]), "bottom": list(r5.sort_values().index[:k]),
+             "top": [s for s in r5.sort_values(ascending=False).index if s not in NB][:k], "bottom": list(r5.sort_values().index[:k]),
              "heads": {("r" + h[1:]): R[h].to_dict() for h in R if h != "h5"},
              "gate": gates["h5"], "gates": gates}
         for h in R:
             if h != "h5":
-                m["top" + h[1:]] = list(R[h].sort_values(ascending=False).index[:k])
+                m["top" + h[1:]] = [s for s in R[h].sort_values(ascending=False).index if s not in NB][:k]
         out[g] = m
     first = rec["members"][rec["heads"]["us"]["h5"]["members"][0]][0]
     b0 = load_booster(first)

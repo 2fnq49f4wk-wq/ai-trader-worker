@@ -50,6 +50,13 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
   chk(f({ day: "2026-12-24" }, "2026-12-23", n) && !f({ day: "2026-12-23" }, "2026-12-24", n) && !f({ day: "2026-12-24" }, "2026-12-24", n) && !f({ day: "2027-01-05" }, "2026-12-24", n) && !f(null, "2026-12-24", n), "더 옛 채점은 새 채점을 못 덮는다(같은 날·미래 날짜는 덮는다)", "★채점일이 되감긴다★");
   chk((SRC.match(/uqKeepPrev\(pm, m\.day, now\)/g) || []).length === 2, "종합·통합 두 저장 경로 모두 적용", "★저장 경로 하나가 빠졌다★");
   chk(/cron: "23 \*\/3 \* \* \*"/.test(W) && /needs\.due\.outputs\.due == '1'/.test(W), "3시간마다 확인하고 밀린 시장이 있을 때만 채점", "★채점 예약 관문이 빠졌다★"); }
+{ const SRC = R("src/index.js"), U = JSON.parse(R("trainer/unified_q/universe.json")), FD = R("trainer/unified_q/fetch_data.py"), SC = R("trainer/composite/score_composite.py");   // [V33.1032] 전 종목 채점
+  const list = (n) => { const i = SRC.indexOf("const " + n + " "); let t = SRC.slice(i, i + 40000).replace(/\/\/.*/g, "").replace(/\/\*[\s\S]*?\*\//g, ""); t = t.slice(0, t.indexOf("]")); return [...new Set([...t.matchAll(/"([A-Z0-9.\-]+)"/g)].map((m) => m[1]))]; };
+  for (const [g, n] of [["us", "DEFAULT_US"], ["kr", "DEFAULT_KR"], ["jp", "JP_TOPIX500"], ["cn", "CN_SSE500"]]) {
+    const A = list(n).map((x) => /^(jp|cn)$/.test(g) ? x + (g === "jp" ? ".T" : ".SS") : x), B = U[g].concat(U["etf_" + g] || []), a = new Set(A), b = new Set(B), d = A.filter((x) => !b.has(x)).concat(B.filter((x) => !a.has(x)));
+    chk(A.length > 400 && !d.length && b.size === B.length, "채점 명단 = 사이트 명단(" + g + " " + B.length + ")", "★" + g + " 채점 명단이 사이트와 다르다(" + d.length + "): " + d.slice(0, 6) + "★"); }
+  chk(!/\[:N\[/.test(FD) && /MIN_BARS", "21"/.test(FD) && /YEARS", "6"/.test(FD), "채점 상한 없음 · 21봉부터 · 6년(10년과 같은 피처)", "★채점 상한이 되살아났거나 기간이 6년 미만★");
+  chk(/def no_buy\(bars\)/.test(FD) && /if s not in NB\]\[:k\]/.test(SC), "ETF(인버스 포함)·상장 60일 미만은 점수만 · 매수 목록 제외", "★ETF·막 상장한 종목이 매수 목록에 들어간다★"); }
 { const SRC = R("src/index.js"), F = new Function("_num", grab("compAdjList") + grab("compAdjQty") + "\nreturn { compAdjList, compAdjQty };")((v, d) => (typeof v === "number" && isFinite(v) ? v : d));   // [V33.999] 교체일 비중 맞춤
   const m = { buy: Array.from({ length: 3 }, () => ({})), exposure: 0.6, scores: { A: 0.9, B: 0.8, C: 0.7, D: 0.95 } }, L = F.compAdjList(m, ["A", "B", "C", "D"]);
   chk(L.map((x) => x.s).join("") === "DABC" && L.slice(0, 3).every((x) => x.w === 0.15) && L[3].w === 0, "유지 종목 목표 = 노출÷K(상한 15%) · 정원 초과는 순위 낮은 쪽부터 0", "★비중 목표 계산★");
