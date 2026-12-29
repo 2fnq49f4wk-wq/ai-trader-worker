@@ -7,7 +7,8 @@ RAW = os.path.join(HERE, "raw"); os.makedirs(RAW, exist_ok=True)
 #   YEARS: 채점은 6년이면 피처가 10년과 같다(가장 긴 피처 = 5년 계절성 · 4년이면 점수가 최대 0.13 달라졌다). 학습은 UQ_YEARS=10. MIN_BARS: ret20 이 생기는 21봉부터 채점.
 MIN_BARS = int(os.environ.get("UQ_MIN_BARS", "21"))
 YEARS = float(os.environ.get("UQ_YEARS", "6"))
-BUY_BARS = 60   # 사려면 60거래일은 있어야 한다(60일 피처 · 그 전엔 점수만)
+LOT_CASH = {"jp": 10_000_000 / 12, "cn": 1_000_000 / 12}   # 100주 단위 시장: 한 종목 예산(시작 자본 ÷ 12)으로 100주를 못 사면(마오타이 등) 목록에서 빼고 다음 순위로 채운다 — 종전엔 그 자리가 현금으로 남았다
+BUY_BARS = 120   # 사려면 상장 120거래일(약 6달). [V33.1033] 과거 검증: 60~119일 종목은 뽑힌 뒤 20일 초과 미국 −6.8%[−11.5, −2.1] · 한국 −3.2%[−7.2, +0.9]. 기준을 300일보다 낮춰 더 번다는 증거는 없다(사용자 요청으로 300 → 120)
 ALT_CM = ["GC=F","SI=F","PL=F","HG=F","CL=F","BZ=F","NG=F","ALI=F","ZW=F","ZC=F","ZS=F","KC=F"]
 ALT_BD = ["TLT","IEF","SHY","GOVT","148070.KS","114260.KS","152380.KS"]
 # [umodel2] 원자재: 월물 교체 갭이 있는 연속선물(GC=F …) 대신 교체 갭 없는 ETF(8년 이상 상장) · 채권 ETF 확대.
@@ -24,12 +25,12 @@ def universe():
     u = json.load(open(os.path.join(HERE, "universe.json")))
     return {k: u[k] + u.get("etf_" + k, []) for k in ("us", "kr", "jp", "cn")}
 def no_buy(bars):
-    """점수는 내지만 사지 않는 종목 = ETF(주식으로 배운 모델 — 인버스 SPXU·SH 가 17·20위로 올라왔다) · 상장 60거래일 미만. bars(종목) → 일봉 표"""
+    """점수는 내지만 사지 않는 종목 = ETF(주식으로 배운 모델 — 인버스 SPXU·SH 가 17·20위로 올라왔다) · 상장 120거래일 미만 · 100주를 못 사는 종목. bars(종목) → 일봉 표"""
     u = json.load(open(os.path.join(HERE, "universe.json"))); out = set(u.get("etf_us", []) + u.get("etf_kr", []))
     for g in ("us", "kr", "jp", "cn"):
         for s in u[g]:
             b = bars(s)
-            if b is not None and len(b) < BUY_BARS: out.add(s)
+            if b is not None and (len(b) < BUY_BARS or (g in LOT_CASH and len(b) and float(b["c"].iloc[-1]) * 100 > LOT_CASH[g])): out.add(s)
     return out
 def fetch(sym, rng="10y", max_age_h=20):
     fp = os.path.join(RAW, sym.replace("^", "_").replace("=", "-") + ".json")
