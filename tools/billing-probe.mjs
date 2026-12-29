@@ -118,6 +118,7 @@ for (const [c, u] of Object.entries(cyc)) {
     const last24 = { d1Read: Math.round(H.reduce((s, r) => s + r.rowsReadM * 1e6, 0)), d1Write: Math.round(H.reduce((s, r) => s + r.rowsWrittenK * 1e3, 0)) };
     const yd = byDay[days[days.length - 2]] || {}; last24.cpuMs = Math.round(yd.cpuMs || 0); last24.req = Math.round(yd.req || 0);
     const over = (o) => Math.max(0, (o.d1Read - 25e9) / 1e6 * 0.001) + Math.max(0, (o.d1Write - 50e6) / 1e6) + Math.max(0, (o.cpuMs - 30e6) / 1e6 * 0.02) + Math.max(0, (o.req - 10e6) / 1e6 * 0.3);
+    out("plan", { included, proj });   // [V33.1030] billing-guard 가 판정
     const body = { cycleStart: cStart.toISOString().slice(0, 10), days: +el.toFixed(1), daysInCycle: daysIn, cycle, proj, last24, included,
       overUSD: +over(cycle).toFixed(2), projOverUSD: +over(proj).toFixed(2) };
     try {

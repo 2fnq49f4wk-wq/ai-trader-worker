@@ -389,6 +389,8 @@ jobs:
       # [V33.912] 데이터 밀림 감시(공개 피드·상태 사본·뉴스 낡음 판정 + 자가 복구)
       - name: Data watch check
         run: node tools/check-data-watch.mjs
+      - name: 비용 폭증 막이 (요금제 포함분 90% 경고 · 100% 실패)
+        run: node tools/check-billing-guard.mjs
       # [V33.914] 일본 TOPIX 500 수집만(화면·매수·거래 사이클 없음)
       - name: JP ingest check
         run: node tools/check-jp-ingest.mjs

@@ -24,11 +24,5 @@ jobs:
           WORKER_URL: https://ai-trader-app.blauenacht08.workers.dev
           TRAIN_KEY: ${{ secrets.TRAIN_KEY }}
         run: node tools/billing-probe.mjs | tee bill.txt
-      - name: 하루 한도 판정(6억 행)
-        run: |
-          node -e '
-          const L=require("fs").readFileSync("bill.txt","utf8").split("\n").filter(l=>l.startsWith("BILL hour "));
-          const rows=L.map(l=>JSON.parse(l.slice(10)));
-          const last24=rows.slice(-24).reduce((s,r)=>s+r.rowsReadM,0);
-          console.log("최근 24시간 D1 읽은 행(백만):",Math.round(last24));
-          if(last24>600){console.log("::error::D1 읽은 행 하루 한도(6억) 초과 — 상위 쿼리(topq) 확인");process.exit(1);}'
+      - name: 추가 요금 위험 판정(포함분 90% 경고 · 100% 실패)
+        run: node tools/billing-guard.mjs bill.txt
