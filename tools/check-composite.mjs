@@ -56,7 +56,7 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
     const A = list(n).map((x) => /^(jp|cn)$/.test(g) ? x + (g === "jp" ? ".T" : ".SS") : x), B = U[g].concat(U["etf_" + g] || []), a = new Set(A), b = new Set(B), d = A.filter((x) => !b.has(x)).concat(B.filter((x) => !a.has(x)));
     chk(A.length > 400 && !d.length && b.size === B.length, "채점 명단 = 사이트 명단(" + g + " " + B.length + ")", "★" + g + " 채점 명단이 사이트와 다르다(" + d.length + "): " + d.slice(0, 6) + "★"); }
   chk(!/\[:N\[/.test(FD) && /MIN_BARS", "21"/.test(FD) && /YEARS", "6"/.test(FD), "채점 상한 없음 · 21봉부터 · 6년(10년과 같은 피처)", "★채점 상한이 되살아났거나 기간이 6년 미만★");
-  chk(/def no_buy\(bars\)/.test(FD) && /BUY_BARS = 120 /.test(FD) && /LOT_CASH\[g\]\)\)/.test(FD) && /if s not in NB\]\[:k\]/.test(SC), "ETF(인버스 포함)·상장 120일 미만·100주를 못 사는 종목은 점수만 · 매수 목록 제외", "★ETF·막 상장한 종목이 매수 목록에 들어간다★"); }
+  chk(/def no_buy\(bars\)/.test(FD) && /BUY_BARS = \{"us": 120, "kr": 300/.test(FD) && /LOT_CASH\[g\]\)\)/.test(FD) && /if s not in NB\]\[:k\]/.test(SC), "ETF(인버스 포함)·막 상장·100주를 못 사는 종목은 점수만 · 매수 목록 제외", "★ETF·막 상장한 종목이 매수 목록에 들어간다★"); }
 { const SRC = R("src/index.js"), F = new Function("_num", grab("compAdjList") + grab("compAdjQty") + "\nreturn { compAdjList, compAdjQty };")((v, d) => (typeof v === "number" && isFinite(v) ? v : d));   // [V33.999] 교체일 비중 맞춤
   const m = { buy: Array.from({ length: 3 }, () => ({})), exposure: 0.6, scores: { A: 0.9, B: 0.8, C: 0.7, D: 0.95 } }, L = F.compAdjList(m, ["A", "B", "C", "D"]);
   chk(L.map((x) => x.s).join("") === "DABC" && L.slice(0, 3).every((x) => x.w === 0.15) && L[3].w === 0, "유지 종목 목표 = 노출÷K(상한 15%) · 정원 초과는 순위 낮은 쪽부터 0", "★비중 목표 계산★");

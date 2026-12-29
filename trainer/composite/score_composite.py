@@ -36,7 +36,7 @@ def main():
     UB = {mb: [lb(f, U) for f in fs] for mb, fs in uq["members"].items()}
     MB = [lb(f, HERE) for f in rec["members"]]
     import common, omq_core
-    out = {}; nw, nd = news_weight(rec); NB = tu.fd.no_buy(tu.load_bars)   # [V33.1032] 점수만 내고 사지 않는 종목(ETF · 상장 60거래일 미만)
+    out = {}; nw, nd = news_weight(rec); NB = tu.fd.no_buy(tu.load_bars)   # [V33.1032] 점수만 내고 사지 않는 종목(ETF · 막 상장한 종목 · 100주를 못 사는 종목)
     shadow = {}   # [V33.1002] C1(장기 머리 추가) 그림자 전진 기록 — 매수에 쓰지 않는다. 실패해도 실전 채점은 그대로 간다
     try:
         import c1_score; rec1 = c1_score.load_recipe()
