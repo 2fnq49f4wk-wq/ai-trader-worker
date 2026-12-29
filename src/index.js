@@ -3088,7 +3088,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1035";
+const _BUILD_VER = "V33.1036";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -9350,7 +9350,7 @@ async function luxLeaderboard(DB) {
     out[x.mk].push({ nick: x.nick, ret: +((eq / x.a.s - 1) * 100).toFixed(2), days: Math.max(1, Math.round((Date.now() - (x.a.t0 || Date.now())) / 86400000)), n: Object.keys(x.a.p || {}).length });
   }
   const cnt = { us: out.us.length, kr: out.kr.length };
-  ["us", "kr"].forEach(function (mk) { out[mk].sort(function (a, b) { return b.ret - a.ret; }); out[mk] = out[mk].slice(0, 100);
+  ["us", "kr"].forEach(function (mk) { out[mk].sort(function (a, b) { return ((!a.n && !a.ret) - (!b.n && !b.ret)) || b.ret - a.ret; }); out[mk] = out[mk].slice(0, 100);   /* [V33.1036] 한 번도 안 산 계좌는 뒤로 */
     out[mk].forEach(function (x, i) { x.rk = i > 0 && x.ret === out[mk][i - 1].ret ? out[mk][i - 1].rk : i + 1; }); });
   return { ok: true, ts: Date.now(), us: out.us, kr: out.kr, n: accs.length, cnt: cnt };
 }

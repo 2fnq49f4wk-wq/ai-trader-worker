@@ -133,8 +133,25 @@
   function liveItem(sym) { var mk = mkOf(sym), it = (PB && PB.live && PB.live[mk] && PB.live[mk].items) || []; for (var i = 0; i < it.length; i++) if (it[i].s === sym) return it[i]; return null; }
   function priceOf(sym) { var p = px(q(sym)); if (p) return p; var it = liveItem(sym); return it && it.px > 0 ? it.px : null; }   // [V33.724] 워치리스트 밖 AI 후보도 살 수 있게(판정 시세)
   function nm(sym) { var x = q(sym); if (x && x.name) return x.name; var it = liveItem(sym); return (it && it.nm) || sym; }
+  /* [V33.1036] 둥근 표시: 숫자 코드(한국)는 앞 네 자리('0059')가 뜻이 없어 이름 앞 두 글자로 · 영어판은 코드 그대로 */
+  function avT(sym) { var c = short(sym), n = nm(sym); return /^\d/.test(c) && /^[가-힣A-Z]/i.test(n) && localStorage.getItem("lux-lang") !== "en" ? n.replace(/\s/g, "").slice(0, 2) : c.slice(0, 4); }
   function short(sym) { return /\.(KS|KQ|T|SS)$/.test(sym) ? sym.split(".")[0] : sym; }
+  /* [V33.1036] ★실전 AI(종합 판단)의 매수 목록★ — 종전 'AI 매수 추천 순위' 는 매수를 멈춘 옛 엔진(OMNI-Q·매매법) 목록이라 AI 가 사지 않는 종목을 권했다.
+     공개 사본(uq_comp.js · R2) 10분에 한 번 · 서버 일 0. 실전(switch)이 아니면 종전 목록. */
+  var CPK = "lux-cp", CP = null, cpTs = 0;
+  try { CP = JSON.parse(localStorage.getItem(CPK) || "null"); if (CP && !(Date.now() - CP.at < 24 * 3600000)) CP = null; } catch (e) { CP = null; }
+  function cpLoad() {
+    if (Date.now() - Math.max(cpTs, CP ? CP.at : 0) < 600000) return; cpTs = Date.now();
+    fetch((window.LUX_PUB_BASE || (location.protocol + "//data." + location.hostname.replace(/^www\./, ""))) + "/pub/f/uq_comp.js", { mode: "cors", credentials: "omit" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var o = { at: Date.now(), day: {}, m: {} };
+      ["us", "kr"].forEach(function (m) { var x = j.markets && j.markets[m], P = j.pol && j.pol[m]; if (!x || x.policy !== "switch" || !(x.buy || []).length) return;
+        var w = Math.min(0.15, (P && P.ai > 0 ? P.ai : x.exposure) / x.buy.length); o.day[m] = x.day; o.m[m] = x.buy.map(function (b) { return { s: b.s, q: +b.q || 0, w: w }; }); });
+      CP = o; try { localStorage.setItem(CPK, JSON.stringify(o)); } catch (e) {} draw();
+    }).catch(function () { cpTs = Date.now() - 540000; });
+  }
+  function cpBuy(mk) { return CP && CP.m && CP.m[mk] && CP.m[mk].length ? CP.m[mk] : null; }
   function picksAll(mk) {
+    var cb = cpBuy(mk); if (cb) return cb.map(function (b) { return { s: b.s, pb: "COMP", sl: false, hold: 7, stop: 15, intra: false, watch: false }; });
     var lv = PB && PB.live && PB.live[mk];
     return ((lv && lv.items) || []).filter(function (it) { return !!it.pb; }).map(function (it) {
       return { s: it.s, pb: it.pb, sl: /^RG:/.test(it.pb), hold: Number(it.hold) || (it.kind === "intra" ? 1 : 20), stop: it.stop, intra: it.kind === "intra", watch: /관측|미달|미통과/.test(it.why || "") };
@@ -151,6 +168,7 @@
   /* [V33.724] ★AI 가 지금 사고 싶은 순위★(사용자 11/2) — ① 매수 신호(매매법 AI·국면 전략이 고르고 검증 통과) ② AI 가 골랐지만 검증 대기(그림자·관측)
      ③ AI 점수(OMNI-Q) 상위 — 각 단계 안에서는 OMNI-Q 점수 순. 종전 '오늘 후보' 는 ①②만 · 보유 기간으로 걸러 약세장·장 마감에 비어 보였다. */
   function ranked(mk) {
+    var cb = cpBuy(mk); if (cb) return cb.map(function (b) { return { s: b.s, tier: 0, q: b.q, w: b.w, comp: 1 }; });
     var it = (PB && PB.live && PB.live[mk] && PB.live[mk].items) || [];
     return it.map(function (x) {
       var w = /관측|미달|미통과|그림자|스캔만/.test(x.why || ""), tier = x.pb ? (w ? 1 : 0) : 2;
@@ -159,6 +177,7 @@
   }
   function rankSub(r) {
     var top = Math.max(1, Math.round((1 - r.q) * 100));
+    if (r.comp) return "AI 순위 상위 " + top + "% · 목표 비중 약 " + Math.round(r.w * 100) + "%";
     var head = r.tier === 0 ? "매수 신호" : r.tier === 1 ? (r.sl ? "국면 전략 · 검증 대기" : "AI 선택 · 검증 대기") : "AI 점수 상위";
     if (prof.exp === "new") head = r.tier === 0 ? "AI가 지금 사려는 종목" : r.tier === 1 ? "AI가 골랐지만 아직 검증 중" : "AI 점수가 높은 종목";
     return head + " · OMNI-Q 상위 " + top + "%" + (r.stop ? " · 손절 −" + Number(r.stop).toFixed(0) + "%" : "");
@@ -471,7 +490,7 @@
       /* 순위: 상위 3 강조 */
       "#mineRoot .rkrow{padding:var(--s3) var(--s2);border-radius:14px;border-top:0;gap:var(--s3)}#mineRoot .rkrow+.rkrow{margin-top:2px}#mineRoot .rk{flex:0 0 30px;width:30px;height:30px;line-height:30px;border-radius:15px;font-size:14px;font-weight:800;color:var(--m-mute);background:var(--m-chip)}",
       "#mineRoot .rkrow.top1{background:linear-gradient(90deg,rgba(226,170,40,.16),transparent 85%)}#mineRoot .rkrow.top2{background:linear-gradient(90deg,rgba(160,172,190,.16),transparent 85%)}#mineRoot .rkrow.top3{background:linear-gradient(90deg,rgba(205,127,74,.16),transparent 85%)}",
-      "#mineRoot .rk.hot{color:#3A2A00;background:#E5B93C}#mineRoot .top2 .rk.hot{color:#1F2630;background:#B9C2D0}#mineRoot .top3 .rk.hot{color:#2D1606;background:#D08A57}",
+      "#mineRoot .mcol.b{background:none}#mineRoot .rkidle{margin-top:8px}#mineRoot .rkidle .olw{display:flex;flex-wrap:wrap;gap:4px 14px}#mineRoot .rk.hot{color:#3A2A00;background:#E5B93C}#mineRoot .top2 .rk.hot{color:#1F2630;background:#B9C2D0}#mineRoot .top3 .rk.hot{color:#2D1606;background:#D08A57}",
       "#mineRoot .top1 .nm{font-size:16.5px;font-weight:800}#mineRoot .top1 .r .p{font-size:16.5px}#mineRoot .rkrow.me{box-shadow:inset 0 0 0 1.5px var(--m-acc);background:var(--m-acc-bg)}",
       "#mineRoot .myrk{border-color:color-mix(in srgb,var(--m-acc) 30%,transparent);background:radial-gradient(110% 120% at 100% 0%,var(--m-acc-bg),transparent 65%),var(--m-card);padding:20px}#mineRoot .myrk .h1{font-size:30px;letter-spacing:-.8px;color:var(--m-tx)}",
       /* 내 정보: 프로필 · 성향 분할 버튼 */
@@ -491,7 +510,7 @@
   function rowQ(sym, sub, tags, right, rank, tier) {
     var x = q(sym), c = chg(x), p = px(x), li = (!p || c == null) ? liveItem(sym) : null;
     if (!p && li) p = li.px; if (c == null && li && typeof li.dp === "number") c = li.dp;
-    return '<div class="row" data-open="' + esc(sym) + '">' + (rank ? '<span class="rk' + (tier === 0 ? " hot" : "") + '">' + rank + "</span>" : '<div class="av">' + esc(short(sym).slice(0, 4)) + "</div>") + '<div class="l"><span class="nm">' + esc(nm(sym)) + (tags || "") + '</span><span class="sb">' + esc(sub) + "</span></div>" +
+    return '<div class="row" data-open="' + esc(sym) + '">' + (rank ? '<span class="rk' + (tier === 0 ? " hot" : "") + '">' + rank + "</span>" : '<div class="av">' + esc(avT(sym)) + "</div>") + '<div class="l"><span class="nm">' + esc(nm(sym)) + (tags || "") + '</span><span class="sb">' + esc(sub) + "</span></div>" +
       '<div class="r"><span class="p">' + (p ? pxS(mkOf(sym), p) : "—") + '</span><span class="' + cls(c) + '" style="font-size:12.5px">' + pctS(c) + "</span></div>" + (right || "") + "</div>";
   }
   /* [V33.778] ★AI 가 실제로 산 종목 표시★(사용자 11/6) — 서버 모의계좌(AI)의 지금 보유(상태 positions) · 최근 매수(매매법 AI 기록 · 15건). 추가 요청 0(이미 받은 상태·판정 사본). */
@@ -523,7 +542,7 @@
     return '<section class="card fold aipf' + (fo ? " open" : "") + '" aria-label="AI 포트폴리오"><button type="button" class="fh" data-fold="aipf" aria-expanded="' + fo + '"><span class="h2">AI 포트폴리오</span><span class="sb">' + MK[mk] + " · <span>주식 " + sp.toFixed(0) + '%</span></span><i class="chev" aria-hidden="true"></i></button><div class="fb">' +
       '<div class="h1" style="font-size:22px">' + fmt(mk, tot) + '</div><div class="cashbar"><i style="width:' + sp.toFixed(1) + '%"></i></div>' +
       '<div class="aipk"><span><i class="d1"></i>주식 <b>' + sp.toFixed(1) + "%</b> " + fmt(mk, stk) + '</span><span><i class="d2"></i>현금 <b>' + (100 - sp).toFixed(1) + "%</b> " + fmt(mk, cash) + "</span></div>" +
-      (rows.length ? rows.slice(0, 6).map(function (r) { return '<div class="row" data-open="' + esc(r.s) + '"><div class="av">' + esc(short(r.s).slice(0, 4)) + '</div><div class="l"><span class="nm">' + esc(nm(r.s)) + '</span><span class="sb">비중 ' + (r.mv / tot * 100).toFixed(1) + '%</span></div><div class="r"><span class="p">' + fmt(mk, r.mv) + '</span><span class="' + cls(r.r) + '" style="font-size:12.5px">' + pctS(r.r) + "</span></div></div>"; }).join("") + (rows.length > 6 ? '<div class="note">외 ' + (rows.length - 6) + "종목</div>" : "") : '<div class="note" style="margin-top:6px">지금은 주식 없이 현금만 들고 있어요 · 시장 국면이 나쁠 때 AI 는 현금 비중을 높입니다</div>') +
+      (rows.length ? rows.slice(0, 6).map(function (r) { return '<div class="row" data-open="' + esc(r.s) + '"><div class="av">' + esc(avT(r.s)) + '</div><div class="l"><span class="nm">' + esc(nm(r.s)) + '</span><span class="sb">비중 ' + (r.mv / tot * 100).toFixed(1) + '%</span></div><div class="r"><span class="p">' + fmt(mk, r.mv) + '</span><span class="' + cls(r.r) + '" style="font-size:12.5px">' + pctS(r.r) + "</span></div></div>"; }).join("") + (rows.length > 6 ? '<div class="note">외 ' + (rows.length - 6) + "종목</div>" : "") : '<div class="note" style="margin-top:6px">지금은 주식 없이 현금만 들고 있어요 · 시장 국면이 나쁠 때 AI 는 현금 비중을 높입니다</div>') +
       "</div></section>";
   }
   function pill(sig) { return !sig ? "" : sig.watch ? '<span class="pill w">관찰</span>' : sig.sl ? '<span class="pill s">국면 전략</span>' : '<span class="pill">AI 후보</span>'; }
@@ -589,7 +608,7 @@
         var on = prof.watch.indexOf(r.s) >= 0;
         return rowQ(r.s, rankSub(r), aiTag(r.s), '<button type="button" class="tag2 wbtn' + (on ? " on" : "") + '" data-addwatch="' + esc(r.s) + '" aria-label="관찰에 ' + (on ? "담김" : "추가") + '">' + (on ? "관찰중" : "관찰") + "</button>" + buyBtn(r.s), i + 1, r.tier);
       }).join("") : '<div class="empty">AI 판정을 불러오는 중이거나 아직 오늘 판정이 없습니다.</div>') +
-      '<div class="note" style="margin-top:6px">' + "<span>" + MK[rmk] + " " + (REG[rg] || "") + "</span> · 순위 = 매수 신호 → 검증 대기 → AI 점수 순 · 관찰 = 관심종목에 담기 · <b class=\"aiK\">AI 보유 중</b> = AI 계좌가 지금 들고 있음 · <b class=\"aiK2\">AI 매수함</b> = 최근 30일 안에 실제로 삼 · 모의투자</div></section>";
+      '<div class="note" style="margin-top:6px">' + "<span>" + MK[rmk] + " " + (REG[rg] || "") + "</span> " + (cpBuy(rmk) ? "· 순위 = 실전 AI 가 다음 교체 때 살 목록(약 일주일마다 교체) · 관찰" : "· 순위 = 매수 신호 → 검증 대기 → AI 점수 순 · 관찰") + " = 관심종목에 담기 · <b class=\"aiK\">AI 보유 중</b> = AI 계좌가 지금 들고 있음 · <b class=\"aiK2\">AI 매수함</b> = 최근 30일 안에 실제로 삼 · 모의투자</div></section>";
     h += aiPortfolio(rmk);
     h += '</div></div>';
     return h;
@@ -750,16 +769,21 @@
   function lbLoad(force) { if (!force && Date.now() - lbTs < 300000) return; lbTs = Date.now(); fetch("/api/leaderboard").then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) return; var same = LB && LB.ts === j.ts; LB = j; try { localStorage.setItem(LBK, JSON.stringify(j)); } catch (e) {} var pm = $("page-mine"); if (!same && pm && pm.classList.contains("active")) draw(); }).catch(function () {}); }
   function rankTab() {
     lbLoad(false);
-    var rows = (LB && LB[rkMk]) || [], me = prof.nick;
+    /* [V33.1036] 한 번도 사지 않은 계좌(보유 0 · 정확히 0%)가 공동 1위로 올라 실제로 투자한 사람을 밀어냈다 → 순위는 투자한 계좌끼리, 나머지는 아래에 접어 둔다 */
+    var all = (LB && LB[rkMk]) || [], me = prof.nick, idle = all.filter(function (r) { return !r.n && !r.ret; });
+    var rows = all.filter(function (r) { return r.n || r.ret; }).map(function (r) { return Object.assign({}, r); });
+    rows.forEach(function (r, i) { r.rk = i > 0 && r.ret === rows[i - 1].ret ? rows[i - 1].rk : i + 1; });
+    var meIdle = !!me && idle.some(function (r) { return r.nick === me; });
     var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 12px"><span class="h2">모의투자 수익률 순위</span><span class="seg">' + ["us", "kr"].map(function (m) { return '<button type="button" data-rkmk="' + m + '" class="' + (m === rkMk ? "on" : "") + '">' + MK[m] + "</button>"; }).join("") + "</span></div>";
     var myI = -1; for (var ii = 0; ii < rows.length; ii++) if (me && rows[ii].nick === me) { myI = ii; break; }
     var mv = val(rkMk);
     h += '<section class="card myrk"><div class="l"><span class="sb">내 순위 · ' + MK[rkMk] + '</span><span class="h1" style="font-size:26px">' + (myI >= 0 ? (rows[myI].rk || myI + 1) + "위" : "순위 밖") + '</span><span class="sb">' +
-      (myI >= 0 ? (LB && LB.cnt && LB.cnt[rkMk] ? LB.cnt[rkMk] : rows.length) + "명 중" : !mv ? MK[rkMk] + " 모의계좌가 아직 없어요" : "다음 정각 계산에 반영되거나 상위 100 밖이에요") + '</span></div><div class="r"><span class="sb">내 수익률</span><span class="h2 ' + (mv ? cls(mv.ret) : myI >= 0 ? cls(rows[myI].ret) : "mu") + '">' + (mv ? pctS(mv.ret) : myI >= 0 ? pctS(rows[myI].ret) : "—") + "</span></div></section>";
+      (myI >= 0 ? rows.length + "명 중" : meIdle ? "첫 종목을 사면 순위에 올라요" : !mv ? MK[rkMk] + " 모의계좌가 아직 없어요" : "다음 정각 계산에 반영되거나 상위 100 밖이에요") + '</span></div><div class="r"><span class="sb">내 수익률</span><span class="h2 ' + (mv ? cls(mv.ret) : myI >= 0 ? cls(rows[myI].ret) : "mu") + '">' + (mv ? pctS(mv.ret) : myI >= 0 ? pctS(rows[myI].ret) : "—") + "</span></div></section>";
     h += '<section class="card">' + (rows.length ? rows.map(function (r, i) {
       var mine = me && r.nick === me;
       return '<div class="row rkrow' + ((r.rk || i + 1) <= 3 ? " top" + (r.rk || i + 1) : "") + (mine ? " me" : "") + '" style="cursor:default"><span class="rk' + ((r.rk || i + 1) <= 3 ? " hot" : "") + '">' + (r.rk || i + 1) + '</span><div class="l"><span class="nm">' + esc(r.nick) + (mine ? ' <span class="pill">나</span>' : "") + '</span><span class="sb">' + r.days + "일째 · 보유 " + r.n + '종목</span></div><div class="r"><span class="p ' + cls(r.ret) + '">' + pctS(r.ret) + "</span></div></div>";
     }).join("") : '<div class="empty">' + (LB ? "아직 순위에 오른 계좌가 없습니다. 첫 번째가 되어 보세요." : "순위를 불러오는 중…") + "</div>") +
+      (idle.length ? '<details class="olx rkidle"><summary><b>아직 매수 전</b><span class="olm">' + idle.length + '명</span></summary><div class="olw">' + idle.slice(0, 60).map(function (r) { return "<span>" + esc(r.nick) + "</span>"; }).join("") + "</div></details>" : "") +
       '<div class="note" style="margin-top:6px">서버가 실제 시세로 1시간마다 다시 계산합니다' + (LB && LB.ts ? " · " + new Date(LB.ts).toLocaleTimeString() + " 기준" : "") + " · 가상 자금 · 투자 권유 아님</div></section>";
     return h;
   }
@@ -1280,7 +1304,7 @@
     if (d.open) { preview(d.open); return; }   // [V33.748] 바로 상세로 가지 않고 간단히 보기 → [자세히 보기]
   }
 
-  function onShow() { load(false); pbLoad(false); draw(); }
+  function onShow() { load(false); cpLoad(); pbLoad(false); draw(); }
   function boot() {
     var pg = $("page-mine"), root = $("mineRoot"); if (!pg || !root) return;
     root.addEventListener("click", onClick);
@@ -1296,8 +1320,8 @@
     new MutationObserver(function () { if (pg.classList.contains("active")) onShow(); }).observe(pg, { attributes: true, attributeFilter: ["class"] });
     if (pg.classList.contains("active")) onShow();
     if (isAuth() || isDirty()) setTimeout(function () { load(false); }, 2500);
-    if (isAuth()) setTimeout(function () { if (!document.hidden) { pbLoad(false); lbLoad(false); } }, 4000);   // [V33.758] 순위표도 미리   // [V33.748] MY 를 열기 전에 AI 판정을 미리 받아 둔다(로그인한 사람만 · 접속당 1회 · 엣지 캐시 30초)   // [V33.741] 로그인한 사람은 MY 를 안 열어도 한 번 맞춰 둔다 — 종목 상세에서 산 것이 다른 기기의 새 기록을 옛 사본으로 덮지 않게(세션당 GET 1회)
-    setInterval(function () { if (!document.hidden && pg.classList.contains("active")) { pbLoad(false); var ae = document.activeElement; if (!$("mineSheet") && !(ae && (ae.id === "mineSearch" || /^mePw/.test(ae.id || "")))) draw(); } }, 60000);
+    if (isAuth()) setTimeout(function () { if (!document.hidden) { cpLoad(); pbLoad(false); lbLoad(false); } }, 4000);   // [V33.758] 순위표도 미리   // [V33.748] MY 를 열기 전에 AI 판정을 미리 받아 둔다(로그인한 사람만 · 접속당 1회 · 엣지 캐시 30초)   // [V33.741] 로그인한 사람은 MY 를 안 열어도 한 번 맞춰 둔다 — 종목 상세에서 산 것이 다른 기기의 새 기록을 옛 사본으로 덮지 않게(세션당 GET 1회)
+    setInterval(function () { if (!document.hidden && pg.classList.contains("active")) { cpLoad(); pbLoad(false); var ae = document.activeElement; if (!$("mineSheet") && !(ae && (ae.id === "mineSearch" || /^mePw/.test(ae.id || "")))) draw(); } }, 60000);
   }
   /* [V33.734] ★첫 방문 동의 배너★ — 쿠키는 쓰지 않음 · 필수 저장소만 · 선택 2개(외부 글꼴 · 성능 진단). 고르기 전엔 선택 항목을 하지 않는다. */
   function consentBanner() {

@@ -55,3 +55,8 @@ AI 선택 · 검증 대기 · OMNI-Q 상위 {n}% · 손절 {n}%	AI pick · await
 손익 추이	P&L trend
 이 날 거래 보기	See trades on this day
 거래 기록 보기	Trade log views
+AI 순위 상위 {n}% · 목표 비중 약 {n}%	AI rank top {n}% · target weight ~{n}%
+· 순위 = 실전 AI 가 다음 교체 때 살 목록(약 일주일마다 교체) · 관찰 = 관심종목에 담기 ·	· Order = what the live AI will buy at its next rebalance (about weekly) · Watch = add to your watchlist ·
+아직 매수 전	No purchases yet
+첫 종목을 사면 순위에 올라요	Buy your first stock to enter the ranking
+실전 AI가 다음에 살 목록의 맨 위예요 · 사라는 뜻이 아니에요 · 모의투자로 먼저 연습해 보세요	Top of the list the live AI buys next · not a recommendation to buy · try it with paper trading first
