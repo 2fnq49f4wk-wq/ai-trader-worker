@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 const S = readFileSync("src/index.js", "utf8");
 let bad = 0; const ok = (c, m) => { console.log((c ? "  ok   " : "  FAIL ") + m); if (!c) bad++; };
 const cut = (a, b) => S.slice(S.indexOf(a), S.indexOf(b, S.indexOf(a)));
-const src = cut("const RISK = {", "async function riskEngineRun(env)") + cut("function aladdinPreTradeCheck(", "async function propicksDaily(env)");
+const src = cut("const RISK_SEC_SRC = {", "const RISK = {") + cut("const RISK = {", "async function riskEngineRun(env)") + cut("function aladdinPreTradeCheck(", "async function propicksDaily(env)");
 const _num = (v, d) => (typeof v === "number" && isFinite(v)) ? v : d;
-const F = new Function("getSectorGroup", "_num", src + "; return { RISK, _riskStats, aladdinPreTradeCheck };")(function (s) { return /^T/.test(s) ? "TECH" : "OTHER"; }, _num);
+const F = new Function("getSectorGroup", "_num", src + "; return { RISK, RISK_SEC, riskSector, _riskStats, aladdinPreTradeCheck };")(function (s) { return /^T/.test(s) ? "TECH" : "OTHER"; }, _num);
 const resetAcc = () => { globalThis.__rvAdd = {}; };
 // 합성: 지수 일 수익 N(0,1%) · 포트 = 1.5 × 지수 → 베타 1.5 · 연 변동성 ≈ 1.5% × √252 ≈ 23.8%
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -28,6 +28,18 @@ resetAcc();
 resetAcc(); ok(/섹터 집중/.test(F.aladdinPreTradeCheck(rv, "us", "TBBB", 6000, {}, false) || ""), "섹터 36% → 막음(> 35%)");
 ok(F.aladdinPreTradeCheck(rv, "us", "TBBB", 6000, {}, true) === null, "헤지는 확인 안 함");
 ok(F.aladdinPreTradeCheck(null, "us", "X", 1e9, {}, false) === null, "리스크 행 없으면 막지 않음(판단 근거 없음)");
+// [V33.1027] 위험 한도 전용 업종표 — 학습 대상(=종합 판단이 살 수 있는) 미·한 종목이 OTHER 한 묶음으로 떨어지면 매수가 통째로 막힌다
+{
+  const U = JSON.parse(readFileSync("trainer/unified_q/universe.json", "utf8")), G = new Set(["TECH", "FINANCE", "HEALTH", "CONSUMER", "INDUSTRIAL", "RESOURCES"]);
+  const G0 = new Function(cut("const SECTOR_GROUP_MAP = {", "function getSectorGroup(") + "; return SECTOR_GROUP_MAP;")();
+  const miss = ["us", "kr"].flatMap((m) => U[m]).map((x) => typeof x === "string" ? x : x[0]).filter((x) => !G.has(F.RISK_SEC[x] || G0[x]));
+  ok(miss.length === 0, "학습 대상 미·한 종목 모두 업종 있음(빠짐 " + miss.length + (miss.length ? ": " + miss.slice(0, 8).join(",") + " — RISK_SEC_SRC 에 넣는다" : "") + ")");
+  ok(F.riskSector("SPY") === "INDEX" && F.riskSector("069500.KS") === "INDEX", "지수 ETF = INDEX(한 업종 아님)");
+  const old = { ts: Date.now(), mk: { kr: { eq: 1e6, w: { "069500.KS": 21, "000990.KS": 17, "095340.KQ": 17 }, sectors: [{ k: "OTHER", w: 55 }] } } };
+  resetAcc(); ok(/섹터 집중 TECH 36/.test(F.aladdinPreTradeCheck(old, "kr", "067310.KQ", 20000, {}, false) || ""), "업종 이름이 바뀐 옛 행도 비중으로 다시 더해 막음(TECH 34+2)");
+  resetAcc(); ok(F.aladdinPreTradeCheck(old, "kr", "336260.KS", 60000, {}, false) === null, "지수 ETF·다른 업종 비중은 이 업종 한도에 안 섞임");
+  resetAcc(); F.aladdinPreTradeCheck(rv, "us", "TCCC", 4000, {}, false, true); ok(F.aladdinPreTradeCheck(rv, "us", "TCCC", 4000, {}, false) === null, "미리 보기(peek)는 누적하지 않음");
+}
 // 배선
 ok(/aladdinPreTradeCheck\(globalThis\.__rvC\.v, market, symbol, qty \* price, cfg, false\)/.test(S), "executeBuy 에서 주문 전 확인");
 ok(/% 30 === 17\) ctx\.waitUntil\(riskEngineRun\(env\)/.test(S), "크론 30분마다 계산(1행)");
@@ -47,7 +59,7 @@ const R2 = S.slice(S.indexOf("async function riskEngineRun(env)"), S.indexOf("fu
 ok(/pct: \+\(S\.beta \* -5\)\.toFixed\(2\)/.test(R2) && !/S\.beta \* -5 \* \(inv \/ eq\)/.test(R2), "충격 시나리오 이중 축소 없음");
 ok(/!!\(m && m\.invLane\)/.test(R2), "국면 인버스 차선도 헤지");
 ok(/p\.proxy = true/.test(R2) && /missing: pos\.filter/.test(R2), "일봉 없는 보유 = 지수 대신 · missing 표시");
-ok(/pos\.forEach\(function \(p\) \{ if \(p\.w > RISK\.maxName && !p\.hedge\)/.test(R2), "한도 경고 = 모든 종목");
+ok(/pos\.forEach\(function \(p\) \{ if \(p\.w > RISK\.maxName && !p\.hedge && p\.sec !== "INDEX"\)/.test(R2), "한도 경고 = 모든 종목");
 ok(/2026 하반기 급락 재현/.test(R2) && /te = \+\(Math\.sqrt/.test(R2), "과거 구간 시나리오 · 추적오차");
 ok(/"risk_breach"/.test(R2) && /__rvRej/.test(S), "위반 이력(사후 + 주문 전 거부) 1행 링");
 if (bad) { console.log("\n리스크 엔진 계약 위반 " + bad + "건 — 배포 차단"); process.exit(1); }

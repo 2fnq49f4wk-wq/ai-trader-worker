@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1026";
+const _BUILD_VER = "V33.1027";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -17706,17 +17706,18 @@ async function computeCashFromTrades(DB, market, cfg) {
   const feeRate = _isKRW ? (cfg.feeKR || 0) : (cfg.feeUS || 0);
   // [회계 재설계] deposits = 누적 입금액(inflows), outflows = 누적 출금액.
   //   실제 가용현금 = 초기자본 + 입금 − 출금 + 거래손익. (수익률 계산은 TWR로 별도 처리)
-  const deposits = await getState(DB, "deposits", sleeveZeros());
+  const ckptKey = "cash_ckpt:" + market;
+  const _st3 = await getStates(DB, ["deposits", "outflows", ckptKey]);   // [V33.1027] 세 번 오가던 것을 한 번에 — 묶음에 없는 것만 종전처럼 한 줄씩(결과 같음)
+  const deposits = _st3.deposits || await getState(DB, "deposits", sleeveZeros());
   const dep = (deposits && typeof deposits[market] === "number") ? deposits[market] : 0;
-  const outflowsState = await getState(DB, "outflows", { us: 0, kr: 0, cm: 0 });
+  const outflowsState = _st3.outflows || await getState(DB, "outflows", { us: 0, kr: 0, cm: 0 });
   const outf = (outflowsState && typeof outflowsState[market] === "number") ? outflowsState[market] : 0;
 
   // [V34] 스냅샷 체크포인트 — trades 전체를 매번 합산하면 거래 누적 시 CPU 타임아웃.
   //   { cashAfter, lastRowid } 스냅샷을 저장하고, 이후 추가된 trades(rowid > lastRowid)만 합산.
   //   합산 건수가 임계(500) 넘으면 스냅샷을 전진 저장해 합산량을 항상 작게 유지.
   //   주의: deposits/outflows 변경 시 이 체크포인트는 무효화(삭제)해야 한다.
-  const ckptKey = "cash_ckpt:" + market;
-  let ckpt = await getState(DB, ckptKey, null);
+  let ckpt = _st3[ckptKey] || await getState(DB, ckptKey, null);
   let baseCash, sinceRowid;
   if (ckpt && typeof ckpt.cashAfter === "number" && typeof ckpt.lastRowid === "number") {
     baseCash = ckpt.cashAfter;
@@ -22427,6 +22428,14 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
   /* [V33.862] ★호가창 확인★(obBuyCheck 주석) — 모든 진입 관문·크기 배수를 지난 실제 매수 직전, 현금·위험 엔진 ★앞★
      (호가로 줄이거나 키운 수량이 아래 위험 엔진·예산 상한을 다시 지난다 · 미루면 D1 현금 계산도 안 한다).
      미룸 = 이번 사이클만 사지 않음(다음 사이클에 신호가 다시 판단) · 실패·원천 없음 = 중립으로 그냥 산다. */
+  /* [V33.1027] 한 주만 사도 집중 한도를 넘으면 여기서 끝낸다 — 종전엔 호가 요청·현금 재계산(종목당 D1 약 10번)을 다 하고 맨 끝에서 거부했다(결과 같음) */
+  if ((market === "us" || market === "kr") && strategy !== "hedge" && !(signal && (signal.isInvLane || signal.isCore))) {
+    try {
+      if (!globalThis.__rvC || Date.now() - globalThis.__rvC.at > 600000) globalThis.__rvC = { at: Date.now(), v: await getState(DB, "risk_view", null) };
+      const _r1 = aladdinPreTradeCheck(globalThis.__rvC.v, market, symbol, price, cfg, false, true);
+      if (_r1) { (globalThis.__rvRej = globalThis.__rvRej || []).push({ mk: market, msg: symbol + " " + _r1 }); await logEvery(DB, "INFO", "riskpre:" + market + ":" + symbol, symbol, "BUY 거부 " + _r1 + " [V33.921]", 3600000); return cash; }
+    } catch (e) {}
+  }
   try {
     const _ob = await obBuyCheck(DB, market, symbol, price, signal, qty);
     if (_ob && !_ob.ok) { await logEvery(DB, "INFO", "ob:" + market + ":" + symbol, symbol, "BUY 호가 보류 [" + ((_ob.d && _ob.d.act) || "?") + "] " + ((_ob.d && _ob.d.why) || ""), 1800000); return cash; }
@@ -22547,7 +22556,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
     try {
       if (!globalThis.__rvC || Date.now() - globalThis.__rvC.at > 600000) globalThis.__rvC = { at: Date.now(), v: await getState(DB, "risk_view", null) };
       const _rw = aladdinPreTradeCheck(globalThis.__rvC.v, market, symbol, qty * price, cfg, false);
-      if (_rw) { (globalThis.__rvRej = globalThis.__rvRej || []).push({ mk: market, msg: symbol + " " + _rw }); await logEvery(DB, "INFO", "riskpre:" + market, symbol, "BUY 거부 " + _rw + " [V33.921]", 3600000); return cash; }
+      if (_rw) { (globalThis.__rvRej = globalThis.__rvRej || []).push({ mk: market, msg: symbol + " " + _rw }); await logEvery(DB, "INFO", "riskpre:" + market + ":" + symbol, symbol, "BUY 거부 " + _rw + " [V33.921]", 3600000); return cash; }
     } catch (e) {}
   }
   const gross = price * qty;
@@ -24801,6 +24810,21 @@ function ppValue(sh, px) {
    ④ 포트폴리오 구성·주문 전에 같은 위험 수치로 확인. 우리 판(값싼 판): AI 원장 보유를 시장별로 묶어 —
    비중·종목/섹터 집중(HHI) · 지수 대비 베타 · 연 변동성 · 1일 VaR/CVaR 95%(최근 250거래일 '지금 비중' 재현) · 과거 최악 1일/5일 재현 · 지수 −5/−10% 충격(베타).
    계산: 30분에 한 번(크론) · 보유 종목 일봉 사본(dtail) + 지수 일봉 캐시 · 결과 state "risk_view" 1행. 주문 전 확인(riskPreTradeCheck)은 이 행 + 메모리 보유로만(추가 D1 0). */
+/* [V33.1027] ★위험 한도 전용 업종표★ — SECTOR_GROUP_MAP 에 없는 종목이 전부 OTHER 한 업종으로 묶이고 거기에 지수 ETF 까지 더해져
+   한국 '섹터 집중 OTHER 43% > 35%' 로 종합 판단 매수가 매 사이클 거부됐다(12-29 라이브 · 보유 13종이 모두 OTHER). 한도(35%·15%)는 그대로, 업종만 바르게.
+   원천: 한국 = 네이버 증권 업종(2026-12-29 · 학습 대상 418종 전부) · 미국 = S&P 500 GICS(위키백과 표) + 편출 16종 손 배정. 부동산 → 금융 · 통신 → 기술 · 유틸리티·소재 → 원자재(기존 6묶음).
+   k = .KS · q = .KQ. 지수를 통째로 담는 ETF 는 'INDEX' — 한 종목·한 업종이 아니라 집중 한도에서 뺀다(비중은 POLICY 가 정한다). 다른 용도(성과 묶음·뉴스)는 종전 getSectorGroup 그대로. */
+const RISK_SEC_SRC = {
+  TECH: "000660k 000670k 000990k 005290q 005930k 007660k 007810k 009150k 011070k 017670k 018260k 020150k 022100k 030200k 030520q 031980q 032500q 032640k 033640q 034220k 035420k 035720k 036540q 036570k 036930q 039030q 042000q 042700k 046890q 053800q 058470q 060250q 064400k 064760q 067160q 067310q 074600q 078340q 078600q 082270q 084370q 089030q 091700q 092190q 095340q 095660q 098460q 101490q 104830q 108320k 112040q 131970q 140860q 166090q 181710k 192080k 194480q 195870k 204270q 213420q 222800q 225570q 232140q 240810q 248070k 251270k 252990q 259960k 263750q 267850k 293490q 307950k 336370k 348210q 353200k 357780q 376300q 377300k 402340k 403870q 425040q 462870k 489790k AAPL ACN ADBE ADI ADSK AKAM AMAT AMD ANET APH APP AVGO CDNS CDW CHTR CIEN CMCSA COHR CRM CRWD CSCO CTSH DDOG DELL DIS ECHO EPAM FFIV FICO FOX FOXA FSLR FTNT GDDY GEN GLW GOOG GOOGL HPE HPQ IBM INTC INTU IT JBL KEYS KLAC LITE LRCX LYV MCHP META MPWR MRVL MSFT MSI MU NFLX NOW NTAP NVDA NWS NWSA NXPI OKTA OMC ON ORCL PANW PLTR PSKY PTC Q QCOM ROP SMCI SNDK SNPS STX SWKS T TDY TEL TER TKO TMUS TRMB TTD TTWO TXN TYL VRSN VZ WBD WDAY WDC ZBRA",
+  FINANCE: "000370k 000400k 000540k 000810k 001200k 001450k 001510k 001720k 001750k 003470k 003530k 003540k 003690k 005830k 005940k 006800k 016360k 023590k 024110k 029780k 030210k 030610k 031210k 032190q 032830k 039490k 055550k 071050k 085620k 086790k 088350k 105560k 138040k 138930k 139130k 175330k 210980k 316140k 323410k ACGL AFL AIG AIZ AJG ALL AMP AMT AON APO ARE ARES AXP BAC BEN BLK BNY BRK-B BRO BX BXP C CB CBOE CBRE CCI CFG CINF CME COF COIN CPAY CPT CSGP DLR DOC EG EQIX ERIE ESS EXR FDS FIS FISV FITB FRT GL GPN GS HBAN HIG HOOD HST IBKR ICE INVH IRM IVZ JKHY JPM KEY KIM KKR L MA MAA MCO MET MRSH MS MSCI MTB NDAQ NTRS O PFG PGR PLD PNC PRU PSA PYPL REG RF RJF SBAC SCHW SPG SPGI STT SYF TFC TROW TRV UDR USB V VICI VMRK VTR WELL WFC WRB WTW WY XYZ",
+  HEALTH: "000100k 000250q 000520k 000640k 001060k 001630k 002620k 003090k 003850k 005250k 006280k 007390q 008490k 008930k 009420k 028300q 039200q 068270k 068760q 069620k 085660q 086900q 087010q 096530q 100120q 128940k 137310k 141080q 145020q 170900k 185750k 195940q 196170q 200130q 207940k 214150q 214370q 214450q 226950q 234080q 237690q 298380q 302440k 310210q 326030k 328130q 347850q 358570q A ABBV ABT ALGN AMGN BAX BDX BIIB BMY BSX CAH CI CNC COO COR CRL CVS DGX DHR DVA DXCM ELV EW GEHC GILD HCA HSIC HUM IDXX INCY IQV ISRG JNJ LH LLY MCK MDT MRK MRNA MTD PFE PODD REGN RMD RVTY SOLV STE SYK TECH TMO UHS UNH VRTX VTRS WAT WST ZBH ZTS",
+  CONSUMER: "000080k 000140k 000240k 000270k 001680k 001800k 002350k 002790k 003230k 003380q 003570k 003620k 003920k 003960k 004170k 004370k 005180k 005300k 005380k 005610k 005720k 005850k 006040k 007070k 007310k 007340k 007700k 008770k 009240k 009450k 009970k 011210k 012330k 013890k 015750k 017810k 018250k 018290q 018880k 020000k 021240k 023530k 025540k 026960k 030000k 031430k 032350k 033780k 034120k 034230k 035250k 035760q 035900q 036420q 039130k 041510q 051500q 051900k 065350q 066570k 069960k 073240k 079160k 081660k 084690k 090430k 093050k 097950k 105630k 111770k 114090k 122870q 136480k 139480k 161390k 161890k 192400q 192820k 204320k 214320k 253450q 257720q 267980q 271560k 278470k 280360k 282330k 284740k 352820k 383220k ABNB ADM AMZN APTV AZO BBY BF-B BG BKNG CAG CASY CCL CHD CL CLX CMG COST CPB CVNA DASH DECK DG DHI DLTR DPZ DRI EBAY EL EXPE F GIS GM GPC GRMN HAS HD HLT HRL HSY KDP KHC KMB KO KR KVUE LEN LOW LULU LVS MAR MCD MDLZ MGM MKC MNST MO NCLH NKE NVR ORLY PEP PG PHM PM POOL RCL RL ROST SBUX SJM STZ SYY TAP TGT TJX TPR TSCO TSLA TSN ULTA WMT WSM WYNN YUM",
+  INDUSTRIAL: "000120k 000150k 000500k 000720k 000880k 001040k 001120k 001250k 001440k 001740k 002020k 002320k 003070k 003490k 003550k 004150k 004490k 004800k 004990k 005440k 005960k 006260k 006360k 006400k 009540k 010120k 010140k 010780k 011200k 011760k 012450k 012630k 012750k 017800k 017960k 028050k 028260k 028670k 034020k 036830q 042660k 047040k 047050k 047810k 058610q 060370q 062040k 064350k 066970k 071970k 077970k 079550k 082740k 086280k 089590k 097230k 103590k 108490q 122900k 137400q 178320q 180640k 229640k 241560k 247540q 267250k 267260k 267270k 272210k 272450k 277810q 278280q 294870k 298020k 298040k 298690k 329180k 348370q 361610k 373220k 375500k 393890q 417200q 443060k 450080k 454910k 484870k ADP ALLE AME AOS AXON BA BLDR BR CARR CAT CHRW CMI CPRT CSX CTAS DAL DD DE DOV EFX EME EMR ETN EXPD FAST FDX FIX FTV GD GE GEV GNRC GWW HII HON HUBB HWM IEX IR ITW J JBHT JCI LDOS LHX LII LMT LUV MAS MMM NDSN NOC NSC ODFL OTIS PAYX PCAR PH PNR PWR RKLB ROK ROL RSG RTX SNA SWK TDG TT TXT UAL UBER UNP UPS URI VLTO VRSK VRT WAB WM XYL",
+  RESOURCES: "000210k 001230k 001430k 002240k 002380k 002710k 002960k 003030k 003240k 003670k 004000k 004020k 004430k 004690k 005070k 005420k 005490k 005810k 006120k 006650k 006840k 007690k 009830k 010060k 010130k 010950k 011170k 011780k 011790k 014680k 014820k 014830k 015760k 016380k 017940k 018670k 025900q 027410k 034730k 036460k 051600k 051910k 052690k 069260k 071320k 078930k 083650q 084010k 086520q 093370k 096770k 100090k 100840k 103140k 108670k 112610k 120110k 161000k 213500k 281740q 285130k 298000k 298050k 300720k 306200k 322000k 336260k 344820k 456040k 457190k 460860k AEE AEP AES ALB AMCR APA APD ATO AVY AWK BALL BKR CEG CF CMS CNP COP CRH CTVA CVX D DOW DTE DUK DVN ECL ED EIX EOG EQT ES ETR EVRG EXC EXE FANG FCX FE HAL IFF IP KMI LIN LNT LYB MLM MOS MPC NEE NEM NI NRG NUE OKE OXY PCG PEG PKG PNW PPG PPL PSX SHW SLB SO SRE STLD SW TPL TRGP VLO VMC VST WEC WMB XEL XLE XOM"
+};
+const RISK_SEC = (function () { const o = {}; for (const g in RISK_SEC_SRC) for (const x of RISK_SEC_SRC[g].split(" ")) o[/^[0-9A-Z]{6}[kq]$/.test(x) ? x.slice(0, 6) + (x[6] === "k" ? ".KS" : ".KQ") : x] = g; return o; })();
+const RISK_INDEX_ETF = new Set(["SPY", "VOO", "IVV", "VTI", "QQQ", "069500.KS", "102110.KS", "278530.KS"]);
+function riskSector(symbol, cfg) { return RISK_INDEX_ETF.has(symbol) ? "INDEX" : RISK_SEC[symbol] || getSectorGroup(symbol, cfg) || "OTHER"; }
 const RISK = { look: 250, maxName: 0.15, maxSector: 0.35, idx: { us: "^GSPC", kr: "^KS11" } };
 function _riskStats(port, idx) {
   const n = port.length; if (n < 30) return null;
@@ -24823,7 +24847,7 @@ async function riskEngineRun(env) {
     const syms = Object.keys(agg);
     const st = syms.length ? await getStates(DB, syms.map(function (x) { return "quote:" + x; }).concat(syms.map(function (x) { return "dtail:" + x; }))) : {};
     let inv = 0; const pos = [];
-    for (const sym of syms) { const q = st["quote:" + sym], px = (q && (q.regPrice > 0 ? q.regPrice : q.price)) || agg[sym].avg, mv = px * agg[sym].qty; inv += mv; pos.push({ s: sym, mv: mv, hedge: agg[sym].hedge, sec: agg[sym].hedge ? "HEDGE" : (getSectorGroup(sym, cfg) || "OTHER"), d: st["dtail:" + sym] }); }
+    for (const sym of syms) { const q = st["quote:" + sym], px = (q && (q.regPrice > 0 ? q.regPrice : q.price)) || agg[sym].avg, mv = px * agg[sym].qty; inv += mv; pos.push({ s: sym, mv: mv, hedge: agg[sym].hedge, sec: agg[sym].hedge ? "HEDGE" : riskSector(sym, cfg), d: st["dtail:" + sym] }); }
     const c0 = _num(cash[mk], 0), eq = c0 + inv;
     if (!(eq > 0)) { out.mk[mk] = { eq: 0 }; continue; }
     pos.sort(function (a, b) { return b.mv - a.mv; });
@@ -24880,8 +24904,8 @@ async function riskEngineRun(env) {
     if (port && idxR && S && S.beta != null) { const d2 = port.map(function (x, i) { return x - S.beta * idxR[i]; }), m2 = d2.reduce(function (a, b) { return a + b; }, 0) / d2.length; te = +(Math.sqrt(d2.reduce(function (a, b) { return a + (b - m2) * (b - m2); }, 0) / (d2.length - 1)) * Math.sqrt(252) * 100).toFixed(2); }
     if (S) { scen.push({ nm: "과거 최악 1일 재현", pct: S.worst1d }); scen.push({ nm: "과거 최악 5일 재현", pct: S.worst5d }); }
     const flags = [];
-    pos.forEach(function (p) { if (p.w > RISK.maxName && !p.hedge) flags.push("종목 집중 " + p.s + " " + (p.w * 100).toFixed(1) + "% > " + RISK.maxName * 100 + "%"); });   // [V33.924] 1위만 보던 것 → 전부
-    for (const k in secW) if (k !== "HEDGE" && secW[k] > RISK.maxSector) flags.push("섹터 집중 " + k + " " + (secW[k] * 100).toFixed(1) + "% > " + RISK.maxSector * 100 + "%");
+    pos.forEach(function (p) { if (p.w > RISK.maxName && !p.hedge && p.sec !== "INDEX") flags.push("종목 집중 " + p.s + " " + (p.w * 100).toFixed(1) + "% > " + RISK.maxName * 100 + "%"); });   // [V33.924] 1위만 보던 것 → 전부
+    for (const k in secW) if (k !== "HEDGE" && k !== "INDEX" && secW[k] > RISK.maxSector) flags.push("섹터 집중 " + k + " " + (secW[k] * 100).toFixed(1) + "% > " + RISK.maxSector * 100 + "%");
     out.mk[mk] = { eq: Math.round(eq), invested: +(inv / eq * 100).toFixed(1), n: pos.length, hhi: +hhi.toFixed(3),
       top: pos.slice(0, 40).map(function (p) { return { s: p.s, w: +(p.w * 100).toFixed(2), sec: p.sec }; }),
       sectors: Object.keys(secW).map(function (k) { return { k: k, w: +(secW[k] * 100).toFixed(1) }; }).sort(function (a, b) { return b.w - a.w; }),
@@ -24916,9 +24940,9 @@ async function riskEngineRun(env) {
   return out;
 }
 /* 주문 전 확인 — 이번 매수 뒤 한 종목 > 15% · 한 섹터 > 35%(그 시장 총자산 대비)면 막는다. 헤지·인버스는 제외. 위험 통제(성적 관문 아님). */
-function aladdinPreTradeCheck(rv, market, symbol, addValue, cfg, isHedge) {
+function aladdinPreTradeCheck(rv, market, symbol, addValue, cfg, isHedge, peek) {   // peek = 미리 보기(누적에 안 넣는다)
   if (isHedge || !rv || !rv.mk || !rv.mk[market] || !(rv.mk[market].eq > 0)) return null;
-  const M = rv.mk[market], eq = M.eq, sec = getSectorGroup(symbol, cfg) || "OTHER";
+  const M = rv.mk[market], eq = M.eq, sec = riskSector(symbol, cfg);
   /* [V33.924] ① 모든 보유 비중(w) ② 이 행 뒤에 이미 낸 매수 누적(같은 사이클에 같은 섹터 다섯 건이 각각 통과하던 것) ③ 행이 90분 넘게 묵었으면 한도 ×0.8(보수) */
   /* [V33.925] 누적은 '이 행 뒤' 매수만 — 다른 아이솔레이트가 새 행을 읽으면(rv.ts 변경) 비운다(새 행에 이미 든 체결을 두 번 세던 것) */
   if (!globalThis.__rvAdd || globalThis.__rvAdd.__ts !== rv.ts) globalThis.__rvAdd = { __ts: rv.ts };
@@ -24926,9 +24950,12 @@ function aladdinPreTradeCheck(rv, market, symbol, addValue, cfg, isHedge) {
   const lim = rv.ts && Date.now() - rv.ts > 90 * 60000 ? 0.8 : 1;
   const curW = M.w && M.w[symbol] != null ? M.w[symbol] / 100 : ((M.top || []).filter(function (t) { return t.s === symbol; })[0] || { w: 0 }).w / 100;
   const cs = (M.sectors || []).filter(function (t) { return t.k === sec; })[0];
-  const wName = curW + (_num(am.s[symbol], 0) + addValue) / eq, wSec = (cs ? cs.w / 100 : 0) + (_num(am.k[sec], 0) + addValue) / eq;
+  /* [V33.1027] 행의 업종 합과 '지금 업종표로 다시 더한 합' 중 큰 쪽 — 업종표가 바뀐 직후 옛 행(업종 이름이 다름)이 한도를 비워 보이지 않게 */
+  let _sw = 0; for (const x in (M.w || {})) if (riskSector(x, cfg) === sec) _sw += _num(M.w[x], 0) / 100;
+  const wName = curW + (_num(am.s[symbol], 0) + addValue) / eq, wSec = Math.max(cs ? cs.w / 100 : 0, _sw) + (_num(am.k[sec], 0) + addValue) / eq;
   if (wName > RISK.maxName * lim) return "ALADDIN 종목 집중 " + (wName * 100).toFixed(1) + "% > " + (RISK.maxName * lim * 100).toFixed(0) + "%";
   if (wSec > RISK.maxSector * lim) return "ALADDIN 섹터 집중 " + sec + " " + (wSec * 100).toFixed(1) + "% > " + (RISK.maxSector * lim * 100).toFixed(0) + "%";
+  if (peek) return null;
   am.s[symbol] = _num(am.s[symbol], 0) + addValue; am.k[sec] = _num(am.k[sec], 0) + addValue;   // 통과 = 낼 매수로 셈
   return null;
 }

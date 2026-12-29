@@ -7,3 +7,6 @@
 출처 통계청	Source: Statistics Korea
 출처 한국은행	Source: Bank of Korea
 ※ 시장금리는 1시간, 발표 지표는 6시간마다 다시 확인합니다. 참고용이므로 공식 사이트에서 확인하세요.	※ Market yields are rechecked hourly, released indicators every 6 hours. For reference only — check official sources.
+⚠ 새 발표분 수신 대기 — 공식 원천 재시도 중	⚠ Awaiting the new release — retrying the official source
+지수 ETF	Index ETF
+과거 일봉을 지금 비중으로 다시 계산한 값입니다(미래 보장 아님). 지수 충격은 베타로 추정 · 헤지(인버스)와 지수 ETF는 집중 한도에서 뺍니다.	Past daily prices recomputed with current weights (no guarantee of the future). Index shocks are estimated from beta · hedges (inverse) and index ETFs are excluded from concentration limits.
