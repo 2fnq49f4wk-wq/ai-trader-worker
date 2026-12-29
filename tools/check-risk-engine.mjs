@@ -67,5 +67,9 @@ ok(/"risk_breach"/.test(R2) && /__rvRej/.test(S), "위반 이력(사후 + 주문
   const cb = new Function("setState", "DB", "return " + S.slice(j, k + 1)); let got = null; cb((_, key, v) => { got = [key, v]; }, null)({ price: 15.9, prevClose: 15.4, history: [15.4, 15.9], marketTime: 1 });
   ok(got && got[0] === "vix" && got[1].value === 15.9 && got[1].ts > 0, "VIX 저장(지수 받기 함수의 실제 모양)");
   ok(/vix\.value > 0 && Date\.now\(\) - _num\(vix\.ts, 0\) < 5 \* 86400000/.test(S), "닷새 넘은 VIX 는 안 쓴다"); }
+// [V33.1037] 총자산의 현금 = 거래 원장으로 센 값. state "cash" 는 초기화 때 적힌 처음 자금이라 비중이 절반으로 보이고 한도가 2배 느슨했다
+{ const R = S.slice(S.indexOf("async function riskEngineRun(env)"), S.indexOf("async function riskEngineRun(env)") + 14000);
+  ok(/cash\.us = await computeCashFromTrades\(DB, "us", cfg\); cash\.kr = await computeCashFromTrades\(DB, "kr", cfg\)/.test(R), "총자산 = 원장 현금 + 보유");
+  ok(!/getState\([^,]+, "cash"/.test(R), "초기 자금(state cash)을 현금으로 쓰지 않는다"); }
 if (bad) { console.log("\n리스크 엔진 계약 위반 " + bad + "건 — 배포 차단"); process.exit(1); }
 console.log("✓ 리스크 엔진(알라딘식) 계약 통과");

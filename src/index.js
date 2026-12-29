@@ -3088,7 +3088,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1036";
+const _BUILD_VER = "V33.1037";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -6171,7 +6171,7 @@ async function collectLLMContext(DB, env, market) {
   const positions = await DB.prepare(
     "SELECT symbol, strategy, qty, avg_price FROM positions WHERE market = ?"
   ).bind(market).all();
-  const cashState = await getState(DB, "cash", {});
+  const cashState = {}; cashState[market] = await computeCashFromTrades(DB, market, cfg);   // [V33.1037] 초기 자금이 아니라 원장 현금
 
   const signalStats = await getState(DB, "signal_stats", {});
   const _slimSig = function(s) {
@@ -24834,7 +24834,10 @@ function _riskStats(port, idx) {
 async function riskEngineRun(env) {
   const DB = env.DB, now = Date.now();
   const cfg = migrateCfgToMarkets(Object.assign({}, DEFAULT_CFG, await getState(DB, "cfg", {})));
-  const cash = (await getState(DB, "cash", {})) || {}, out = { ts: now, ver: 1, mk: {} };
+  /* [V33.1037] ★진짜 현금★ — 종전 state "cash" 는 초기화할 때 한 번 적힌 처음 자금(10만 달러·1억 원)이라, 산 만큼 줄지 않아 총자산이 약 2배 → 비중이 절반으로 보이고
+     한 종목 15%·한 업종 35% 한도가 실제로는 약 30%·70% 에서야 걸렸다(12-29 라이브: 미국 205,189 로 계산 · 실제 107,554). 거래 원장으로 센 현금을 쓴다. */
+  const cash = {}; cash.us = await computeCashFromTrades(DB, "us", cfg); cash.kr = await computeCashFromTrades(DB, "kr", cfg);
+  const out = { ts: now, ver: 1, mk: {} };
   for (const mk of ["us", "kr"]) {
     const rows = ((await DB.prepare("SELECT symbol, strategy, qty, avg_price, meta FROM positions WHERE market = ?").bind(mk).all()) || {}).results || [];
     /* [V33.924] 헤지 = strategy hedge ★또는★ 국면 인버스 차선(meta.invLane) · 한 종목의 모든 행이 헤지일 때만 헤지(섞이면 일반) — 종전엔 인버스 차선이 집중 한도에 섞였다 */
@@ -37914,7 +37917,6 @@ async function handleRequest(request, env, ctx, _inner) {
       await env.DB.prepare("DELETE FROM positions").run();
       await env.DB.prepare("DELETE FROM logs").run();
       await env.DB.prepare("DELETE FROM state WHERE k NOT LIKE 'quote:%' AND k NOT LIKE 'index:%' AND k NOT LIKE 'daily:%'").run();
-      await setState(env.DB, "cash", { us: cfg.initialCashUS, kr: cfg.initialCashKR, cm: cfg.initialCashCM });
       await setState(env.DB, "deposits", sleeveZeros());   // Codex E-3 → V33.350: 목록을 한 곳에서
       await setState(env.DB, "outflows", { us: 0, kr: 0 });
       // TWR 초기화 — 전체 삭제(NOT LIKE) 시 twr:* 키도 지워지지만, 명시적으로 초기 상태를 심어 둔다.
@@ -38004,10 +38006,7 @@ async function handleRequest(request, env, ctx, _inner) {
       await env.DB.prepare("DELETE FROM positions WHERE market = ?").bind("cm").run();
       await env.DB.prepare("DELETE FROM trades WHERE market = ?").bind("cm").run();
       await env.DB.prepare("DELETE FROM state WHERE k = ?").bind("cash_ckpt:cm").run();
-      // cm 현금만 초기금액으로 복원 (us/kr는 그대로 보존)
-      const cash = await computeAllCash(env.DB, cfg);
-      cash.cm = cfg.initialCashCM;
-      await setState(env.DB, "cash", cash);
+      // 현금은 거래 원장으로 다시 센다(cm 거래가 없으면 초기금액)
       // [V8.9] 오늘 거래 마킹도 해제 → RESET 직후 "지금 실행"으로 바로 재매수 가능.
       try { await env.DB.prepare("DELETE FROM state WHERE k = ?").bind("cm_last_trade").run(); } catch (e) {}
       await log(env.DB, "INFO", null, "[CM] RESET — 원자재 포지션/거래 초기화, cm현금=" + cfg.initialCashCM);
