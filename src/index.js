@@ -3092,7 +3092,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1027";
+const _BUILD_VER = "V33.1028";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -25710,12 +25710,13 @@ async function ovnSweepAll(env) {
     let px = null, src = null, pair = null;
     if (hl) { px = hl.px; src = "hl"; pair = hl.pair; }
     else { if (L.length === 1 && L[0].sp > 0.015) continue; px = _ovnMed(L.map(function (x) { return x.px; })); const best = L.slice().sort(function (a, b) { return PRI[a.src] - PRI[b.src]; })[0]; src = best.src; pair = best.pair; }
-    stmts.push(DB.prepare("UPDATE state SET v = json_set(v, '$.ovn', ?2, '$.ovnPct', (?2 / json_extract(v, '$.price') - 1) * 100, '$.ovnTs', ?3, '$.ovnBase', json_extract(v, '$.price'), '$.ovnSrc', ?4, '$.ovnPair', ?5, '$.ovnN', ?6), updated_ts = ?3 WHERE k = ?1 AND json_valid(v) AND json_extract(v, '$.price') > 0")
+    stmts.push(DB.prepare("UPDATE state SET v = json_set(v, '$.ovn', ?2, '$.ovnPct', (?2 / json_extract(v, '$.price') - 1) * 100, '$.ovnTs', ?3, '$.ovnBase', json_extract(v, '$.price'), '$.ovnSrc', ?4, '$.ovnPair', ?5, '$.ovnN', ?6) WHERE k = ?1 AND json_valid(v) AND json_extract(v, '$.price') > 0")
       .bind("quote:" + y, Math.round(px * 10000) / 10000, now, src, pair, L.length));
   }
   for (let i = 0; i < stmts.length; i += 100) { try { await DB.batch(stmts.slice(i, i + 100)); } catch (e) {} }
   return stmts.length;
 }
+/* [V33.1028] 위 ovn 쓰기도 updated_ts 를 안 건드린다 — V33.1017 이 네이버 쪽만 고쳐, 토큰 시세가 있는 큰 종목은 2분마다 '방금 썼다' 로 찍혀 정규 시세가 계속 버려졌다(감시 표본이 바로 그 큰 종목 40개 → '낡음 quote_us 9~12분') */
 /* 미국 전 종목 네이버 시세 → 데이마켓(ovn) 값 기록 · (opts.fill) 시간외·정규 2차 원천으로도 쓴다. 반환: 기록 수 */
 async function usNaverSweep(env, opts) {
   const DB = env.DB, cfg = migrateCfgToMarkets(Object.assign({}, DEFAULT_CFG, await getState(DB, "cfg", {})));
@@ -60796,13 +60797,15 @@ export default {
     //   가격/원자재 갱신이 산발적으로 실패했음(특히 정규장 1분 갱신).
     //   → 단일 promise 안에서 "순차" 실행해 각 사이클이 자기 예산을 온전히 쓰게 한다.
     const __cronStart = Date.now();
+    /* [V33.1028] 분 박자는 ★예약된 시각★으로 — 앞의 D1 읽기나 시작이 늦어 분이 넘어가면 그 회차가 통째로 빠졌다(12-29 01:17Z 위험 계산 30분 공백) */
+    const __mn = new Date(event && event.scheduledTime > 0 ? event.scheduledTime : __cronStart).getUTCMinutes();
     try { ctx.waitUntil(liveQuoteKick(env, ctx, __cronStart).catch(function () {})); } catch (e) {}
-    try { if (new Date().getUTCMinutes() % 10 === 7) ctx.waitUntil(divDaily(env).catch(function () {})); } catch (e) {}   // [V33.1001] 배당 입금(시장마다 하루 한 번)
-    try { if (new Date().getUTCMinutes() % 10 === 4) ctx.waitUntil(eqhDaily(env).catch(function () {})); } catch (e) {}   // [V33.854] AI 계좌 총자산 하루 기록(마감 뒤 한 번)   // [V33.848] 한국 5초 · 미국 10초 화면용 시세(DB 쓰기 없음)
-    try { if (new Date().getUTCMinutes() % 10 === 6) ctx.waitUntil(propicksDaily(env).catch(function () {})); } catch (e) {}
-    try { if (new Date().getUTCMinutes() % 5 === 2) ctx.waitUntil(asiaAiRun(env).catch(function () {})); } catch (e) {}
+    try { if (__mn % 10 === 7) ctx.waitUntil(divDaily(env).catch(function () {})); } catch (e) {}   // [V33.1001] 배당 입금(시장마다 하루 한 번)
+    try { if (__mn % 10 === 4) ctx.waitUntil(eqhDaily(env).catch(function () {})); } catch (e) {}   // [V33.854] AI 계좌 총자산 하루 기록(마감 뒤 한 번)   // [V33.848] 한국 5초 · 미국 10초 화면용 시세(DB 쓰기 없음)
+    try { if (__mn % 10 === 6) ctx.waitUntil(propicksDaily(env).catch(function () {})); } catch (e) {}
+    try { if (__mn % 5 === 2) ctx.waitUntil(asiaAiRun(env).catch(function () {})); } catch (e) {}
     try { ctx.waitUntil(asiaDailyRun(env).catch(function () {})); } catch (e) {}   // [V33.959] 일본·중국 일봉 요약(목록 선그래프·RSI·거래량) — 하루 한 바퀴   // [V33.943] 아시아 AI(일본·중국 각각) — 장 밖이면 I/O 0
-    try { if (new Date().getUTCMinutes() % 30 === 17) ctx.waitUntil(riskEngineRun(env).catch(function () {})); } catch (e) {}   // [V33.921] 리스크 엔진(알라딘식) 30분마다 1행   // [월간 포트폴리오 · 섀도] 마감 뒤 하루 한 번 평가(실전 장부 무관 · D1 쓰기 시장당 ≤1/일)
+    try { if (__mn % 30 === 17) ctx.waitUntil(riskEngineRun(env).catch(function () {})); } catch (e) {}   // [V33.921] 리스크 엔진(알라딘식) 30분마다 1행   // [월간 포트폴리오 · 섀도] 마감 뒤 하루 한 번 평가(실전 장부 무관 · D1 쓰기 시장당 ≤1/일)
     __sleepAccumMs = 0;  // [실시간] invocation 시작마다 sleep 누적 초기화
     cycMemoReset();      // [V33.170] 사이클 상수 캐시 초기화 — warm isolate 의 옛 값을 물려받지 않는다
     let __usageCalib = USAGE_LIMITS_DEFAULT.cpuCalibration;

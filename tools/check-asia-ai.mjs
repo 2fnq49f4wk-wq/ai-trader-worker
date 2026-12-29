@@ -9,7 +9,7 @@ const a = S.indexOf("const ASIA_AI = {"), b = S.indexOf("async function asiaAiRu
 ok(a > 0 && b > a && e > b, "아시아 AI 코드 자리");
 const run = S.slice(b, e);
 ok(!/DB\.prepare|getState\(|setState\(/.test(S.slice(a, e)), "아시아 AI: D1 읽기·쓰기 없음");
-ok(/new Date\(\)\.getUTCMinutes\(\) % 5 === 2\) ctx\.waitUntil\(asiaAiRun\(env\)/.test(S), "cron 5분마다 1번");
+ok(/__mn % 5 === 2\) ctx\.waitUntil\(asiaAiRun\(env\)/.test(S), "cron 5분마다 1번");
 ok(/if \(!open && !closeMark\) continue;/.test(run) && run.indexOf("if (!open && !closeMark) continue;") < run.indexOf("M.get("), "장 밖이면 R2 도 안 읽는다");
 ok(/M\.put\("asia_ai\/" \+ g \+ "\.json"/.test(run) && /PUB\.put\("pub\/f\/ai_" \+ g \+ "\.js"/.test(run) && /s-maxage=60/.test(run), "상태 R2 1개 · 화면용 R2 1개(CDN 60초)");
 ok(/executeBuy\(/.test(S.slice(a, e)) === false, "미국·한국 매매 경로(executeBuy)를 쓰지 않는다");
