@@ -3088,7 +3088,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1034";
+const _BUILD_VER = "V33.1035";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -27716,8 +27716,9 @@ async function runTradingCycle(env) {
           indexJobs.push(
             fetchIndexDaily("^VIX")
               .then(function(d){
-                if (d && d.closes && d.closes.length) {
-                  return setState(DB, "vix", { value: d.closes[d.closes.length - 1], ts: Date.now() });
+                /* [V33.1035] fetchIndexDaily 는 price/history 를 준다 — 종전 d.closes 는 없는 칸이라 "vix" 가 한 번도 저장되지 않았다(VIX 관문이 전부 0 으로 잠자던 원인) */
+                if (d && d.price > 0) {
+                  return setState(DB, "vix", { value: d.price, ts: Date.now() });
                 }
               })
               .catch(function(e){ return log(DB, "WARN", "^VIX", "vix fetch fail: " + e.message); })
@@ -28208,7 +28209,7 @@ async function runTradingCycle(env) {
       //   고변동(불안) → 축소(손실 방어), 저변동(안정) → 약한 부스트(기회). crashGate.sizeScale에 통합.
       try {
         const vix = await _pVix;
-        if (vix && typeof vix.value === "number" && vix.value > 0) {
+        if (vix && typeof vix.value === "number" && vix.value > 0 && Date.now() - _num(vix.ts, 0) < 5 * 86400000) {   // 닷새 넘게 못 받은 값은 쓰지 않는다(연휴 4일까지)
           let vScale = 1.0, vNote = "";
           if (vix.value >= 35)      { vScale = 0.4; vNote = "EXTREME"; }
           else if (vix.value >= 28) { vScale = 0.6; vNote = "HIGH"; }

@@ -62,5 +62,10 @@ ok(/p\.proxy = true/.test(R2) && /missing: pos\.filter/.test(R2), "일봉 없는
 ok(/pos\.forEach\(function \(p\) \{ if \(p\.w > RISK\.maxName && !p\.hedge && p\.sec !== "INDEX"\)/.test(R2), "한도 경고 = 모든 종목");
 ok(/2026 하반기 급락 재현/.test(R2) && /te = \+\(Math\.sqrt/.test(R2), "과거 구간 시나리오 · 추적오차");
 ok(/"risk_breach"/.test(R2) && /__rvRej/.test(S), "위반 이력(사후 + 주문 전 거부) 1행 링");
+// [V33.1035] VIX 가 한 번도 저장되지 않던 것 — 지수 받기 함수가 주는 칸(price)으로 저장하는지 실제로 돌려 본다
+{ const i = S.indexOf('fetchIndexDaily("^VIX")'), j = S.indexOf("function(d){", i), k = S.indexOf("})\n", j);
+  const cb = new Function("setState", "DB", "return " + S.slice(j, k + 1)); let got = null; cb((_, key, v) => { got = [key, v]; }, null)({ price: 15.9, prevClose: 15.4, history: [15.4, 15.9], marketTime: 1 });
+  ok(got && got[0] === "vix" && got[1].value === 15.9 && got[1].ts > 0, "VIX 저장(지수 받기 함수의 실제 모양)");
+  ok(/vix\.value > 0 && Date\.now\(\) - _num\(vix\.ts, 0\) < 5 \* 86400000/.test(S), "닷새 넘은 VIX 는 안 쓴다"); }
 if (bad) { console.log("\n리스크 엔진 계약 위반 " + bad + "건 — 배포 차단"); process.exit(1); }
 console.log("✓ 리스크 엔진(알라딘식) 계약 통과");
