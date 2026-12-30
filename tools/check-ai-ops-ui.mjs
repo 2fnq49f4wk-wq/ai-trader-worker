@@ -133,6 +133,12 @@ check(ctx.newsSafeUrl('javascript:alert(1)') === null && ctx.newsSafeUrl('data:t
   '뉴스 링크가 실행 가능한 프로토콜을 거부한다', '뉴스 링크가 실행 가능한 URL을 허용한다');
 check(ctx.newsSafeUrl('https://example.com/news?a=1&b=2') === 'https://example.com/news?a=1&b=2',
   '정상 원문 링크는 보존한다', '정상 뉴스 링크를 막았다');
+evaluateBetween('  function _newsSplit(title, link)', '  function _newsHost(u)');
+{ const g = 'https://news.google.com/rss/articles/x', J = ctx._newsJunk, S = ctx._newsSplit;   // [V33.1041]
+  check(['(WFC) Trading Advice (WFC:CA) - Stock Traders Daily','NVDA Dec 2026 127.000 call (NVDA261230C00127000) Stock Price, News, Quote &amp; History - Yahoo! Finance Canada','AbbVie (ABBV) Up 0.6%: GF Value $232.61 vs $295.04 - GuruFocus','Wex (WEX) Stock Price, Chart &amp; Analysis - www.debelegger.nl'].every(J)
+    && !['Nvidia Stock (NVDA) Falls 1.2% as Chip Stocks Slide (Dec 29) - Gotrade','JNJ Advances $5.5B Talc Settlement as Plaintiffs Agree - GuruFocus','Why Analysts Raised Their Tesla Stock Price Targets','Investors call (AAPL) earnings strong'].some(J)
+    && S('Futures Rise; Five Stocks Near Buy Points - Investor&#39;s Business Daily', g).s === "Investor's Business Daily" && S('S&amp;P 500 falls - again', 'https://a.com/x').t === 'S&P 500 falls - again',
+    '뉴스: 시세 페이지·자동 생성 글만 빼고 실제 언론사를 출처로 보인다', '★뉴스 거르기가 정상 기사를 버리거나 출처를 잘못 뗀다★'); }
 check(html.includes('escapeHtml(pub)') && html.includes('rel="noopener noreferrer"'),
   '뉴스 날짜를 이스케이프하고 원문 탭을 분리한다', '뉴스 외부 데이터가 HTML/오프너 경계를 넘는다');
 ctx.LUXR = {state:()=>'on'};

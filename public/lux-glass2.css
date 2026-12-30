@@ -972,3 +972,8 @@ html:not([data-theme="light"]) body #page-positions :is(.page-title,.lxp-sub,.lx
 }
 html[data-theme="light"] body #page-positions #pzTabs button:is(.on,.active,[aria-selected="true"],[aria-pressed="true"]),html[data-theme="light"] body #page-positions #pzTabs button:is(.on,.active,[aria-selected="true"],[aria-pressed="true"]) *{color:#04110d!important;opacity:1}
 html:not([data-theme="light"]) body #page-positions :is(.port-pnl-caption,.pz-cf,.pz-cf *,.pza-lh,.pza-lh *,.pza-dc span,.pza-dc small,.pz-dc span,.pz-dc small,.port-meta-label){color:#aeb7c6!important}
+/* ══ [V33.1041] 뉴스·환율 디테일 — 어두운·글라스에서 묻히던 시간·수집 시각·요약 · 폰 분야 칩 줄 끝이 칼로 자른 듯 끊기던 것 ══ */
+html:not([data-theme="light"]) body #page-macro :is(.nw .news-pub,.nw .news-pub *:not(.news-dot),#newsStamp,.market-stamp){color:#aeb7c6!important;opacity:1}
+html:not([data-theme="light"]) body #page-macro .nw-ds{opacity:.86}
+@media (hover:hover){body #page-macro a.nw:hover .news-title{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}}
+@media (max-width:760px){body #page-macro .news-pulse{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}}
