@@ -985,3 +985,9 @@ html body #tradeLog .tl-dt{grid-template-columns:repeat(auto-fill,minmax(168px,1
 html body #tradeLog .tl-dt>div:first-child dd{white-space:nowrap}
 @media (max-width:440px){html body #tradeLog .tl-dt{grid-template-columns:auto auto}html body #tradeLog .tl-day h3{gap:8px;padding:12px 14px}}
 html body #page-trades :is(.pc2-v,.tc-lbl,#tcLabel){font-family:inherit;font-variant-numeric:tabular-nums}
+/* [V33.1043] 종목 상세 — 고정 제목줄이 투명 유리라 스크롤하면 목록 글자가 제목·검색칸과 겹쳤다(다크·글라스). 불투명하게 · 굴절 필터는 뺀다 */
+html:not([data-theme="light"]) body #page-detail .page-header{background:rgb(13,18,34)!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body #page-detail .detail-browse .wl-name{padding-right:2px}
+html body #page-detail .detail-browse .wl-ext{white-space:nowrap}
+html[data-theme="light"] body #page-detail .aipick-title .lux-ico{--lux-star-b:#5a6c85;--lux-star-f:#5a6c85}
+@media (max-width:760px){html body #page-detail .page-header{flex-wrap:nowrap!important}html body #page-detail .page-header .page-title{white-space:nowrap;flex:none}html body #page-detail .page-header .page-actions{flex:1 1 auto;min-width:0;justify-content:flex-end}html body #page-detail #detailSearch{flex:0 1 200px;min-width:0}}

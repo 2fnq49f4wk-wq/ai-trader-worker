@@ -7,6 +7,8 @@ ok(/id="tradeLog"/.test(H) && /trade-log\.js\?v=/.test(H) && /renderTradeLog\(\)
 ok(!/id="(tradesBox|allTradesBox)"/.test(H), "같은 표 두 개로 돌아가지 않았다");
 ok(/isPage\('trades'\)\) return;\s*\n\s*window\.luxTrades\.render/.test(H), "거래 기록 화면이 열려 있을 때만 그린다");
 ok(/function tradesForCsv[\s\S]{0,200}__allTradesCache/.test(H), "CSV 받기도 이미 받은 자료를 먼저 쓴다");
+ok(/function renderTradeCalendar\(\)\{\s*if \(!tlTabOn\('cal'\)\) return;/.test(H) && /function renderPnlCurve\(\) \{\s*if \(!tlTabOn\('pnl'\)\) return;/.test(H) && /if \(H\.tab\) H\.tab\(\)/.test(J), "달력·손익 그래프는 그 탭이 보일 때만 그리고, 탭을 누르면 바로 그린다");
+{ const G = readFileSync("public/lux-glass2.css", "utf8"), Q = readFileSync("public/lux-liquid.js", "utf8"); ok(/#page-detail \.page-header\{background:rgb\(/.test(G) && !/querySelector\("#page-detail \.page-header"\)/.test(Q), "종목 상세 제목줄은 불투명(스크롤한 목록 글자가 겹치지 않는다)"); }
 const els = {}; const mk = () => ({ innerHTML: "", value: "", classList: { toggle() {} }, setAttribute() {}, getAttribute() { return ""; }, addEventListener(k, f) { this["on" + k] = f; }, querySelectorAll() { return []; } });
 globalThis.window = {}; globalThis.localStorage = { getItem: () => null };
 globalThis.document = { getElementById: id => els[id] || (els[id] = mk()), querySelector: () => null, createElement: mk };

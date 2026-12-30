@@ -37,6 +37,9 @@ lg-glass{contain:strict}
 .m-tabbar.lg-shrink{transform:scale(.9) translateY(6px)}
 html:not([data-theme="light"]) body .m-tabbar.is-refracting,html:not([data-theme="light"]) body .m-appbar.is-refracting{background:rgba(10,14,28,.58)!important;background-image:none!important}
 html[data-theme="light"] body .m-tabbar.is-refracting,html[data-theme="light"] body .m-appbar.is-refracting{background:rgba(255,255,255,.62)!important;background-image:none!important}
+/* [V33.1043] 하단 메뉴 이름과 뒤로 지나가는 종목 이름이 겹쳐 읽기 어려웠다 — 바탕만 진하게(가장자리 굴절은 그대로) */
+html:not([data-theme="light"]) body .m-tabbar.m-tabbar.is-refracting{background:rgba(10,14,28,.95)!important}
+html[data-theme="light"] body .m-tabbar.is-refracting:is(.m-tabbar,#_x,#_x #_x){background:rgba(248,251,255,.96)!important}
 @media (prefers-reduced-motion:reduce){.m-tabbar.lg-shrink{transform:none}}
 /* [V33.883] Zettersten/skills liquid-glass(MIT) 4층 구성의 '스페큘러 층' — 위 가장자리 밝은 안쪽 빛 · 아래 옅은 빛(선이 아니라 안쪽 반사) · 굴절 중인 사이드바·머리 */
 html body nav.sidebar.is-refracting,html body #page-detail .page-header.is-refracting{isolation:isolate;

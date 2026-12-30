@@ -95,8 +95,8 @@
     function go() {
       if (done) return; var tb = D.querySelector(".m-tabbar"), ab = D.querySelector(".m-appbar"); if (!tb && !ab && !D.querySelector("nav.sidebar")) return; done = true;
       // [V33.883] 데스크톱 사이드바·종목 상세 머리(위로 화면이 지나감)도 실제 화면 굴절(사용자 11/27)
-      var sb = D.querySelector("nav.sidebar"), dh = D.querySelector("#page-detail .page-header");
-      [[tb, "1.3", "0.5", "0.08"], [ab, "1", "0.5", "0.06"], [sb, "1.2", "0", "0.08"], [dh, "1", "0", "0.06"]].forEach(function (x) { var el = x[0]; if (!el) return;
+      var sb = D.querySelector("nav.sidebar");   // [V33.1043] 종목 상세 머리는 뺐다 — 투명해서 목록 글자가 제목·검색칸과 겹쳐 보였다
+      [[tb, "1.3", "0.5", "0.08"], [ab, "1", "0.5", "0.06"], [sb, "1.2", "0", "0.08"]].forEach(function (x) { var el = x[0]; if (!el) return;
         el.setAttribute("data-refract", x[1]); el.setAttribute("data-refract-blur", x[2]); el.setAttribute("data-refract-dispersion", x[3]); el.setAttribute("data-refract-magnify", "0.03"); });
       var sc = D.createElement("script"); sc.src = "/vendor/liquid-refraction.js?v=1"; sc.defer = true; D.head.appendChild(sc);
       // 탭바: 아래로 스크롤하면 줄고(내용에 집중) 위로 올리면 펴짐 — transform 만

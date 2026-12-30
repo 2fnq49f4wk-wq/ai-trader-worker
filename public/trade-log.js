@@ -102,7 +102,7 @@
     var qt = 0; D.getElementById("tlQ").addEventListener("input", function () { var v = this.value; clearTimeout(qt); qt = setTimeout(function () { S.q = v; S.n = 40; body(); }, 150); });
     D.getElementById("page-trades").addEventListener("click", function (e) {
       var b = e.target.closest("button,[data-day]"); if (!b) return;
-      if (b.closest(".tl-tabs")) { tab(b.getAttribute("data-v")); return; }
+      if (b.closest(".tl-tabs")) { tab(b.getAttribute("data-v")); if (H.tab) H.tab(); return; }
       var dy = b.getAttribute("data-day"); if (dy) { S.day = +dy; S.n = 40; S.side = "all"; S.cat = "all"; S.q = ""; D.getElementById("tlQ").value = ""; tab("list"); body(); D.getElementById("page-trades").scrollTop = 0; return; }
       if (!b.closest("#tradeLog")) return;
       var id = b.getAttribute("data-id"); if (id) { open[id] = !open[id]; var r = rows.filter(function (x) { return String(x.t.id) === id; })[0], box = D.createElement("div"); box.innerHTML = item(r); b.parentNode.replaceWith(box.firstChild); var nb = D.querySelector('#tlBody [data-id="' + id + '"]'); if (nb) nb.focus({ preventScroll: true }); return; }
