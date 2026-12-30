@@ -960,3 +960,15 @@ html:is(:root,[data-theme]) body #page-nnviz :is(.nlv-scanwrap .nlv-sec-h small,
 html[data-lang="en"] body #page-nnviz.page .mission-nav button,html[lang="en"] body #page-nnviz.page .mission-nav button{white-space:nowrap;font-size:12.5px!important;padding:0 4px!important}}
 @media (max-width:640px){html[lang="en"] body #page-nnviz#page-nnviz.page .mission-nav{flex-wrap:nowrap!important}html[lang="en"] body #page-nnviz#page-nnviz.page .mission-nav button{flex:1 1 auto!important;font-size:12px!important;padding:0 2px!important}}
 html:is(:root,[data-theme]) body #page-nnviz#page-nnviz .nnv-healthbar{background:transparent!important;box-shadow:none!important}
+
+/* ══ [V33.1040] LUX-POSITION 디테일 — 어두운·글라스 화면 글꼴을 라이트와 같게(숫자만 코드체라 섞여 보였다) · 폰 계좌 칸 빈자리 · 종목 이름 자리 ══ */
+html:not([data-theme="light"]) body #page-positions :is(.page-title,.lxp-sub,.lxp-sw button,.pz-tabs button,.pza-h *,.pza-chip *,.pza-don *,.pza-list *,.port-card *:not(svg):not(svg *),.pps-item *){font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",system-ui,sans-serif!important;font-variant-numeric:tabular-nums}
+@media (max-width:599px){
+  body #page-positions .pza-chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%}
+  body #page-positions .pza-chip{grid-column:span 2;min-width:0;padding:8px 10px}
+  body #page-positions .pza-chip:nth-child(4):nth-last-child(2),body #page-positions .pza-chip:nth-child(5):last-child{grid-column:span 3}
+  body #page-positions .pza-list li{grid-template-columns:28px minmax(0,1fr) 38px 58px 50px;gap:6px;min-height:38px;letter-spacing:-.2px}
+  body #page-positions .pza-list li :is(.pza-w,.pza-v){min-width:0}
+}
+html[data-theme="light"] body #page-positions #pzTabs button:is(.on,.active,[aria-selected="true"],[aria-pressed="true"]),html[data-theme="light"] body #page-positions #pzTabs button:is(.on,.active,[aria-selected="true"],[aria-pressed="true"]) *{color:#04110d!important;opacity:1}
+html:not([data-theme="light"]) body #page-positions :is(.port-pnl-caption,.pz-cf,.pz-cf *,.pza-lh,.pza-lh *,.pza-dc span,.pza-dc small,.pz-dc span,.pz-dc small,.port-meta-label){color:#aeb7c6!important}
