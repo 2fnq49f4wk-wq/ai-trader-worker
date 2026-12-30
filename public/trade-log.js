@@ -14,20 +14,20 @@
   var SES = { pre: ["프리마켓", "Pre-market"], regular: ["정규장", "Regular hours"], post: ["애프터마켓", "After hours"], closed: ["장외", "Closed"] };
   function catOf(m) { m = String(m || "").toLowerCase(); return m === "cm" ? "commodity" : m.indexOf("bd") === 0 ? "bonds" : m === "kr" ? "kr" : "us"; }
   function curOf(m) { m = String(m || "").toLowerCase(); return m === "kr" || m === "bdkr" ? "₩" : "$"; }
-  function num(v, d) { return Number(v).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 }); }
-  function price(v, c) { return c + (c === "₩" ? num(v, 0) : num(v, Math.abs(v) < 10 ? 3 : 2)); }
-  function money(v, c) { return (v > 0 ? "+" : v < 0 ? "−" : "") + c + num(Math.abs(v), c === "₩" ? 0 : Math.abs(v) < 1000 ? 2 : 0); }
+  function num(v, d, m) { return Number(v).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: m || 0 }); }
+  function price(v, c) { return c + (c === "₩" ? num(v, 0) : num(v, Math.abs(v) < 10 ? 3 : 2, 2)); }
+  function money(v, c) { return (v > 0 ? "+" : v < 0 ? "−" : "") + c + num(Math.abs(v), c === "₩" || Math.abs(v) >= 1000 ? 0 : 2, c === "₩" || Math.abs(v) >= 1000 ? 0 : 2); }
   function pct(v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%"; }
   /* 이유 — 엔진 기록(영문 약어)을 쉬운 말로. 위에서부터 먼저 맞는 것. 모르는 것은 지어내지 않고 '기타 규칙'(원문은 펼쳐서 본다) */
   var SELL = [
-    [/교체\(순위 밖/, "AI 순위가 내려가 다른 종목으로 교체", "Rank fell, replaced by another stock"], [/비중 맞춤\(줄임\)/, "비중이 커져 일부 줄임", "Trimmed to target weight"], [/정원 초과/, "보유 종목 수를 맞추려고 정리", "Too many holdings, trimmed"],
-    [/AI_ROTATE/, "더 나은 종목으로 교체", "Rotated into a better pick"], [/AI_EXIT/, "AI 가 약세로 판단", "AI turned negative"], [/OMNIQ-DROP/, "AI 순위가 내려감", "AI rank dropped"], [/VISION_EXIT/, "차트 AI 의 매도 신호", "Chart AI sell signal"],
+    [/교체\(순위 밖/, "AI 순위가 내려가 교체", "Rank fell, replaced by another stock"], [/비중 맞춤\(줄임\)/, "비중이 커져 일부 줄임", "Trimmed to target weight"], [/정원 초과/, "보유 종목 수를 맞추려고 정리", "Too many holdings, trimmed"],
+    [/AI_ROTATE/, "더 나은 종목으로 교체", "Rotated into a better pick"], [/AI_EXIT/, "AI가 약세로 판단", "AI turned negative"], [/OMNIQ-DROP/, "AI 순위가 내려감", "AI rank dropped"], [/VISION_EXIT/, "차트 AI 의 매도 신호", "Chart AI sell signal"],
     [/ROLL /, "선물 만기 전 다음 달 물건으로 교체", "Futures contract rolled"], [/MANUAL/, "직접 청산", "Closed manually"], [/EOD-GAP/, "장 마감 전 위험 줄이기", "Cut risk before the close"], [/\(BE\)/, "본전 보호선에 닿음", "Break-even stop hit"],
     [/SCALP-TIME/, "단타 시간이 끝남", "Short-term trade timed out"], [/TIME-STOP (\d+)d/, "$1일 동안 기대만큼 안 움직여 정리", "No progress after $1 days"], [/TREND-EXIT/, "오르던 흐름이 꺾임", "Uptrend broke"], [/MR>MA/, "평균 가격을 회복해 이익 실현", "Back above its average"],
     [/delever/i, "위험이 커져 규모 줄임", "Cut leverage"], [/regime/i, "시장 분위기가 바뀜", "Market regime changed"], [/\bTP\d?\b|\btp\b/, "목표 수익에 닿음", "Profit target hit"], [/STUB/, "너무 작게 남은 자투리 정리", "Cleaned up a tiny leftover"], [/TRAIL/, "오른 뒤 되밀려 이익 지키기", "Trailing stop protected gains"], [/SR-MR/, "반등이 끝나 정리", "Rebound finished"], [/SR-DROP|SR-EXIT/, "매매법의 매도 신호", "Strategy sell signal"], [/TIME|\] time/, "정해 둔 보유 기간이 끝남", "Holding period ended"], [/STOP|\bstop\b|손절/, "손절선에 닿음", "Stop-loss hit"], [/비중|POLICY/, "목표 비중 맞추기", "Rebalanced to target"]];
   var BUY = [
-    [/COMPOSITE 순위 상위 (\d+)%/, "AI 종합 순위 상위 $1%", "AI composite rank, top $1%"], [/비중 맞춤\(늘림\)/, "목표 비중까지 추가 매수", "Added up to target weight"], [/INDEX_CORE/, "남는 비중을 지수 ETF 로 채움", "Filled the rest with an index ETF"], [/POLICY 목표 비중 (\d+)%/, "목표 비중 $1% 맞추기", "Target weight $1%"],
-    [/PB_RG:/, "지금 시장 상황에 맞는 전략의 신호", "Signal from a strategy for this market"], [/PB_[A-Z]/, "매매법 AI 가 고른 매수 신호", "Strategy AI buy signal"], [/OMNI_Q .*?머리 상위 ([\d.]+)%/, "AI 순위 상위 $1%", "AI rank, top $1%"], [/OMNI_Q/, "AI 순위 상위", "High AI rank"], [/INV_LANE|PANIC_INV/, "하락장 대비 인버스 매수", "Inverse ETF for a falling market"], [/PANIC_BOUNCE/, "급락 뒤 반등을 노림", "Bounce after a sharp drop"], [/AI_SCALP/, "AI 단타 신호", "AI short-term signal"],
+    [/COMPOSITE 순위 상위 (\d+)%/, "AI 종합 순위 상위 $1%", "AI composite rank, top $1%"], [/비중 맞춤\(늘림\)/, "목표 비중까지 추가 매수", "Added up to target weight"], [/INDEX_CORE/, "남는 비중을 지수 ETF로 채움", "Filled the rest with an index ETF"], [/POLICY 목표 비중 (\d+)%/, "목표 비중 $1% 맞추기", "Target weight $1%"],
+    [/PB_RG:/, "지금 시장 상황에 맞는 전략의 신호", "Signal from a strategy for this market"], [/PB_[A-Z]/, "매매법 AI가 고른 매수 신호", "Strategy AI buy signal"], [/OMNI_Q .*?머리 상위 ([\d.]+)%/, "AI 순위 상위 $1%", "AI rank, top $1%"], [/OMNI_Q/, "AI 순위 상위", "High AI rank"], [/INV_LANE|PANIC_INV/, "하락장 대비 인버스 매수", "Inverse ETF for a falling market"], [/PANIC_BOUNCE/, "급락 뒤 반등을 노림", "Bounce after a sharp drop"], [/AI_SCALP/, "AI 단타 신호", "AI short-term signal"],
     [/AI_PRIMARY/, "AI 매수 신호", "AI buy signal"], [/SW_GOLDEN/, "5일 평균이 20일 평균보다 높아짐", "5-day average above 20-day"], [/SW_BB_LOW/, "평소 범위 아래로 떨어져 반등을 노림", "Fell below its usual range"], [/PULLBACK/, "오르다 잠시 눌린 자리", "Pullback in an uptrend"], [/VOL_SPK/, "거래량이 갑자기 늘어남", "Volume spike"],
     [/SC_VWAP/, "당일 평균 가격을 넘어섬", "Above the day's average price"], [/SC_/, "단타 신호", "Short-term signal"], [/SN_|SNAP/, "짧게 너무 떨어져 반등을 노림", "Short-term oversold"], [/RS_LEADER/, "시장보다 강한 종목", "Stronger than the market"], [/ROLL /, "선물 다음 달 물건으로 교체", "Futures contract rolled"], [/BREAK/, "최근 고점을 넘어섬", "Broke above a recent high"], [/TR_/, "오르는 흐름을 따라 삼", "Followed the uptrend"]];
   function why(t) {
@@ -61,7 +61,7 @@
   }
   function dayName(d) {
     var y = Math.floor(d / 10000), m = Math.floor(d / 100) % 100, dd = d % 100, w = new Date(Date.UTC(y, m - 1, dd)).getUTCDay();
-    return EN ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][w] + ", " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1] + " " + dd : m + "월 " + dd + "일 " + "일월화수목금토"[w] + "요일";
+    return EN ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][w] + ", " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1] + " " + dd : m + "월 " + dd + "일 (" + "일월화수목금토"[w] + ")";
   }
   function held(ms) { var h = ms / 36e5; return h < 1 ? L(Math.max(1, Math.round(ms / 6e4)) + "분", Math.max(1, Math.round(ms / 6e4)) + " min") : h < 24 ? L(Math.round(h) + "시간", Math.round(h) + " h") : L(Math.round(h / 24) + "일", Math.round(h / 24) + " d"); }
   function item(r) {

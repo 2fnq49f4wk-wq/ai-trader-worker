@@ -15,7 +15,18 @@ export function judge(text) {
   const day = get("hour").slice(-24).reduce((s, r) => s + r.rowsReadM, 0); if (day > 600) err.push("최근 24시간 D1 읽은 행 " + Math.round(day) + "백만(하루 한도 6억) — 상위 쿼리(topq) 확인");
   return { err, warn, info };
 }
-if (process.argv[2]) {
+/* [V33.1042] 청구 주기 끝 예상 — 남은 날(오늘 포함)은 7일 안의 같은 요일 값, 없으면 끝난 날 평균 */
+export function projectCycle(byDay, cycle, now, cEnd, keys) {
+  const D = 86400000, iso = (t) => new Date(t).toISOString().slice(0, 10), t0 = Date.parse(iso(now)), done = Object.keys(byDay).filter((d) => d < iso(now)).sort().slice(-7), out = {};
+  for (const k of keys) {
+    const today = (byDay[iso(now)] || {})[k] || 0, avg = done.length ? done.reduce((s, d) => s + (byDay[d][k] || 0), 0) / done.length : today;
+    let v = cycle[k] - today;
+    for (let t = t0; t < +cEnd; t += D) { let b = t; while (b >= t0) b -= 7 * D; const r = byDay[iso(b)], x = r ? r[k] || 0 : avg; v += t === t0 ? Math.max(x, today) : x; }
+    out[k] = Math.round(v);
+  }
+  return out;
+}
+if (process.argv[2] && /billing-guard/.test(process.argv[1])) {
   const r = judge(readFileSync(process.argv[2], "utf8"));
   console.log("요금제 포함분 대비: " + r.info.concat(r.warn, r.err).join(" · "));
   r.warn.forEach((m) => console.log("::warning::포함분에 가까움 — " + m)); r.err.forEach((m) => console.log("::error::추가 요금 위험 — " + m));

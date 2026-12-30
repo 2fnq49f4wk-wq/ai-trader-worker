@@ -71,6 +71,7 @@ const aiModels = {};
 for (const r of (a && a.aiInferenceAdaptiveGroups) || []) { add(r.dimensions.date, "neurons", r.sum.totalNeurons); aiModels[r.dimensions.modelId] = (aiModels[r.dimensions.modelId] || 0) + r.sum.totalNeurons; }
 out("ai_neurons_by_model", aiModels);
 
+import { projectCycle } from "./billing-guard.mjs";
 const days = Object.keys(byDay).sort();
 for (const d of days) out("day", Object.assign({ d }, Object.fromEntries(Object.entries(byDay[d]).map(([k, v]) => [k, Math.round(v)]))));
 // 청구 주기(매월 7일 시작)별 초과 요금
@@ -108,12 +109,9 @@ for (const [c, u] of Object.entries(cyc)) {
     const included = { d1Read: 25e9, d1Write: 50e6, cpuMs: 30e6, req: 10e6, r2A: 1e6, r2B: 10e6 };
     const cycle = {}, proj = {};
     for (const k of Object.keys(included)) { cycle[k] = Math.round(u[k] || 0); }
-    // 예상 = 지금까지 + 최근 3일 평균 × 남은 날(주기 초반 폭주가 예상치를 부풀리지 않게)
-    const recent = days.slice(-4, -1).map((d) => byDay[d] || {});
-    for (const k of Object.keys(included)) {
-      const avg = recent.length ? recent.reduce((s, r) => s + (r[k] || 0), 0) / recent.length : (cycle[k] / el);
-      proj[k] = Math.round(cycle[k] + avg * Math.max(0, daysIn - el));
-    }
+    /* [V33.1042] 예상 = 끝난 날까지 + 남은 날마다 ★가장 최근의 같은 요일★ 값. 종전 '최근 3일 평균' 은 주말이 끼면 낮게(77%), 평일만 끼면 높게(87~92%) 튀었다.
+       오늘은 아직 덜 찬 값이라 빼고 하루치로 다시 센다(오늘 실제가 더 크면 그 값). */
+    Object.assign(proj, projectCycle(byDay, cycle, now, cEnd, Object.keys(included)));
     const H = hourRows.slice(-24);
     const last24 = { d1Read: Math.round(H.reduce((s, r) => s + r.rowsReadM * 1e6, 0)), d1Write: Math.round(H.reduce((s, r) => s + r.rowsWrittenK * 1e3, 0)) };
     const yd = byDay[days[days.length - 2]] || {}; last24.cpuMs = Math.round(yd.cpuMs || 0); last24.req = Math.round(yd.req || 0);

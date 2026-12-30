@@ -977,3 +977,11 @@ html:not([data-theme="light"]) body #page-macro :is(.nw .news-pub,.nw .news-pub 
 html:not([data-theme="light"]) body #page-macro .nw-ds{opacity:.86}
 @media (hover:hover){body #page-macro a.nw:hover .news-title{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}}
 @media (max-width:760px){body #page-macro .news-pulse{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}}
+/* [V33.1042] 거래 기록 다듬기 — 폰 날짜 줄이 글자 중간에서 꺾이던 것 · 어두운 화면 숫자 글꼴 통일 */
+html body #tradeLog .tl-day h3 :is(span,small,b){white-space:nowrap}
+html body #tradeLog .tl-day h3 em{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 8px}
+html body #tradeLog .tl-nm small{word-break:keep-all}
+html body #tradeLog .tl-dt{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+html body #tradeLog .tl-dt>div:first-child dd{white-space:nowrap}
+@media (max-width:440px){html body #tradeLog .tl-dt{grid-template-columns:auto auto}html body #tradeLog .tl-day h3{gap:8px;padding:12px 14px}}
+html body #page-trades :is(.pc2-v,.tc-lbl,#tcLabel){font-family:inherit;font-variant-numeric:tabular-nums}
