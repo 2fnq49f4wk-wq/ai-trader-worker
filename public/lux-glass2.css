@@ -991,3 +991,23 @@ html body #page-detail .detail-browse .wl-name{padding-right:2px}
 html body #page-detail .detail-browse .wl-ext{white-space:nowrap}
 html[data-theme="light"] body #page-detail .aipick-title .lux-ico{--lux-star-b:#5a6c85;--lux-star-f:#5a6c85}
 @media (max-width:760px){html body #page-detail .page-header{flex-wrap:nowrap!important}html body #page-detail .page-header .page-title{white-space:nowrap;flex:none}html body #page-detail .page-header .page-actions{flex:1 1 auto;min-width:0;justify-content:flex-end}html body #page-detail #detailSearch{flex:0 1 200px;min-width:0}}
+
+/* [V33.1044] 환율·경제지표 다듬기 — 달러 지수 한 줄 카드 · 넓은 화면은 다음 발표 3개를 가로로 · 지표 카드 줄 간격 고르게 · 출처 화살표가 어두운 화면에서 안 보이던 것 */
+html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody tr.fx-idx{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n v" "n p";column-gap:16px;align-items:center;padding:14px 16px}
+html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody tr.fx-idx td:nth-child(1){grid-area:n;font-size:15px!important}
+html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody tr.fx-idx td:nth-child(2){grid-area:v;text-align:right}
+html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody tr.fx-idx td:nth-child(3){grid-area:p;text-align:right}
+html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody tr.fx-idx .val{font-size:22px!important}
+html:is(:root,[data-theme]) body #page-macro#page-macro #fxBody tr.fx-idx .fx-bar{display:none}
+html:is(:root,[data-theme]) body #page-macro#page-macro :is(#macroUsBody,#macroKrBody) tr{grid-template-rows:auto auto 1fr;align-content:start}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-table td.r a[target]{color:var(--m2-mm)!important;font-size:11px!important}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-next-card .dt small{font-size:11px;opacity:.8}
+@media (min-width:900px){
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-left:0!important;margin:14px 0 6px;padding:0!important}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-next-card{background:var(--m2-c2)!important;border-radius:14px!important;padding:14px 16px 14px 38px!important}
+html:not([data-theme="light"]) body #page-macro#page-macro .macro-next-card{background:rgba(255,255,255,.05)!important}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-next-card::before{left:16px;top:17px}}
+@media (max-width:560px){html[lang="en"] body #page-macro#page-macro .modal-macro>div:first-child{flex-wrap:nowrap!important}html[lang="en"] body #page-macro#page-macro :is(#btnMacroRefresh,#btnFxRefresh){flex:none}}
+html:not([data-theme="light"]) body #page-macro#page-macro :is(.macro-table td.r a[target],:is(#macroUsBody,#macroKrBody) td:nth-child(n+3):not(:nth-child(5)),:is(#macroUsBody,#macroKrBody) td:nth-child(n+3) .relday){color:#aeb7c6!important}
+html:is(:root,[data-theme]) body #page-macro#page-macro .macro-next-card .dday:not(.soon):not(.today){background:color-mix(in srgb,var(--m2-mm) 18%,transparent)!important}
+html:not([data-theme="light"]) body #page-macro#page-macro .macro-next-card .dday:not(.soon):not(.today){color:#d5dbe6!important}

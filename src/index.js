@@ -3088,7 +3088,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1043";
+const _BUILD_VER = "V33.1044";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -7184,7 +7184,7 @@ function macroSchedOf(mk, key, item, nowMs) {
   const today = new Date(nowMs + (mk === "kr" ? 9 : -4) * 3600000).toISOString().slice(0, 10);   // 그 나라 날짜(미국은 동부)
   if (!Array.isArray(sc)) {
     /* [V33.1026] 경제 캘린더가 실제 발표 예정일을 알면 그 날짜(예상 아님) — 12월 CPI 는 관례(1월 첫 평일)와 달리 12/31 에 나온다 */
-    const cal = item && item.calNext && String(item.calNext) > today ? String(item.calNext) : null;
+    const cal = item && item.calNext && String(item.calNext) >= today && String(item.calNext) !== String(item.released || "") ? String(item.calNext) : null;   // [V33.1044] 발표 당일(아직 안 나옴)도 그 날짜 — '> today' 라 당일 아침에 다음 날 '예상' 으로 밀렸다
     if (sc.rule === "calendar") return { released: (item && item.released) || null, next: cal, est: false, lagging: false };
     if (sc.rule !== "firstWeekdayNextMonth") return null;
     const obs = String((item && item.obsDate) || "").slice(0, 7);

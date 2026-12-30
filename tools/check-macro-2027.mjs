@@ -13,6 +13,9 @@ chk(M.macroSchedOf("kr", "cpi", kr.cpi, now).lagging === true, "10월분에 멈�
 const tk = M.macroKrFromCalendar(kr, [ev("Inflation Rate YoY", 2.7, "2026-12-01T23:00:00Z", "Nov. 2026"), ev("Inflation Rate YoY", null, "2026-12-30T23:00:00Z", "Dec. 2026"), ev("PPI YoY", 6.6, "2026-12-21T21:00:00Z", "Nov. 2026"), ev("Inflation Rate YoY", 9, "2026-12-02T23:00:00Z", "")], now);
 chk(tk.length === 2 && kr.cpi.value === "2.7" && kr.cpi.released === "2026-12-02" && kr.cpi.calNext === "2026-12-31" && kr.ppi.obsDate === "2026-11-01", "캘린더 → 11월분 · 다음 12/31 · period 없으면 안 받음", JSON.stringify(kr));
 const s = M.macroSchedOf("kr", "cpi", kr.cpi, now); chk(s.next === "2026-12-31" && !s.est && !s.lagging, "실제 예정일은 '예상' 이 아니다");
+const dday = Date.parse("2026-12-30T21:00:00Z"), s2 = M.macroSchedOf("kr", "cpi", kr.cpi, dday); chk(s2.next === "2026-12-31" && !s2.est, "발표 당일 아침에도 12/31(다음 날 '예상' 으로 밀지 않는다)", JSON.stringify(s2));
+chk(M.macroSchedOf("kr", "cpi", { ...kr.cpi, obsDate: "2026-12-01", released: "2026-12-31" }, dday).next !== "2026-12-31", "발표가 나온 뒤에는 같은 날을 '다음' 으로 두지 않는다");
+chk(/body\.__nwSig === _sig/.test(H), "같은 뉴스를 다시 만들지 않는다");
 chk(!M.macroKrFromCalendar(kr, [ev("Inflation Rate YoY", 1, "2026-11-02T23:00:00Z", "Oct. 2026")], now).length && kr.cpi.value === "2.7", "옛 달로 되돌리지 않는다");
 chk(/MACRO_MONTHLY\[row\.key\] && row\.obsDate \?/.test(H), "월간 지표의 최신 판정은 관측월로");
 if (f) process.exit(1); console.log("check-macro-2027: ok");
