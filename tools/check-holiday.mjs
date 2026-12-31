@@ -9,7 +9,21 @@ const H26 = M.getHolidaySet("kr", 2026), H27 = M.getHolidaySet("kr", 2027);
 for (const d of ["2026-10-05", "2026-10-09", "2026-07-17", "2026-12-25", "2026-12-31", "2026-02-17", "2026-09-25", "2026-06-03", "2026-05-25"]) chk(H26.has(d), "2026 휴장 " + d);
 for (const d of ["2026-10-12", "2026-10-13", "2026-10-08", "2026-11-02", "2026-12-30"]) chk(!H26.has(d), "2026 개장일 " + d + " 은 휴장 표에 없다");
 for (const d of ["2027-07-19", "2027-08-16", "2027-10-04", "2027-10-11", "2027-02-08", "2027-09-15", "2027-12-27", "2027-12-31"]) chk(H27.has(d), "2027 휴장 " + d);
-chk(!H27.has("2027-02-09"), "출처가 엇갈리는 날(2027-02-09)은 넣지 않는다");
+// [V33.1046] 2027 설 = 2/7(일) — 우주항공청 월력요항(2026-06-29). 종전 표는 2/5 휴장·2/9 개장으로 거꾸로였다
+chk(!H27.has("2027-02-05"), "2027-02-05(금) 은 여는 날"); chk(H27.has("2027-02-09"), "2027-02-09 설 대체휴장"); chk(H27.has("2027-05-03"), "2027-05-03 노동절 대체휴장");
+{ // 휴장일엔 세션도 닫힘(한·일·중) · 화면 달력(luxCal)이 서버 표와 같다
+  const kr = (s) => M.marketSessionNow("kr", new Date(s));
+  chk(kr("2026-12-31T02:00:00Z") === "CLOSED" && kr("2026-12-30T02:00:00Z") === "REGULAR" && kr("2027-02-05T02:00:00Z") === "REGULAR", "한국 12/31 세션 닫힘 · 12/30·2/5 정규장");
+  chk(kr("2027-01-04T00:30:00Z") !== "REGULAR" && kr("2027-01-04T01:00:00Z") === "REGULAR", "2027-01-04 한국 10시 개장");
+  chk(M.jpSessionNow(new Date("2026-12-31T02:00:00Z")) === "CLOSED" && M.jpSessionNow(new Date("2027-01-04T01:00:00Z")) === "REGULAR", "도쿄 12/31 휴장 · 1/4 개장");
+  chk(M.cnSessionNow(new Date("2026-12-31T02:00:00Z")) === "REGULAR" && M.cnSessionNow(new Date("2027-02-08T02:00:00Z")) === "CLOSED", "상하이 12/31 개장 · 춘절 휴장");
+  const src = (await import("node:fs")).readFileSync(new URL("../public/lux-topbar.js", import.meta.url), "utf8");
+  const i = src.indexOf("window.luxCal="), w = {}; new Function("window", src.slice(i, src.indexOf("})();", i) + 5))(w);
+  const wk = (d) => { const x = new Date(d + "T00:00:00Z").getUTCDay(); return x > 0 && x < 6; };
+  const srv = { us: [...M.getHolidaySet("us", 2027)], kr: ["2026-12-31", ...H27], jp: [...M.ASIA_HOLIDAYS.jp], cn: [...M.ASIA_HOLIDAYS.cn] };
+  for (const g of Object.keys(srv)) { const a = [...new Set(srv[g].filter(wk))].sort().join(" "), b = w.luxCal.H[g].split(" ").sort().join(" "); chk(a === b, g + " 화면 휴장표 = 서버 표", a + " ≠ " + b); }
+  for (const g of ["us", "kr"]) for (const d of Object.keys(M.MARKET_HOURS_SPECIAL[g]).filter((x) => x > "2026-12-31")) chk(JSON.stringify(w.luxCal.reg(g, d)) === JSON.stringify(M.MARKET_HOURS_SPECIAL[g][d].regular), g + " " + d + " 정규장 시간 = 서버");
+}
 // 가짜 시계로 지수 신선도 판정을 실제로 돌린다
 const RealDate = Date;
 const at = (iso) => { const T = new RealDate(iso).getTime(); globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(T); } static now() { return T; } }; };

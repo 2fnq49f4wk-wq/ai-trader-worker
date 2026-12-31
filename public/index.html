@@ -22,7 +22,7 @@
 </script>
 <script>/* [UI1] 첫 방문 배너 판정 */
 (function(){try{var q=location.search,f=/[?&]intro=hero(&|$)/.test(q);if(!f&&(/[?&]intro=0(&|$)/.test(q)||localStorage.getItem("lux-hero-seen")||localStorage.getItem("lux-auth")||/bot|crawl|spider|slurp|lighthouse|pagespeed|preview|headless|facebookexternalhit|kakaotalk-scrap/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone))return;
-localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.1045";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.1045";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
+localStorage.setItem("lux-hero-seen","1");var h=document.documentElement;h.classList.add("lux-hero","lux-nointro");var l=document.createElement("link");l.rel="stylesheet";l.href="/lux-hero.css?v=33.1046";document.head.appendChild(l);var c=document.createElement("script");c.src="/lux-hero.js?v=33.1046";c.defer=true;document.head.appendChild(c);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>/* [V33.740] ★첫 그림부터 축소 보기★(사용자 11/2 "로딩할 때 처음에 옛날 화면이 보인다") — 휴대폰은 늘 대시보드로 시작하므로, 첫 그림 전에 PC 폭 뷰포트로 바꿔 둔다
    (종전엔 스크립트가 다 돈 뒤 showPage 에서 바꿔 휴대폰 배치가 한 번 보였다). 폭은 지난번 잰 높이(localStorage lux-dz-vh)로 같은 식. */
@@ -340,20 +340,20 @@ window.luxGuard=function(id){if(id==='dashboard'||id==='detail')return true;try{
 window.__luxAct=Date.now();['pointerdown','keydown','touchstart','wheel'].forEach(function(e){addEventListener(e,function(){window.__luxAct=Date.now();},{passive:true,capture:true});});
 window.luxIdle=function(){return document.hidden||Date.now()-window.__luxAct>600000;};
 </script>
-<meta name="lux-build" content="V33.1045">
-<script src="/net-status.js?v=33.1045" defer></script><script src="/trade-log.js?v=33.1045" defer></script><script src="/i18n.js?v=33.1045" defer></script><script src="/etc-live.js?v=33.1045" defer></script><script src="/asia-ai.js?v=33.1045" defer></script><script src="/whatif-lab.js?v=33.1045" defer></script>
-<script src="/outlook.js?v=33.1045" defer></script>
-<script src="/advisor.js?v=33.1045" defer></script>
-<script src="/luxmini.js?v=33.1045" defer></script>
-<script src="/luxmini-view.js?v=33.1045" defer></script>
-<script src="/ovn-live.js?v=33.1045" defer></script>
-<script src="/mine.js?v=33.1045" defer></script>
-<script src="/easy-dash.js?v=33.1045" defer></script>
-<script src="/lux-motion.js?v=33.1045" defer></script>
-<script src="/stock-analysis.js?v=33.1045" defer></script>
-<script src="/stock-info.js?v=33.1045" defer></script>
-<script src="/detail-v3.js?v=33.1045" defer></script><script src="/orderbook.js?v=33.1045" defer></script>
-<script src="/neural-observatory.js?v=33.1045" defer></script>
+<meta name="lux-build" content="V33.1046">
+<script src="/net-status.js?v=33.1046" defer></script><script src="/trade-log.js?v=33.1046" defer></script><script src="/i18n.js?v=33.1046" defer></script><script src="/etc-live.js?v=33.1046" defer></script><script src="/asia-ai.js?v=33.1046" defer></script><script src="/whatif-lab.js?v=33.1046" defer></script>
+<script src="/outlook.js?v=33.1046" defer></script>
+<script src="/advisor.js?v=33.1046" defer></script>
+<script src="/luxmini.js?v=33.1046" defer></script>
+<script src="/luxmini-view.js?v=33.1046" defer></script>
+<script src="/ovn-live.js?v=33.1046" defer></script>
+<script src="/mine.js?v=33.1046" defer></script>
+<script src="/easy-dash.js?v=33.1046" defer></script>
+<script src="/lux-motion.js?v=33.1046" defer></script>
+<script src="/stock-analysis.js?v=33.1046" defer></script>
+<script src="/stock-info.js?v=33.1046" defer></script>
+<script src="/detail-v3.js?v=33.1046" defer></script><script src="/orderbook.js?v=33.1046" defer></script>
+<script src="/neural-observatory.js?v=33.1046" defer></script>
 
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="application-name" content="LUX">
@@ -2700,6 +2700,7 @@ html[data-theme="light"] .port-card .port-total{color:#13171c;}
 #fvAiAskPanel #fvAiAskBody:empty{display:none;}
 #fvAiAskPanel #fvAiAskBody{margin-top:6px;}
 @media(max-width:700px){#fvAiAskPanel{display:block;}#fvAiAskPanel > .fv-panel-head{border-bottom:1px solid var(--bd2);}}
+.fv-tsc{display:contents}   /* [V33.1046] 표 스크롤 칸 — 폰·축소 보기는 없는 것처럼, 1000px 부터 높이 제한 */
 .fv-cal-row{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:8px;}
 @media(max-width:1100px){.fv-cal-row{grid-template-columns:1fr;}}
 /* [V33.244] 어닝이 캘린더 줄로 빠져 이 격자는 둘(지표임팩트·내부자거래)만 남는다.
@@ -4398,7 +4399,7 @@ html.lux-dz .fv-cal-row > .fv-panel:nth-child(-n+2) .fv-table td,html.lux-dz .fv
 html.lux-dz .fv-cal-row > .fv-panel:nth-child(1){contain:size;display:flex !important;flex-direction:column;min-height:0}
 html.lux-dz .fv-cal-row > .fv-panel:nth-child(1) > .fv3-scroll{flex:1 1 auto !important;min-height:0;max-height:none !important;height:auto !important}
 html.lux-dz .fv-cal-row > .fv-panel:nth-child(n+2){display:flex !important;flex-direction:column}
-html.lux-dz .fv-cal-row > .fv-panel:nth-child(n+2) > .fv-table{flex:1 1 auto;height:100%}   /* [V33.745] 환율 6쌍이 들어와 채권 칸이 길어짐 — 선물 표도 행을 늘려 칸을 채운다 */
+html.lux-dz .fv-cal-row > .fv-panel:nth-child(n+2) > .fv-tsc > .fv-table{flex:1 1 auto;height:100%}   /* [V33.745] 환율 6쌍이 들어와 채권 칸이 길어짐 — 선물 표도 행을 늘려 칸을 채운다 */
 html.lux-dz .fv-bottom > .fv-panel:nth-child(2){contain:size;display:flex !important;flex-direction:column;min-height:0}
 html.lux-dz .fv-bottom > .fv-panel:nth-child(2) > :not(.fv-panel-head){flex:1 1 auto;min-height:0;overflow:auto;max-height:none !important}
 html.lux-dz .fv3-grid .fv3-scroll{flex:1 1 auto !important;max-height:none !important;height:auto !important}
@@ -4809,7 +4810,7 @@ window.LUX_NV = {
             </div>
           </div>
           <div class="fv-panel">
-            <div class="fv-panel-head fv-hm-head"><span class="fv-mkt-title">S&amp;P 500 MAP</span> <span class="fv-panel-sub" id="fvHeatSub">엔진 실시간 시세</span><button class="llm-btn" id="btnFvHeatRefresh" aria-label="지도 새로고침">↻</button><div class="fv-hm-ctl"><span class="fv-mvseg fv-mkseg" role="group" aria-label="지도 시장"><button type="button" class="fv-mkt" data-market="us">🇺🇸 미국</button><button type="button" class="fv-mkt" data-market="kr">🇰🇷 한국</button><button type="button" class="fv-mkt" data-market="jp">🇯🇵 닛케이</button><button type="button" class="fv-mkt" data-market="cn">🇨🇳 상해</button></span><span class="fv-hm-mets" role="group" aria-label="지도 기준"><button class="llm-btn fv-hm" data-metric="1d" title="정규장 등락률 — 전일 종가 대비(지수·TOP MOVERS 와 같은 기준)">정규장</button><button class="llm-btn fv-hm" data-metric="ext" title="시간외(프리·애프터) 등락률 — 정규장 종가 대비">시간외</button><button class="llm-btn fv-hm" data-metric="1w">1W</button><button class="llm-btn fv-hm" data-metric="1m">1M</button><button class="llm-btn fv-hm" data-metric="3m">3M</button><button class="llm-btn fv-hm" data-metric="1y">1Y</button><button class="llm-btn fv-hm" data-metric="vol">VOL</button><button class="llm-btn fv-hm" data-metric="rsi">RSI</button><select class="fv-sec-sel"><option value="">전체</option></select></span></div>
+            <div class="fv-panel-head fv-hm-head"><span class="fv-mkt-title">S&amp;P 500 MAP</span> <span class="fv-panel-sub" id="fvHeatSub">엔진 실시간 시세</span><button class="llm-btn" id="btnFvHeatRefresh" aria-label="지도 새로고침">↻</button><div class="fv-hm-ctl"><span class="fv-mvseg fv-mkseg" role="group" aria-label="지도 시장"><button type="button" class="fv-mkt" data-market="us">🇺🇸 미국</button><button type="button" class="fv-mkt" data-market="kr">🇰🇷 한국</button><button type="button" class="fv-mkt" data-market="jp">🇯🇵 닛케이</button><button type="button" class="fv-mkt" data-market="cn">🇨🇳 상해</button></span><span class="fv-hm-mets" role="group" aria-label="지도 기준"><button class="llm-btn fv-hm" data-metric="1d" title="정규장 등락률 — 전일 종가 대비(지수·TOP MOVERS 와 같은 기준)">정규장</button><button class="llm-btn fv-hm" data-metric="ext" title="시간외(프리·애프터) 등락률 — 정규장 종가 대비" data-en="Ext.">시간외</button><button class="llm-btn fv-hm" data-metric="1w">1W</button><button class="llm-btn fv-hm" data-metric="1m">1M</button><button class="llm-btn fv-hm" data-metric="3m">3M</button><button class="llm-btn fv-hm" data-metric="1y">1Y</button><button class="llm-btn fv-hm" data-metric="vol">VOL</button><button class="llm-btn fv-hm" data-metric="rsi">RSI</button><select class="fv-sec-sel"><option value="">전체</option></select></span></div>
             </div>
             <!-- [V33.244] 무버스 표와 높이를 맞춘다 — 어긋나면 짧은 쪽 아래가 죽은 여백이 된다.
                  [V33.244] 414 → 330 으로 함께 축소(사용자 요청). -->
@@ -4844,7 +4845,7 @@ window.LUX_NV = {
                 <button type="button" id="btnResetCM" class="btn danger" style="font-size:9px;padding:2px 8px;">↺</button>
               </span>
             </div>
-            <table class="fv-table"><thead><tr><th>Name</th><th class="right">Last</th><th class="right">Change %</th><th class="right">RSI</th></tr></thead><tbody id="fvFutures"></tbody></table>
+            <div class="fv-tsc"><table class="fv-table"><thead><tr><th>Name</th><th class="right">Last</th><th class="right">Change %</th><th class="right">RSI</th></tr></thead><tbody id="fvFutures"></tbody></table></div>
           </div><div class="fv-panel">
             <!-- [V9.11] 중복 BONDS 창(아래쪽) 통합 — 국채 실행 버튼 이곳으로 이전 -->
             <div class="fv-panel-head">FOREX &amp; BONDS
@@ -4853,7 +4854,7 @@ window.LUX_NV = {
                 <button type="button" id="btnRunBDKR" class="btn" style="font-size:9px;padding:2px 8px;">▶ KR</button>
               </span>
             </div>
-            <table class="fv-table"><thead><tr><th>Pair</th><th class="right">Last</th><th class="right">Change %</th></tr></thead><tbody id="fvForex"></tbody></table>
+            <div class="fv-tsc"><table class="fv-table"><thead><tr><th>Pair</th><th class="right">Last</th><th class="right">Change %</th></tr></thead><tbody id="fvForex"></tbody></table></div>
           </div>
         </div>
 
@@ -5773,7 +5774,7 @@ window.LUX_NV = {
         <button class="llm-btn fv-mkt" data-market="kr" style="font-size:10px;font-weight:700;">KR</button><button class="llm-btn fv-mkt" data-market="jp" style="font-size:10px;font-weight:700;">닛케이</button><button class="llm-btn fv-mkt" data-market="cn" style="font-size:10px;font-weight:700;">상해</button>
         <span style="width:1px;height:16px;background:var(--bd,#333);margin:0 3px;"></span>
         <button class="llm-btn fv-hm" data-metric="1d" style="font-size:10px;" title="정규장 등락률 — 전일 종가 대비(지수·TOP MOVERS 와 같은 기준)">정규장</button>
-        <button class="llm-btn fv-hm" data-metric="ext" style="font-size:10px;" title="시간외(프리·애프터) 등락률 — 정규장 종가 대비">시간외</button>
+        <button class="llm-btn fv-hm" data-metric="ext" style="font-size:10px;" title="시간외(프리·애프터) 등락률 — 정규장 종가 대비" data-en="Ext.">시간외</button>
         <button class="llm-btn fv-hm" data-metric="1w" style="font-size:10px;">1W</button>
         <button class="llm-btn fv-hm" data-metric="1m" style="font-size:10px;">1M</button>
         <button class="llm-btn fv-hm" data-metric="3m" style="font-size:10px;">3M</button>
@@ -9262,19 +9263,19 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
   #page-detail .detail-main .detail-chart{height:46vh !important;min-height:300px !important}
 }
 </style>
-<link rel="stylesheet" href="/brain-console.css?v=33.1045">
-<link rel="stylesheet" href="/workspace-layout.css?v=33.1045">
-<link rel="stylesheet" href="/detail-v3.css?v=33.1045">
-<link rel="stylesheet" href="/detail-v3b.css?v=33.1045">
-<link rel="stylesheet" href="/detail-v3c.css?v=33.1045"><link rel="stylesheet" href="/detail-v3d.css?v=33.1045">
-<link rel="stylesheet" href="/neural-observatory.css?v=33.1045">
-<link rel="stylesheet" href="/model-evidence.css?v=33.1045">
+<link rel="stylesheet" href="/brain-console.css?v=33.1046">
+<link rel="stylesheet" href="/workspace-layout.css?v=33.1046">
+<link rel="stylesheet" href="/detail-v3.css?v=33.1046">
+<link rel="stylesheet" href="/detail-v3b.css?v=33.1046">
+<link rel="stylesheet" href="/detail-v3c.css?v=33.1046"><link rel="stylesheet" href="/detail-v3d.css?v=33.1046">
+<link rel="stylesheet" href="/neural-observatory.css?v=33.1046">
+<link rel="stylesheet" href="/model-evidence.css?v=33.1046">
 <!-- [V33.526] 리퀴드 메탈 테마(다크 기본 테마 전용 · 라이트는 그대로) — 맨 뒤에 둔다 -->
-<link rel="stylesheet" href="/liquid-metal.css?v=33.1045">
-<link rel="stylesheet" href="/lux-polish.css?v=33.1045">
-<link rel="stylesheet" href="/lux-glass.css?v=33.1045">
-<link rel="stylesheet" href="/lux-navy.css?v=33.1045">
-<link rel="stylesheet" href="/lux-glass2.css?v=33.1045"><link rel="stylesheet" href="/lux-detail.css?v=33.1045"><link rel="stylesheet" href="/lux-admin.css?v=33.1045"><link rel="stylesheet" href="/lux-liquid.css?v=33.1045"><script src="/lux-liquid.js?v=33.1045" defer></script><script src="/lux-admin.js?v=33.1045" defer></script><script src="/lux-topbar.js?v=33.1045"></script>
+<link rel="stylesheet" href="/liquid-metal.css?v=33.1046">
+<link rel="stylesheet" href="/lux-polish.css?v=33.1046">
+<link rel="stylesheet" href="/lux-glass.css?v=33.1046">
+<link rel="stylesheet" href="/lux-navy.css?v=33.1046">
+<link rel="stylesheet" href="/lux-glass2.css?v=33.1046"><link rel="stylesheet" href="/lux-detail.css?v=33.1046"><link rel="stylesheet" href="/lux-admin.css?v=33.1046"><link rel="stylesheet" href="/lux-liquid.css?v=33.1046"><script src="/lux-liquid.js?v=33.1046" defer></script><script src="/lux-admin.js?v=33.1046" defer></script><script src="/lux-topbar.js?v=33.1046"></script>
 <script>
 /* [V33.621] 디자인 지킴이 — 브라우저는 앞의 시트를 다 받기(또는 실패하기) 전엔 이 스크립트를 돌리지 않는다. 여기서 시트마다 실제로 읽혔는지 보고,
    못 읽힌 것은 캐시를 우회해 한 번 더 받는다(최대 2번 · 각 4초). 다 오거나 시간이 다 되면 본문을 드러낸다. */
@@ -9346,7 +9347,7 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
 
   var INDEX_NAMES = {
     '^IXIC': 'NASDAQ', '^DJI': 'DOW JONES', '^GSPC': 'S&P 500', '^RUT': 'RUSSELL 2000',
-    '^KS11': 'KOSPI', '^KQ11': 'KOSDAQ', '^N225': 'NIKKEI 225', '000001.SS': 'SSE COMPOSITE'
+    '^KS11': 'KOSPI', '^KQ11': 'KOSDAQ', '^N225': 'NIKKEI 225', '000001.SS': 'SHANGHAI'
   };
   var INDEX_NAMES_KO = {
     '^IXIC': '나스닥 종합', '^DJI': '다우존스 산업평균', '^GSPC': 'S&P 500', '^RUT': '러셀 2000',
@@ -9421,6 +9422,13 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
     if (kstTotalMin >= 24 * 60) { kstTotalMin -= 24 * 60; kstDayShift = 1; }
     var kstDay = (utcDay + kstDayShift) % 7;
     var krOpen = kstDay >= 1 && kstDay <= 5 && kstTotalMin >= 540 && kstTotalMin < 930;
+    /* [V33.1046] 시간이 다른 날(1/4 한국 10시 개장 · 수능 · 미국 반장) — 종전엔 그 시간에 '휴장일' 로 떴다 */
+    var _cal = window.luxCal, _dk = function(off){ return new Date(now.getTime() + off * 3600000).toISOString().slice(0, 10); };
+    if (_cal) {
+      var _rk = _cal.reg('kr', _dk(9)), _ru = _cal.reg('us', _dk(etOffset));
+      if (_rk) krOpen = kstTotalMin >= _rk[0] && kstTotalMin < _rk[1];
+      if (_ru) { usOpen = etTotalMin >= _ru[0] && etTotalMin < _ru[1]; usTradingWindow = usOpen; }
+    }
     var krTradingWindow = krOpen;
     return {
       us: usOpen, kr: krOpen,
@@ -10866,7 +10874,8 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
         for (var j = 1; j < ks.length; j++) { var t = ks[j], ta = t.a; if (!t._t) continue;
           ctx.font = (ta['font-weight'] || '700') + ' ' + (+ta['font-size'] || 8) + "px 'IBM Plex Mono',monospace"; ctx.fillStyle = ta.fill || '#fff';
           ctx.textAlign = ta['text-anchor'] === 'middle' ? 'center' : 'left'; ctx.textBaseline = 'alphabetic';
-          var ml = +ta.textLength; if (ml > 0) ctx.fillText(t._t, +ta.x, +ta.y, ml); else ctx.fillText(t._t, +ta.x, +ta.y); }
+          var ml = +ta.textLength, tx = t._t; if (window.luxLang && /[가-힣]/.test(tx)) tx = window.luxLang.t(tx);   /* [V33.1046] 캔버스 글자는 자동 번역이 안 닿는다 */
+          if (ml > 0) ctx.fillText(tx, +ta.x, +ta.y, ml); else ctx.fillText(tx, +ta.x, +ta.y); }
       } }
     }
   }
@@ -14084,8 +14093,14 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
       paint(list);
     })['catch'](function(){ if(!window.__idxMap) box.innerHTML='<div class="empty" style="padding:14px;text-align:center;color:var(--t3);font-size:11px;">지수 조회 실패</div>'; });
   }
-  function renderDetailBrowse() {
+  var dbFull = false;   /* [V33.1046] 폰 첫 진입 = 보이는 시장 10장만 먼저 · 나머지 카드와 안 보이는 시장(90장)은 화면이 뜬 직후 */
+  function renderDetailBrowse(full) {
     window.__detailBrowseTs = Date.now();
+    var part = !dbFull && full !== true && window.innerWidth <= 760, vis = null;
+    if (part) {
+      var ac = document.querySelector('.detail-browse .db-col.mk-active'); vis = ac ? ac.getAttribute('data-mk') : 'kr';
+      if (!renderDetailBrowse.q) { renderDetailBrowse.q = 1; setTimeout(function(){ (window.requestIdleCallback || function(f){ setTimeout(f, 60); })(function(){ dbFull = true; renderDetailBrowse(true); }, { timeout: 400 }); }, 60); }
+    } else dbFull = true;
     try { renderDetailIdxStrip(); } catch (e) {}  // [V12.28] 주요 지수 스트립
     try { loadAiPicks(); } catch (e) {}   // [V17] AI 픽 스트립(2분 캐시)
     try { loadNewsPicks(); } catch (e) {} // [V9.6] 뉴스픽 스트립(2분 캐시)
@@ -14131,10 +14146,10 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
       // [V12.67] ★상세 '목록부분' 렉 수정★ 기존엔 전 종목(KR 403 + US, 각 SVG 스파크라인)을
       //   상한·diff가드 없이 통째로 innerHTML 렌더하고 20초 폴링마다 재빌드 → 종목 확장 후 렉의 주범.
       //   메인 워치리스트가 이미 쓰는 방식(점진표시 상한 + HTML 동일 시 재렌더 스킵)을 여기에도 적용.
-      var cap = market === 'us' ? dbShowUS : dbShowKR;
+      var cap = part ? 10 : market === 'us' ? dbShowUS : dbShowKR;
       var shown = items.slice(0, cap), more = items.length - shown.length;
       var html = '<div class="watchlist">' + shown.map(function(q){ return buildWatchlistCard(q, market); }).join('') + '</div>'
-        + (more > 0 ? '<button class="wl-loadmore db-loadmore" data-market="' + market + '">더 보기 (' + more + ')</button>' : '');
+        + (more > 0 && !part ? '<button class="wl-loadmore db-loadmore" data-market="' + market + '">더 보기 (' + more + ')</button>' : '');
       if (box.__dbHtml === html) return;   // 변경 없으면 DOM 재작성·SVG 재파싱 스킵(폴링 0비용)
       box.__dbHtml = html;
       box.innerHTML = html;
@@ -14145,8 +14160,9 @@ html[data-theme="light"] #page-detail .detail-sec{color:#344054 !important;borde
         renderDetailBrowse();
       });
     }
-    fill('kr', 'detailBrowseKR');
-    fill('us', 'detailBrowseUS');
+    if (!part || vis === 'kr') fill('kr', 'detailBrowseKR');
+    if (!part || vis === 'us') fill('us', 'detailBrowseUS');
+    if (part && (vis === 'kr' || vis === 'us')) return;
     /* [V33.1039] 일본·중국 목록(사용자 12/8 "종목상세에서 일본이랑 중국 주식도 목록") — etc-live 10초 사본(CDN · 워커 요청 0) · 목록이 보이는 동안만 받는다 */
     try {
       var E = window.luxEtc; if (!E) return;
@@ -22616,8 +22632,8 @@ setTimeout(function(){
   window.addEventListener('load', function(){ setTimeout(function(){ try{ boot(); }catch(e){} }, 0); });
 })();
 </script>
-<script src="/model-evidence.js?v=33.1045"></script>
-<script src="/workspace-ui.js?v=33.1045"></script>
+<script src="/model-evidence.js?v=33.1046"></script>
+<script src="/workspace-ui.js?v=33.1046"></script>
 <script>
 /* [V33.722] 설정창 경고·오류 로그 — 누를 때만 /api/logs?warn=1 */
 window.__luxWarnLogs = function () {

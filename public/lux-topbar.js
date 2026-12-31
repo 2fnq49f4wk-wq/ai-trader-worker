@@ -1,6 +1,18 @@
 /* [V33.812] 엔진·장 상태·자동 운용은 대시보드 맨 위 한 줄로 옮긴다(요소만 옮김 · id 그대로 — 기존 갱신 코드·폰 드로어 프록시가 같은 요소를 쓴다).
    [V33.820] 사용자 11/11 "왼쪽 사이드바에 MAP · 영어/한국어 · 라이트/다크 다시" — 이 셋은 사이드바 아래 도구 칸(.lux-sbtools)으로 돌려놓는다.
    새 버전·앱 설치만 맨 위 줄에 남긴다. */
+/* [V33.1046] ★장 달력(화면용)★ — 평일 휴장일 + 시간이 다른 날. 서버 표와 같아야 한다(tools/check-holiday.mjs 가 비교). 날짜 = 그 시장 현지 "YYYY-MM-DD".
+   W = 그날 체결 창(분) · R = 그날 정규장(분). 해가 바뀌면 다음 해를 더한다. */
+window.luxCal=(function(){
+  var H={
+    us:'2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24',
+    kr:'2026-12-31 2027-01-01 2027-02-08 2027-02-09 2027-03-01 2027-05-03 2027-05-05 2027-05-13 2027-07-19 2027-08-16 2027-09-14 2027-09-15 2027-09-16 2027-10-04 2027-10-11 2027-12-27 2027-12-31',
+    jp:'2026-12-31 2027-01-01 2027-01-11 2027-02-11 2027-02-23 2027-03-22 2027-04-29 2027-05-03 2027-05-04 2027-05-05 2027-07-19 2027-08-11 2027-09-20 2027-09-23 2027-10-11 2027-11-03 2027-11-23 2027-12-31',
+    cn:'2027-01-01 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-02-11 2027-02-12 2027-04-05 2027-05-03 2027-05-04 2027-05-05 2027-06-09 2027-09-15 2027-10-01 2027-10-04 2027-10-05 2027-10-06 2027-10-07'};
+  var W={kr:{'2027-01-04':[[600,930],[940,1200]],'2027-11-18':[[540,590],[600,960],[1000,1260]]},us:{'2027-11-26':[[240,1020]]}};
+  var R={kr:{'2027-01-04':[600,930],'2027-11-18':[600,960]},us:{'2027-11-26':[570,780]}};
+  return {H:H,W:W,R:R,closed:function(m,d){return !!H[m]&&H[m].indexOf(d)>=0;},win:function(m,d){return (W[m]||{})[d]||null;},reg:function(m,d){return (R[m]||{})[d]||null;}};
+})();
 (function(){
   function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;}
   function lang(){try{return (window.luxLang&&window.luxLang.get&&window.luxLang.get())||localStorage.getItem('luxLang')||'ko';}catch(e){return 'ko';}}
@@ -55,11 +67,11 @@
         put(k,/휴장|holiday/i.test(t)?'휴장일':'장 종료','off');}
       put('[data-t="ny"]',hm('America/New_York')); put('[data-t="kr"]',hm('Asia/Seoul'));
       main('[data-s="us"]','usMarketStatus'); main('[data-s="kr"]','krMarketStatus');
-      /* [V33.945] 도쿄·상하이 — 정규장만(도쿄 09:00~11:30·12:30~15:30 · 상하이 09:30~11:30·13:00~15:00 · 주말 휴장) · 휴일은 모름 */
+      /* [V33.945] 도쿄·상하이 — 정규장만(도쿄 09:00~11:30·12:30~15:30 · 상하이 09:30~11:30·13:00~15:00 · 주말·휴장일은 luxCal) */
       [['jp','Asia/Tokyo',[[540,690],[750,930]]],['cn','Asia/Shanghai',[[570,690],[780,900]]]].forEach(function(a){
         put('[data-t="'+a[0]+'"]',hm(a[1]));
-        var st='장 종료'; try{var p={};new Intl.DateTimeFormat('en-US',{timeZone:a[1],weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value;});
-          var m=(+p.hour)*60+(+p.minute), we=/Sat|Sun/.test(p.weekday); if(!we){ if(a[2].some(function(w){return m>=w[0]&&m<w[1];})) st='정규장'; else if(m>=a[2][0][1]&&m<a[2][1][0]) st='점심 휴장'; } else st='주말 휴장'; }catch(e){}
+        var st='장 종료'; try{var p={};new Intl.DateTimeFormat('en-US',{timeZone:a[1],weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value;});
+          var m=(+p.hour)*60+(+p.minute), we=/Sat|Sun/.test(p.weekday); if(window.luxCal.closed(a[0],p.year+'-'+p.month+'-'+p.day)) st='휴장일'; else if(!we){ if(a[2].some(function(w){return m>=w[0]&&m<w[1];})) st='정규장'; else if(m>=a[2][0][1]&&m<a[2][1][0]) st='점심 휴장'; } else st='주말 휴장'; }catch(e){}
         put('[data-s="'+a[0]+'"]',st,st==='정규장'?'on':st==='점심 휴장'?'ext':'off'); });
       var lv=tx('liveText'); put('[data-s="live"]',lv||'연결 중'); stat.classList.toggle('on',/LIVE|연결됨|실시간/i.test(lv));
     }

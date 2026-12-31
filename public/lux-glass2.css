@@ -574,12 +574,17 @@ html[data-theme="light"] body #page-positions:is(:not([data-pz]),[data-pz="all"]
   html body #page-dashboard .fv-table :is(td,th){padding-top:2px!important;padding-bottom:2px!important}
   html body #page-dashboard .fv-movers-grid{max-height:470px;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:none}
   html body #page-dashboard .fv-movers-grid::-webkit-scrollbar{display:none}
-  html body #page-dashboard .fv-panel>.fv-table{max-height:250px;overflow:auto;display:block}
+  /* [V33.1046] 표 자체를 block 으로 만들어 스크롤시키던 것 → 감싼 칸이 스크롤(표가 내용 폭으로 줄어 오른쪽 25~35% 가 비던 것) */
+  html body #page-dashboard .fv-tsc{display:block;max-height:250px;overflow:auto;overscroll-behavior:auto}
+  html body #page-dashboard .fv-idx{container-type:inline-size}
+  html body #page-dashboard .fv-idx-top{gap:4px}
+  html body #page-dashboard .fv-idx-name{letter-spacing:0!important;font-size:min(12px,8.6cqi)!important}
   html body #page-dashboard .fv-movers-grid .fv-table :is(td,th){font-size:12px!important}
   html body #page-dashboard .fv3-scroll{max-height:250px!important}
   html body #page-dashboard .fv-intel-wrap{gap:8px!important}
   html body #page-dashboard .fv-intel-wrap .fv-panel{max-height:250px}
-  html body #page-dashboard .fv-headlines{max-height:230px;overflow:auto}
+  html body #page-dashboard .fv-headlines{height:320px;max-height:320px;overflow:auto;display:flex;flex-direction:column}
+  html body #page-dashboard .fv-headlines>.fv-hl{flex:1 0 auto;align-items:center}
   html body #page-dashboard :is(.dash-grid,.fv3-grid,.cmbd-grid){gap:8px!important;padding-top:4px!important;padding-bottom:4px!important}
   html body #page-dashboard .pipeline-bar.folded .pipeline-head{min-height:0!important;padding-top:6px!important;padding-bottom:6px!important}
 }

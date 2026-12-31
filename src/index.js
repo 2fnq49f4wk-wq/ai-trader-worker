@@ -3088,7 +3088,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1045";
+const _BUILD_VER = "V33.1046";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -5433,10 +5433,12 @@ function _usHolidaySet(year) {
 //   음력은 테이블 대신 "지수(KOSPI) 실제 거래일" 폴백으로 정확 판정(_indexFreshOpen, 장중 호출).
 /* [V33.560] 한국 음력 명절·선거일 등 규칙으로 못 만드는 휴장일(KRX) — 해마다 확인해 추가한다.
    2026: 설(2/16~18) · 부처님오신날 대체(5/25 — 5/24 일요일) · 지방선거(6/3 · KRX 공지) · 추석(9/24·25 — 9/26 은 토요일)
-   2027: 설(2/5 · 2/8 대체 — 2/6 토 · 2/7 일) · 부처님오신날(5/13) · 추석(9/14~16) */
+   2027: 설 연휴 2/6(토)·2/7(일 · 설날)·2/8(월) + 대체 2/9(화) · 부처님오신날(5/13) · 추석(9/14~16)
+   [V33.1046] ★2/5(금)는 여는 날이다★ — 종전 표는 중국 춘절(2/6)로 하루 당겨 2/5 를 휴장, 2/9 를 개장으로 적었다.
+     우주항공청 2027 월력요항(2026-06-29 관보)·합삭 계산(2/7 00:54 KST)으로 확인. */
 const KR_LUNAR_HOLIDAYS = {
   2026: ["2026-02-16", "2026-02-17", "2026-02-18", "2026-05-25", "2026-06-03", "2026-09-24", "2026-09-25"],
-  2027: ["2027-02-05", "2027-02-08", "2027-05-13", "2027-09-14", "2027-09-15", "2027-09-16"]
+  2027: ["2027-02-08", "2027-02-09", "2027-05-13", "2027-09-14", "2027-09-15", "2027-09-16"]
 };
 function _krHolidaySet(year) {
   const s = new Set();
@@ -5451,11 +5453,12 @@ function _krHolidaySet(year) {
   add(10, 9, true);   // 한글날
   add(12, 25, true);  // 성탄절
   if (year >= 2026) add(7, 17, true);   // [V33.560] 제헌절 — 2026년 관공서 공휴일 재지정(KRX 2026-07-17 휴장 공지 · 2027 은 토요일 → 7/19 대체)
-  s.add(_ymd(year, 5, 1)); // 근로자의 날 (증시 휴장, 대체 없음)
+  s.add(_ymd(year, 5, 1)); // 근로자의 날 (증시 휴장)
+  if (year >= 2027) add(5, 1, true);   // [V33.1046] 노동절 — 2026-05-11 부터 관공서 공휴일(대통령령 36290호) · 주말이면 대체(2027 은 토요일 → 5/3)
   // [V33.560] KRX 연말 폐장일 — 12/31 이 평일이면 휴장(매년 공지)
   { const d31 = new Date(Date.UTC(year, 11, 31)).getUTCDay(); if (d31 !== 0 && d31 !== 6) s.add(_ymd(year, 12, 31)); }
   // [V33.560] ★음력 명절·선거일은 날짜를 명시한다★ — 종전엔 "지수 신선도 폴백" 에 맡겼는데 그 폴백이 장 시작 전엔 늘 '휴장' 을 줘
-  //   프리마켓을 매일 막았다(아래 _indexFreshOpen). 출처가 엇갈리는 날(2027 설 연휴 2/9)은 넣지 않는다 —
+  //   프리마켓을 매일 막았다(아래 _indexFreshOpen). 출처가 엇갈리는 날은 넣지 않는다 —
   //   빠뜨리면 시세가 안 와서 자연 차단되지만, 잘못 넣으면 열린 날 거래를 막는다.
   for (const ymd of (KR_LUNAR_HOLIDAYS[year] || [])) s.add(ymd);
   // 대체공휴일: 대상 공휴일이 토/일이면 다음 비공휴일 평일을 휴장 추가
@@ -5772,6 +5775,10 @@ function marketSessionNow(market, now) {
       const _ys = _hd.getUTCFullYear() + "-" + String(_hd.getUTCMonth() + 1).padStart(2, "0") + "-" + String(_hd.getUTCDate()).padStart(2, "0");
       if (getHolidaySet("us", _hd.getUTCFullYear()).has(_ys)) return "CLOSED";
     } catch (e) {}
+  }
+  /* [V33.1046] 한국도 같다 — 휴장일(12/31 실측)에 REGULAR 로 돌아 시세 수집·감시가 종일 돌았다. 매매는 isMarketTradingDay 가 이미 막는다(같은 표). */
+  if (market === "kr" && t.year != null) {
+    try { if (getHolidaySet("kr", t.year).has(marketLocalDate(t))) return "CLOSED"; } catch (e) {}
   }
   if (_inWin(t.totalMin, w.regular, t.day)) return "REGULAR";
   if (_inWin(t.totalMin, w.pre, t.day)) return "PRE";
@@ -24112,16 +24119,24 @@ function tencentParseInto(buf, out, ts) {
   }
   return n;
 }
+/* [V33.1046] 도쿄·상하이 휴장일(평일만) — JPX 'Market Holidays'(2026-02-06 판) · 상하이증권거래소 2027 휴장 공지(2026-12-23).
+   종전엔 휴일을 몰라 12/31 도쿄 휴장에도 '정규장' 으로 시세를 받고 판단을 돌렸다. ⚠️ 해가 바뀌면 다음 해를 더한다(화면 표 = public/lux-topbar.js luxCal · tools/check-holiday.mjs 가 둘을 맞춰 본다). */
+const ASIA_HOLIDAYS = {
+  jp: new Set(["2026-12-31", "2027-01-01", "2027-01-11", "2027-02-11", "2027-02-23", "2027-03-22", "2027-04-29", "2027-05-03", "2027-05-04", "2027-05-05",
+    "2027-07-19", "2027-08-11", "2027-09-20", "2027-09-23", "2027-10-11", "2027-11-03", "2027-11-23", "2027-12-31"]),
+  cn: new Set(["2027-01-01", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-02-11", "2027-02-12", "2027-04-05", "2027-05-03", "2027-05-04", "2027-05-05",
+    "2027-06-09", "2027-09-15", "2027-10-01", "2027-10-04", "2027-10-05", "2027-10-06", "2027-10-07"])
+};
 function cnSessionNow(d) {
   const c = new Date((d || new Date()).getTime() + 8 * 3600000), dw = c.getUTCDay(), m = c.getUTCHours() * 60 + c.getUTCMinutes();
-  if (dw === 0 || dw === 6) return "CLOSED";
+  if (dw === 0 || dw === 6 || ASIA_HOLIDAYS.cn.has(c.toISOString().slice(0, 10))) return "CLOSED";
   return ((m >= 570 && m < 690) || (m >= 780 && m < 900)) ? "REGULAR" : "CLOSED";
 }
 const LIVE_JP_KEY = "pub/f/live_jp.js";   // 일본 실시간(10초) — 화면에 아직 안 붙인다 · D1 쓰기 0
 /* 도쿄증권거래소 정규장(JST 평일 09:00~11:30 · 12:30~15:30 · 2024-11 부터 15:30) — 휴장일은 야후가 같은 값을 주므로 쓰기만 생략된다 */
 function jpSessionNow(d) {
   const j = new Date((d || new Date()).getTime() + 9 * 3600000), dw = j.getUTCDay(), m = j.getUTCHours() * 60 + j.getUTCMinutes();
-  if (dw === 0 || dw === 6) return "CLOSED";
+  if (dw === 0 || dw === 6 || ASIA_HOLIDAYS.jp.has(j.toISOString().slice(0, 10))) return "CLOSED";
   return ((m >= 540 && m < 690) || (m >= 750 && m < 930)) ? "REGULAR" : "CLOSED";
 }
 /* ═══ [V33.943] ★아시아 AI — 일본·중국 각각 따로 사고판다★(사용자 12/8 "ai도 일본이랑 중국 주식 매수할 수 있게 · 각각 따로 · 클라우드플레어 비용 문제 나오면 안 된다")
@@ -62046,7 +62061,7 @@ export default {
 // [검증용 named export] Cloudflare Worker는 default export만 사용하므로 무해.
 //   로컬 백테스트/단위검증 스크립트에서 핵심 함수를 직접 호출하기 위함.
 export { quoteSessionFieldsKeep, PB_API_SQL, trainWeekKey, TRAIN_STAGES, TRAIN_WEEKLY, omniqFresh, ALT_CADENCE, surgeScalpOn, _regimeScalp, evaluateScalpEntry, runTailRiskHedge, externalTrainAges, externalTrainRow, EXT_TRAIN_KEYS, OMNIQ_ROUTE, omniqRoutePick, omniqHoldOf, omniqRouteToday, _entryTag, negExpDefersToPerfGate, evaluateBuyBlocks, setStatesBatch, _ioTag, _setYAuthDB, yahooFetch, _fhKey, _fhRec, _fhMerge, MBPRE, mbPrefetchStart, _nyfedParse, _treasuryParse, omniqView, _omqGateView, omniqViewAll, _fredValue, FRED_MACRO, _bokBaseParse, _bokCpiParse, _naverBondParse, omniqProvOf, OMNIQ_PROV, _usageLimits, USAGE_CPU_ALLOW, _dailyBulkLazy, OMNIQ, omniqSpeakOf, omniqBlocks, omniqPicksAppend, antiChaseRet5, antiChaseWhy, _cronProf, _isWorkGet, _usageCpu, USAGE_ACTUAL_MAX_AGE_MS, buildStatePayload, stateR2Refresh, STATE_R2_KEY, applyKrOverMarket, _pgPooled, perfGateCheck, _omFwdPick, _pgTag, PERF_GATE, stockStatsFromDaily, parseNqSummary, parseNvIntegration, stockProfileExt, nqAnalystRating, parseNqAnalyst, updateAnalystConsensus, parseNasdaqExt, mergeNasdaqExt, _nqTradeMs, _omShadowDecisions, OMNI_SHADOW_DEC_MIN, isExtCloseTail, _stateNumTrim, _patchStateQuotes, microCacheGet, microCachePut, _microTtl, MICRO_CACHE_TTL, _oeParse, _oeMerge, _oePrevWeekday, omniEarnCollect, OMNIEARN, parseNasdaqWatch, nasdaqSym, sigStatsByMarket, negExpBlocked, aiCoreReady, parseSparkQuotes, SPARK_CHUNK, _onHtmlGoneSet, _onParseJson, _onParseHtml, _onMerge, _onMin, _onTone, _onDaily, _onIndexLoad, omniNewsCollect, OMNINEWS, _ofParseJson, _ofParseHtml, _ofMerge, _ofDay, _ofNum, _ofIndexLoad, omniFlowCollect, OMNIFLOW, _omCvSlim, _omNnRepSlim, omniNnScore, omniBlendRaw, omniNnValidate, _omHzOf, omniShadowResolve, updateEquityPeak, applyCashflowToTWR, crowdVote, _obIndexLoad, _obPrevFor, _obSliceTail, _omGridIndex, _omIntraOk, OMNI_SHADOW, RETIRED, _retired, _retiredWhy, RETIRED_STAGES, _omniMeta, omniVizData, omniBuildPanel, omniPanelFill, OMNI_PANEL_FEATS, OMNI_PANEL_MIN, OMNI_MODEL, OMNI_MODEL_FEATS, omniDesign, omniScoreTree, omniScoreRaw, omniValidate, omniHeadsOk, OMNI_CONSTS, OMNI_VER, OMNI_FEATS, OMNI_SETUPS, OMNI_HORIZONS, omniFeatures, _omUsOff, _omLocal, OMNIBARS, _obEmpty, _obBarsFromYahoo, _obBarsFromNaver, _obNormDaily, _obResample, _obMerge, _obSpacingOk, _obKey, _obDayKey, omniBarsCollect };
-export { _chartLastClose, macroFromCalendar, macroKrFromCalendar, macroSchedOf, _blsParse, MACRO_SCHED, getStates, _STATE_LITE, getADX, _getADXCore, getHolidaySet, _indexFreshOpen, isMarketTradingDay, KR_LUNAR_HOLIDAYS, _inWin, _winParts, MARKET_HOURS_US_23H, MARKET_HOURS_23H_FROM };
+export { ASIA_HOLIDAYS, jpSessionNow, cnSessionNow, _chartLastClose, macroFromCalendar, macroKrFromCalendar, macroSchedOf, _blsParse, MACRO_SCHED, getStates, _STATE_LITE, getADX, _getADXCore, getHolidaySet, _indexFreshOpen, isMarketTradingDay, KR_LUNAR_HOLIDAYS, _inWin, _winParts, MARKET_HOURS_US_23H, MARKET_HOURS_23H_FROM };
 export {
   /* [V33.273] 밴딧 상관강건 검정 · MEMO 관련도 가중거리 — tools/check-bandit-memo.mjs 가
      실제로 돌린다. 두 고침 다 "성적으로만 드러나는" 종류라 문장으로는 못 지킨다. */

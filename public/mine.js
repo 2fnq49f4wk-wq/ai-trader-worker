@@ -301,6 +301,9 @@
     if (wd === 0 || wd === 6) return false;
     /* [V33.942] 일본 09:00~11:30·12:30~15:30(도쿄) · 중국 09:30~11:30·13:00~15:00(상하이) — 정규장만 체결 */
     var win = mk === "kr" ? [[480, 530], [540, 930], [940, 1200]] : mk === "jp" ? [[540, 690], [750, 930]] : mk === "cn" ? [[570, 690], [780, 900]] : [[240, 1200]];
+    /* [V33.1046] 휴장일·시간이 다른 날(1/4 한국 10시 개장 · 수능 · 미국 반장) — 종전엔 15분 넘은 시세면 휴장일에도 체결됐다 */
+    var cal = window.luxCal, ymd = L.y + "-" + ("0" + L.m).slice(-2) + "-" + ("0" + L.d).slice(-2);
+    if (cal) { if (cal.closed(mk, ymd)) return false; win = cal.win(mk, ymd) || win; }
     if (!win.some(function (w) { return mins >= w[0] && mins < w[1]; })) return false;
     var x = sym ? q(sym) : null;
     if (x && x.mstate && Date.now() - (Number(x.ts) || 0) < 15 * 60000 && /^(CLOSED|POSTPOST|PREPRE|HOLIDAY)$/.test(x.mstate)) return false;
