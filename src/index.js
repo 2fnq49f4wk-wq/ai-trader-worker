@@ -3088,7 +3088,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1044";
+const _BUILD_VER = "V33.1045";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -32830,6 +32830,12 @@ const MICRO_CACHE_TTL = { "/api/risk": 120000,
   /* [V33.615] 두뇌 모델 구조창(Brain Studio)이 부르는 매매법 AI · OMNI-Q 요약 */
   "/api/omni-status": 60000, "/api/playbook": 30000, "/api/ai-positions": 120000, "/api/crowd": 20000   /* [V33.949] ai-positions = 보유마다 ML 추론(외부 연타 방지) · 종목 상세마다 D1 읽기(투자심리) — 사람 수만큼 곱해지던 것 */
 };
+/* [V33.1045] 마지막 봉의 빈 종가 → 정규장 종가. 그 봉이 열린 뒤의 체결이고 고가·저가 안에 있을 때만(아니면 null = 종전처럼 버린다). 순수 함수 */
+function _chartLastClose(t, h, l, meta) {
+  const p = Number(meta && meta.regularMarketPrice), at = Number(meta && meta.regularMarketTime);
+  if (!(p > 0) || !(at >= t) || h == null || l == null) return null;
+  return p <= h * 1.001 && p >= l * 0.999 ? p : null;
+}
 const MICRO_CACHE_MAX = 300;
 const __microCache = new Map();
 function _microTtl(request, url) {
@@ -38430,9 +38436,12 @@ async function handleRequest(request, env, ctx, _inner) {
           const result = j && j.chart && j.chart.result && j.chart.result[0];
           if (!result) throw new Error("no data");
           const q = (result.indicators && result.indicators.quote && result.indicators.quote[0]) || {};
-          const tsArr = result.timestamp || [];
+          const tsArr = result.timestamp || [], _mt = result.meta || {};
           for (let i = 0; i < tsArr.length; i++) {
-            const o = q.open && q.open[i], h = q.high && q.high[i], l = q.low && q.low[i], c = q.close && q.close[i], v = q.volume && q.volume[i];
+            const o = q.open && q.open[i], h = q.high && q.high[i], l = q.low && q.low[i];
+            let c = q.close && q.close[i], v = q.volume && q.volume[i];
+            /* [V33.1045] 장 마감 뒤 몇 시간 야후가 오늘 일봉의 종가만 비워 보낸다(실측 12/31 01Z) — 봉을 버려 차트·AI 분석이 하루 늦었다. 같은 응답의 정규장 종가·거래량으로 채운다 */
+            if (!intraday && c == null && i === tsArr.length - 1) { c = _chartLastClose(tsArr[i], h, l, _mt); if (c != null && v == null && interval === "1d") v = _mt.regularMarketVolume; }
             if (o == null || h == null || l == null || c == null) continue;
             candles.push({ t: tsArr[i], o: o, h: h, l: l, c: c, v: v || 0 });
           }
@@ -62037,7 +62046,7 @@ export default {
 // [검증용 named export] Cloudflare Worker는 default export만 사용하므로 무해.
 //   로컬 백테스트/단위검증 스크립트에서 핵심 함수를 직접 호출하기 위함.
 export { quoteSessionFieldsKeep, PB_API_SQL, trainWeekKey, TRAIN_STAGES, TRAIN_WEEKLY, omniqFresh, ALT_CADENCE, surgeScalpOn, _regimeScalp, evaluateScalpEntry, runTailRiskHedge, externalTrainAges, externalTrainRow, EXT_TRAIN_KEYS, OMNIQ_ROUTE, omniqRoutePick, omniqHoldOf, omniqRouteToday, _entryTag, negExpDefersToPerfGate, evaluateBuyBlocks, setStatesBatch, _ioTag, _setYAuthDB, yahooFetch, _fhKey, _fhRec, _fhMerge, MBPRE, mbPrefetchStart, _nyfedParse, _treasuryParse, omniqView, _omqGateView, omniqViewAll, _fredValue, FRED_MACRO, _bokBaseParse, _bokCpiParse, _naverBondParse, omniqProvOf, OMNIQ_PROV, _usageLimits, USAGE_CPU_ALLOW, _dailyBulkLazy, OMNIQ, omniqSpeakOf, omniqBlocks, omniqPicksAppend, antiChaseRet5, antiChaseWhy, _cronProf, _isWorkGet, _usageCpu, USAGE_ACTUAL_MAX_AGE_MS, buildStatePayload, stateR2Refresh, STATE_R2_KEY, applyKrOverMarket, _pgPooled, perfGateCheck, _omFwdPick, _pgTag, PERF_GATE, stockStatsFromDaily, parseNqSummary, parseNvIntegration, stockProfileExt, nqAnalystRating, parseNqAnalyst, updateAnalystConsensus, parseNasdaqExt, mergeNasdaqExt, _nqTradeMs, _omShadowDecisions, OMNI_SHADOW_DEC_MIN, isExtCloseTail, _stateNumTrim, _patchStateQuotes, microCacheGet, microCachePut, _microTtl, MICRO_CACHE_TTL, _oeParse, _oeMerge, _oePrevWeekday, omniEarnCollect, OMNIEARN, parseNasdaqWatch, nasdaqSym, sigStatsByMarket, negExpBlocked, aiCoreReady, parseSparkQuotes, SPARK_CHUNK, _onHtmlGoneSet, _onParseJson, _onParseHtml, _onMerge, _onMin, _onTone, _onDaily, _onIndexLoad, omniNewsCollect, OMNINEWS, _ofParseJson, _ofParseHtml, _ofMerge, _ofDay, _ofNum, _ofIndexLoad, omniFlowCollect, OMNIFLOW, _omCvSlim, _omNnRepSlim, omniNnScore, omniBlendRaw, omniNnValidate, _omHzOf, omniShadowResolve, updateEquityPeak, applyCashflowToTWR, crowdVote, _obIndexLoad, _obPrevFor, _obSliceTail, _omGridIndex, _omIntraOk, OMNI_SHADOW, RETIRED, _retired, _retiredWhy, RETIRED_STAGES, _omniMeta, omniVizData, omniBuildPanel, omniPanelFill, OMNI_PANEL_FEATS, OMNI_PANEL_MIN, OMNI_MODEL, OMNI_MODEL_FEATS, omniDesign, omniScoreTree, omniScoreRaw, omniValidate, omniHeadsOk, OMNI_CONSTS, OMNI_VER, OMNI_FEATS, OMNI_SETUPS, OMNI_HORIZONS, omniFeatures, _omUsOff, _omLocal, OMNIBARS, _obEmpty, _obBarsFromYahoo, _obBarsFromNaver, _obNormDaily, _obResample, _obMerge, _obSpacingOk, _obKey, _obDayKey, omniBarsCollect };
-export { macroFromCalendar, macroKrFromCalendar, macroSchedOf, _blsParse, MACRO_SCHED, getStates, _STATE_LITE, getADX, _getADXCore, getHolidaySet, _indexFreshOpen, isMarketTradingDay, KR_LUNAR_HOLIDAYS, _inWin, _winParts, MARKET_HOURS_US_23H, MARKET_HOURS_23H_FROM };
+export { _chartLastClose, macroFromCalendar, macroKrFromCalendar, macroSchedOf, _blsParse, MACRO_SCHED, getStates, _STATE_LITE, getADX, _getADXCore, getHolidaySet, _indexFreshOpen, isMarketTradingDay, KR_LUNAR_HOLIDAYS, _inWin, _winParts, MARKET_HOURS_US_23H, MARKET_HOURS_23H_FROM };
 export {
   /* [V33.273] 밴딧 상관강건 검정 · MEMO 관련도 가중거리 — tools/check-bandit-memo.mjs 가
      실제로 돌린다. 두 고침 다 "성적으로만 드러나는" 종류라 문장으로는 못 지킨다. */

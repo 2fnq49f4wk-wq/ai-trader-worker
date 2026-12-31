@@ -18,4 +18,7 @@ chk(M.macroSchedOf("kr", "cpi", { ...kr.cpi, obsDate: "2026-12-01", released: "2
 chk(/body\.__nwSig === _sig/.test(H), "같은 뉴스를 다시 만들지 않는다");
 chk(!M.macroKrFromCalendar(kr, [ev("Inflation Rate YoY", 1, "2026-11-02T23:00:00Z", "Oct. 2026")], now).length && kr.cpi.value === "2.7", "옛 달로 되돌리지 않는다");
 chk(/MACRO_MONTHLY\[row\.key\] && row\.obsDate \?/.test(H), "월간 지표의 최신 판정은 관측월로");
+{ const m = { regularMarketPrice: 136.67, regularMarketTime: 1798664400 };
+  chk(M._chartLastClose(1798641000, 140.48, 135.24, m) === 136.67, "마감 뒤 빈 일봉 종가는 정규장 종가로");
+  chk(M._chartLastClose(1798670000, 140.48, 135.24, m) === null && M._chartLastClose(1798641000, 130, 120, m) === null && M._chartLastClose(1798641000, 140, 135, {}) === null, "체결 시각·고저 밖이면 채우지 않는다"); }
 if (f) process.exit(1); console.log("check-macro-2027: ok");

@@ -6,7 +6,7 @@
   var D = document, EN = false; try { EN = localStorage.getItem("lux-lang") === "en"; } catch (e) {}
   function L(k, e) { return EN ? e : k; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  var H = null, S = { tab: "list", cat: "all", side: "all", days: 30, q: "", day: null, n: 40 }, rows = [], src = null, open = {}, sig = "";
+  var H = null, S = { tab: "list", cat: "all", side: "all", days: 30, q: "", day: null, n: 40 }, rows = [], src = null, open = {}, sig = "", first = true, drawn = false;
   var CATS = [["all", L("전체", "All")], ["us", L("미국주식", "US stocks")], ["kr", L("한국주식", "KR stocks")], ["bonds", L("채권", "Bonds")], ["commodity", L("원자재", "Commodities")]];
   var SIDES = [["all", L("매수·매도", "Buys & sells")], ["buy", L("매수", "Buys")], ["win", L("이익 매도", "Profit sells")], ["loss", L("손실 매도", "Loss sells")]];
   var DAYS = [[7, L("7일", "7 days")], [30, L("1달", "1 month")], [90, L("3달", "3 months")], [0, L("전체 기간", "All time")]];
@@ -75,7 +75,7 @@
     return h + "</div>";
   }
   function chips(list, cur, key, cnt) { return list.map(function (x) { return '<button type="button" data-k="' + key + '" data-v="' + x[0] + '" class="' + (String(cur) === String(x[0]) ? "on" : "") + '" aria-pressed="' + (String(cur) === String(x[0])) + '">' + x[1] + (cnt ? "<i>" + (cnt[x[0]] || 0) + "</i>" : "") + "</button>"; }).join(""); }
-  function body() {
+  function body(cap) {   // cap = 처음 열 때 화면에 보이는 만큼만
     var el = D.getElementById("tlBody"); if (!el) return;
     var all = pick(true), cnt = { all: all.length }; all.forEach(function (r) { cnt[r.cat] = (cnt[r.cat] || 0) + 1; });
     var list = S.cat === "all" ? all : all.filter(function (r) { return r.cat === S.cat; }), sells = list.filter(function (r) { return r.t.side === "SELL" && r.t.pnl != null; }), win = sells.filter(function (r) { return r.t.pnl > 0; }).length;
@@ -83,14 +83,14 @@
     D.getElementById("tlCat").innerHTML = chips(CATS, S.cat, "cat", cnt); D.getElementById("tlSide").innerHTML = chips(SIDES, S.side, "side");
     D.getElementById("tlDays").innerHTML = S.day ? '<button type="button" class="on" data-k="day" data-v="">' + dayName(S.day) + " ✕</button>" : chips(DAYS, S.days, "days");
     var h = '<div class="tl-sum"><div><span>' + L("거래", "Trades") + "</span><b>" + num(list.length, 0) + L("건", "") + "</b><small>" + L("매도 ", "Sells ") + num(sells.length, 0) + L("건", "") + "</small></div><div><span>" + L("이익 낸 매도", "Winning sells") + "</span><b>" + (sells.length ? (win / sells.length * 100).toFixed(0) + "%" : "—") + "</b><small>" + win + " / " + sells.length + "</small></div><div><span>" + L("매도 평균 수익률", "Average return") + '</span><b class="' + (av == null ? "" : av >= 0 ? "pos" : "neg") + '">' + (av == null ? "—" : pct(av)) + "</b><small>" + L("매도 한 건당", "per sell") + "</small></div><div><span>" + L("실현손익", "Realized P&L") + '</span><span class="tl-mo">' + (sums(list) || "—") + "</span></div></div>";
-    var shown = list.slice(0, S.n), tot = {}; list.forEach(function (r) { (tot[r.day] || (tot[r.day] = [])).push(r); });
+    var shown = list.slice(0, cap || S.n), tot = {}; list.forEach(function (r) { (tot[r.day] || (tot[r.day] = [])).push(r); });
     var d = 0; shown.forEach(function (r) {
       if (r.day !== d) { if (d) h += "</section>"; d = r.day; var g = tot[d], b = g.filter(function (x) { return x.t.side === "BUY"; }).length; h += '<section class="tl-day"><h3><span>' + dayName(d) + "</span><small>" + [b ? L("매수 ", "Buys ") + b : "", g.length - b ? L("매도 ", "Sells ") + (g.length - b) : ""].filter(Boolean).join(" · ") + "</small><em>" + sums(g) + "</em></h3>"; }
       h += item(r);
     });
     if (d) h += "</section>"; else h += '<div class="tl-em">' + (src && src.length ? L("조건에 맞는 거래가 없습니다. 기간을 늘리거나 검색어를 지워 보세요.", "No trades match. Try a longer period or clear the search.") : L("거래 내역을 불러오는 중입니다.", "Loading trades.")) + "</div>";
     if (list.length > S.n) h += '<button type="button" class="tl-more" data-k="more">' + L("더 보기", "Show more") + " (" + num(list.length - S.n, 0) + ")</button>";
-    el.innerHTML = h;
+    el.innerHTML = h; drawn = !cap;
   }
   function tab(v) {
     S.tab = v; var pg = D.getElementById("page-trades"); if (!pg) return; pg.setAttribute("data-tl", v);
@@ -116,6 +116,9 @@
   }
   window.luxTrades = { render: function (tr, helpers) {
     H = helpers; if (!shell()) return; tab(S.tab);
-    var s = tr && tr.length ? tr.length + ":" + tr[0].id : "0"; if (s === sig) return; sig = s; src = tr || []; prep(src); body();
+    var s = tr && tr.length ? tr.length + ":" + tr[0].id : "0"; if (s === sig) return; sig = s; src = tr || []; prep(src);
+    /* [V33.1045] 처음 열 때는 앞 6건만 그려 바로 보여 주고 나머지는 화면이 나온 뒤 한가할 때(폰에서 40건 배치 계산이 약 0.06초) */
+    if (!first || !window.requestAnimationFrame) { first = false; body(); return; } first = false; body(6);
+    (window.requestIdleCallback || function (f) { setTimeout(f, 120); })(function () { if (!drawn) body(); }, { timeout: 400 });   // 사파리는 requestIdleCallback 이 없다
   }, why: why };
 })();

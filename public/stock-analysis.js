@@ -43,7 +43,8 @@
   }
   // ── 지표 ──
   function sma(a, n, end) { end = end == null ? a.length : end; if (end < n) return null; var s = 0; for (var i = end - n; i < end; i++) s += a[i]; return s / n; }
-  function rsi(c, n) { if (c.length <= n) return null; var g = 0, l = 0; for (var i = c.length - n; i < c.length; i++) { var d = c[i] - c[i - 1]; if (d > 0) g += d; else l -= d; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+  /* [V33.1045] 와일더 방식 = 차트·엔진과 같은 값(단순 평균이라 같은 화면에서 46 과 59 로 달랐다) */
+  function rsi(c, n) { if (c.length <= n) return null; var g = 0, l = 0, i, d; for (i = 1; i <= n; i++) { d = c[i] - c[i - 1]; if (d > 0) g += d; else l -= d; } g /= n; l /= n; for (; i < c.length; i++) { d = c[i] - c[i - 1]; g = (g * (n - 1) + (d > 0 ? d : 0)) / n; l = (l * (n - 1) + (d < 0 ? -d : 0)) / n; } return l === 0 ? (g === 0 ? 50 : 100) : 100 - 100 / (1 + g / l); }
   function atr(b, n) { if (b.length <= n) return null; var s = 0; for (var i = b.length - n; i < b.length; i++) { var p = b[i - 1].c; s += Math.max(b[i].h - b[i].l, Math.abs(b[i].h - p), Math.abs(b[i].l - p)); } return s / n; }
   function pivots(b, w, from) {
     var hi = [], lo = [];
@@ -334,7 +335,7 @@
 
   // ── 그림 ──
   function chartSvg(bars, t, kr, tm) {
-    var b = bars.slice(-180), W = 640, Hh = 190, P = 6, n = b.length; if (n < 20) return "";
+    var b = bars.slice(-180), ph = window.innerWidth <= 760, W = ph ? 340 : 690, Hh = ph ? 176 : 220, P = 6,   /* [V33.1045] 폰은 640 폭을 눌러 그려 글자가 찌그러졌다 */ n = b.length; if (n < 20) return "";
     var lo = Infinity, hi = -Infinity; b.forEach(function (x) { if (x.l < lo) lo = x.l; if (x.h > hi) hi = x.h; });
     if (tm && !(tm > t.px * 0.7 && tm < t.px * 1.3)) tm = null;
     [t.res, t.sup, t.tgt].forEach(function (z) { if (z) { lo = Math.min(lo, z.a); hi = Math.max(hi, z.z); } }); if (tm) { lo = Math.min(lo, tm); hi = Math.max(hi, tm); }
@@ -342,16 +343,16 @@
     var X = function (i) { return P + i * (W - 2 * P) / (n - 1); }, Y = function (p) { return P + (hi - p) / (hi - lo) * (Hh - 2 * P); };
     var cl = bars.map(function (x) { return x.c; }), off = bars.length - n;
     var line = function (fn, col, wd, dash) { var d = "", ok = false; for (var i = 0; i < n; i++) { var v = fn(off + i); if (v == null) { ok = false; continue; } d += (ok ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); ok = true; } return d ? '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + wd + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : "") + ' stroke-linejoin="round"/>' : ""; };
-    var band = function (z, col, lab) { if (!z) return ""; var y1 = Y(z.z), y2 = Y(z.a); return '<rect x="0" y="' + y1.toFixed(1) + '" width="' + W + '" height="' + Math.max(3, y2 - y1).toFixed(1) + '" fill="' + col + '" opacity=".16"/><text x="' + (W - 6) + '" y="' + (y1 - 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="' + col + '">' + esc(lab) + "</text>"; };
+    var band = function (z, col, lab, below) { if (!z) return ""; var y1 = Y(z.z), y2 = Y(z.a); return '<rect x="0" y="' + y1.toFixed(1) + '" width="' + W + '" height="' + Math.max(3, y2 - y1).toFixed(1) + '" fill="' + col + '" opacity=".16"/><text x="' + (W - 6) + '" y="' + (below && y2 + 13 < Hh ? y2 + 13 : y1 - 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="' + col + '">' + esc(lab) + "</text>"; };
     var hl = function (p, col, lab, dash) { var y = Y(p); return '<line x1="0" x2="' + W + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + col + '" stroke-width="1.2" stroke-dasharray="' + dash + '"/><text x="6" y="' + (y - 4).toFixed(1) + '" font-size="11" fill="' + col + '">' + esc(lab) + "</text>"; };
-    var up = b[n - 1].c >= b[0].c;
+    var up = b[n - 1].c >= b[0].c, labs = [], tx = function (s) { return s.replace(/<text[\s\S]*?<\/text>/g, function (m) { labs.push(m); return ""; }); };   // 글자는 가격선 위에(맨 나중에) 그린다
     var area = function (fn, col) { var d = "M" + X(0).toFixed(1) + " " + (Hh - P); for (var i = 0; i < n; i++) { var v = fn(off + i); if (v != null) d += "L" + X(i).toFixed(1) + " " + Y(v).toFixed(1); } d += "L" + X(n - 1).toFixed(1) + " " + (Hh - P) + "Z"; return '<defs><linearGradient id="lxaG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".28"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs><path d="' + d + '" fill="url(#lxaG)" stroke="none"/>'; };
     return '<svg class="lxa-ch" viewBox="0 0 ' + W + " " + Hh + '" preserveAspectRatio="none" role="img" aria-label="최근 9개월 가격 · 50일선 · ' + t.longN + '일선 · 매물대">' +
-      (t.tgt ? hl(mid(t.tgt), "#E5484D", "목표 " + money(mid(t.tgt), kr), "2 4") : "") + (tm ? hl(tm, "#A78BFA", "애널리스트 평균 " + money(tm, kr), "6 3") : "") + band(t.res, "#E5484D", "저항 " + rng(t.res ? t.res.a : 0, t.res ? t.res.z : 0, kr)) + band(t.sup, "#3B82F6", "지지 " + rng(t.sup ? t.sup.a : 0, t.sup ? t.sup.z : 0, kr)) +
+      tx((t.tgt ? hl(mid(t.tgt), "#E5484D", "목표 " + money(mid(t.tgt), kr), "2 4") : "") + (tm ? hl(tm, "#A78BFA", "애널리스트 평균 " + money(tm, kr), "6 3") : "") + band(t.res, "#E5484D", "저항 " + rng(t.res ? t.res.a : 0, t.res ? t.res.z : 0, kr)) + band(t.sup, "#3B82F6", "지지 " + rng(t.sup ? t.sup.a : 0, t.sup ? t.sup.z : 0, kr), true)) +
       line(function (i) { return sma(cl, t.longN, i + 1); }, "#9aa3b2", 1.2, "4 3") + line(function (i) { return sma(cl, 50, i + 1); }, "#F5A524", 1.3) +
       area(function (i) { return cl[i]; }, up ? "#E5484D" : "#3B82F6") +
       line(function (i) { return cl[i]; }, up ? "#E5484D" : "#3B82F6", 1.8) +
-      '<circle cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(b[n - 1].c).toFixed(1) + '" r="3.2" fill="currentColor"/></svg>' +
+      '<circle cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(b[n - 1].c).toFixed(1) + '" r="3.2" fill="currentColor"/>' + labs.join("") + '</svg>' +
       '<div class="lxa-lg"><span><i style="background:' + (up ? "#E5484D" : "#3B82F6") + '"></i>가격</span><span><i style="background:#F5A524"></i>50일선</span><span><i style="background:#9aa3b2"></i>' + t.longN + '일선</span><span><i style="background:#E5484D;opacity:.4"></i>저항</span><span><i style="background:#3B82F6;opacity:.4"></i>지지</span>' + (t.tgt ? '<span><i style="background:#E5484D"></i>다음 목표</span>' : "") + (tm ? '<span><i style="background:#A78BFA"></i>애널리스트 평균</span>' : "") + "</div>";
   }
   function qBars(sym, qe) {
