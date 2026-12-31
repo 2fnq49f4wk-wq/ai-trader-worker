@@ -80,6 +80,7 @@
     if (typeof L.idxDay === "number") chips.push((g === "jp" ? "닛케이" : "상해종합") + " 오늘 " + pct(L.idxDay));
     if (L.idxM15 != null) chips.push("지수 15분 " + pct(L.idxM15));
     if (L.frozen) chips.push("지수 멈춤 — 휴장·정지로 보고 쉼");
+    if (L.hold) chips.push("새 채점 대기 — 보유 유지 · 매수 쉼");   // [V33.1047]
     if (L.brake) chips.push("오늘 −2% 넘게 잃어 새 매수 중단");
     if (j.open && L.inWin === false) chips.push("매수 시간 밖(장 시작 30분·점심 전후·마감 45분 전)");
     if (L.skip) chips.push("호가 때문에 거름: " + nameOf(L.skip.s) + " (매수잔량 " + Math.round((L.skip.imb || 0) * 100) + "%)");

@@ -45,6 +45,18 @@ W.snap[W.snap.length - 1].p["600019.SS"] = 10.05;
 const aw = await mod.asiaStep("cn", W, q2, T0, bad);
 ok(!aw.length, "중국: 매도 잔량이 두꺼우면(매수 잔량 < 40%) 거른다");
 ok(mod.ASIA_AI.jp.start === 10000000 && mod.ASIA_AI.cn.start === 1000000, "시작금 일본 ¥1,000만 · 중국 CN¥100만");
+/* [V33.1047] 채점을 못 읽거나 6일을 넘기면(춘절·국경절·읽기 실패) 중국 계좌는 들고 기다린다 — 옛 규칙(보유 7일·−3%·+6%)으로 팔거나 사지 않는다 */
+async function holdCase(src) {
+  const h = src.match(/const ASIA_HOLIDAYS = \{[\s\S]*?\n\};/);
+  const m = new Function("LIVE_JP_KEY", "LIVE_CN_KEY", "CN_INDEX", "orderBookSignal", "_num", (h ? h[0] : "") + src.slice(src.indexOf("const ASIA_AI = {"), src.indexOf("async function asiaAiRun(env)")) + "; return { asiaStep };")(LIVE_JP_KEY, LIVE_CN_KEY, CN_INDEX, orderBookSignal, (v, d) => (typeof v === "number" && isFinite(v) ? v : d));
+  const P = (px) => ({ q: 1000, px, t: T0 - 10 * 86400000, day: "2026-11-28", pk: px, nm: "", comp: 1 });
+  const Z = { start: 1000000, cash: 500000, pos: { "600001.SS": P(10), "600002.SS": P(10.5), "600003.SS": P(9), "600004.SS": P(13) }, hist: [], t0: 0, comp: { policy: "switch" }, compReb: T0 - 86400000 };
+  for (let n = 0; n < 4; n++) await m.asiaStep("cn", Z, mk(base, 3300 + n), T0 - (20 - n * 5) * M, null, null, { policy: "switch", buy: [{ s: "600001.SS", w: .25, q: 1 }], scores: Object.fromEntries(["1", "2", "3", "4"].map((x) => ["60000" + x + ".SS", 1])) });
+  const had = Object.keys(Z.pos), r = await m.asiaStep("cn", Z, q2, T0, ob, null, null);
+  return { had, r };
+}
+{ const h = await holdCase(S); ok(h.had.length === 3 && !h.r.length, "채점이 비면 종합 판단 보유를 그대로 든다(매도·매수 0 · 재난 손절만) " + JSON.stringify(h.r.map((x) => x.side + x.s + " " + x.why))); }
+if (process.env.OLD_SRC) { const h = await holdCase(readFileSync(process.env.OLD_SRC, "utf8")); console.log("옛 판:", h.had.length, "보유 →", JSON.stringify(h.r.map((x) => x.side + x.s + " " + x.why))); }
 const H = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 ok(/data-pz="jp"/.test(H) && /data-pz="cn"/.test(H) && /id="pzAsia"/.test(H) && /<script src="\/asia-ai\.js\?v=[\d.]+" defer><\/script>/.test(H), "LUX-POSITION 일본·중국 탭 · 화면(asia-ai.js)");
 const J = readFileSync(new URL("../public/asia-ai.js", import.meta.url), "utf8");

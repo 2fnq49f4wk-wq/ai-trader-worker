@@ -19,7 +19,7 @@ chk(/score_composite\.py --no-fetch/.test(W) && /comp_upload\.py/.test(W) && W.i
 chk(/_M\.get\("uq\/composite\.json"\)/.test(S) && /__compMem\.at < 600000/.test(S), "워커: R2 uq/composite.json 10분 기억", "★종합 판단 읽기가 없다★");
 chk(/maxAgeMs: 6 \* 86400000/.test(S), "6일 지난 채점은 실전에 안 쓴다", "★신선도 한도가 없다★");
 chk(/const ENTRY_ROUTES = new Set\(\[[^\]]*"COMP"/.test(S) && /if \(signal && signal\.isComp\) return "COMP";/.test(S), "진입 꼬리표 COMP", "★COMP 꼬리표가 없다★");
-chk(/if \(compLive\(await compLoad\(null\), market, Date\.now\(\)\)\) \{ await logEvery\(DB, "INFO", "compblock:/.test(S), "미·한 실전이면 다른 신규 매수 거부", "★다른 매수 차단이 없다★");
+chk(/if \(compBlocks\(await compLoad\(null\), market\)\) \{ await logEvery\(DB, "INFO", "compblock:/.test(S), "미·한 실전이면 다른 신규 매수 거부", "★다른 매수 차단이 없다★");
 chk(/perfGateCheck === "function" && !_isComp/.test(S) && /strategy !== "scalp" && !_isComp\) \{   \/\/ \[V33\.976\]/.test(S), "COMP 는 시험차선·ATR갭 사슬을 건너뛴다", "★COMP 가 곱셈 사슬에 다시 걸린다★");
 const eb = S.slice(S.indexOf("async function executeBuy("), S.indexOf("async function executeSell("));
 chk(/riskPreTradeCheck\(DB/.test(eb) && /aladdinPreTradeCheck\(/.test(eb) && /obBuyCheck\(/.test(eb) && !/_isComp[^\n]*riskPreTradeCheck/.test(eb), "COMP 도 리스크엔진·알라딘 상한·호가를 지난다", "★COMP 가 위험 상한을 건너뛴다★");
@@ -79,4 +79,18 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
   chk(H2.us["2026-12-28"].v2[0] === "Q" && !("v2" in H2.kr["2026-12-28"]) && Object.values(V.cuts).every((a) => a.every((x) => existsSync(new URL("../trainer/composite/" + x, import.meta.url)))) && !/--merge/.test(R(".github/workflows/unified-q.yml")), "V2 는 기록만(모델 9개 있음 · 실전 교체 옵션 안 씀)", "★V2 가 사용자 결정 없이 실전에 들어갔다★");
   chk(!/shadow|c1/.test(SC.slice(SC.indexOf("out[g] = {"), SC.indexOf('"news_days": nd}'))) && !/uqShadow|shadow_c1/.test(grab("runCompositeLane") + grab("compLoad") + grab("asiaStep")), "그림자는 매수 목록·실전 차선에 들어가지 않는다", "★그림자가 매매에 쓰인다★"); }
 console.log(fails === 0 ? "\n✓ 종합 판단 AI 실전 계약 통과" : "\n✗ " + fails + "건 실패");
+{ /* [V33.1047] 채점을 못 읽으면 직전 결과를 쓰고, 그래도 없으면 다른 엔진의 신규 매수를 풀지 않는다 */
+  const mk = new Function("_bigR2", "let __compMem = { at: 0, v: null };\n" + S.match(/const COMP = \{[^\n]*\};/)[0] + "\nasync " + grab("compLoad") + grab("compBlocks") + "\nreturn { compLoad, compBlocks, old: () => { __compMem.at = 0; } };")(() => null);
+  const good = { MODELS: { get: async () => ({ text: async () => JSON.stringify(M) }) } }, bad = { MODELS: { get: async () => { throw new Error("R2"); } } };
+  await mk.compLoad(good); mk.old(); const v = await mk.compLoad(bad);
+  chk(v && v.markets.us.policy === "switch", "읽기 실패 땐 직전 채점을 그대로 쓴다", "★읽기 한 번 실패로 채점이 사라진다★");
+  chk(mk.compBlocks(null, "us") && mk.compBlocks(M, "us") && mk.compBlocks({ markets: { kr: { policy: "switch", day: "2026-01-01" } } }, "kr") && !mk.compBlocks({ markets: { us: { policy: "shadow" } } }, "us"), "채점 없음·묵음이어도 옛 엔진 신규 매수는 막는다(switch 아닌 시장만 연다)", "★채점이 비면 옛 엔진 매수가 풀린다★"); }
+{ const { execFileSync } = await import("node:child_process");   // 휴장일은 '밀린 채점' 이 아니다
+  const o = execFileSync("python3", ["-B", "-c", `import sys,datetime as d
+sys.path.insert(0,"tools/gha")
+import uq_due as u
+z=d.timezone.utc;ms=lambda *a:int(d.datetime(*a,tzinfo=z).timestamp()*1000)
+j={"scoredAt":ms(2026,12,30,23,50),"markets":{g:{"day":"2026-12-30"} for g in u.CLOSE}}
+print(len(u.due(j,d.datetime(2026,12,31,6,50,tzinfo=z))),[x[:2] for x in u.due(j,d.datetime(2026,12,31,9,23,tzinfo=z))],str(u.last_close("cn",d.datetime(2027,2,14,12,tzinfo=z)).date()),str(u.last_close("kr",d.datetime(2027,2,5,9,tzinfo=z)).date()))`], { cwd: new URL(`..`, import.meta.url), encoding: "utf8" }).trim();
+  chk(o === "0 ['cn'] 2027-02-04 2027-02-05", "휴장일 채점 헛돌림 없음(12/31 한·일 휴장 · 중국만 · 춘절 전 마지막 거래일)", "★휴장일 판정 " + o + "★"); }
 process.exit(fails ? 1 : 0);

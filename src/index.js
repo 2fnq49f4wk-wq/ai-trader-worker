@@ -3088,7 +3088,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1046";
+const _BUILD_VER = "V33.1047";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -22341,7 +22341,7 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
      헤지·인버스·규칙·OMNI-Q·매매법 신규 매수 모두 거부. 이미 가진 종목은 각자 청산 규칙대로 정리되며 풀린 현금을 종합 판단이 쓴다. */
   const _isComp = !!(signal && signal.isComp);
   if ((market === "us" || market === "kr") && !_isComp) {
-    try { if (compLive(await compLoad(null), market, Date.now())) { await logEvery(DB, "INFO", "compblock:" + market, symbol, "BUY 거부 [V33.976 종합 판단 실전 — 신규 매수는 COMP 차선만] " + _entryTag(signal), 3600000); return cash; } } catch (e) {}
+    try { if (compBlocks(await compLoad(null), market)) { await logEvery(DB, "INFO", "compblock:" + market, symbol, "BUY 거부 [V33.976 종합 판단 실전 — 신규 매수는 COMP 차선만] " + _entryTag(signal), 3600000); return cash; } } catch (e) {}
   }
   /* [V33.970] ★UNIFIED-Q 실전(미·한)★ — 통합 모델이 이 시장 관문을 넘은 머리(지금 미·한 = 60일 장기)로, 그 순위 하위 절반 종목은 새로 사지 않는다.
      헤지·인버스 차선·점수 없는 종목(ETF 등)은 그대로. 좁히기만 한다(크기·청산 불변). 점수는 R2 uq/all.json(10분 기억) — D1 0. */
@@ -24191,6 +24191,9 @@ function asiaEquity(S, q) { let eq = S.cash; for (const s in S.pos) { const p = 
 async function asiaStep(g, S, q, now, ob, uq, cp) {
   const A = ASIA_AI[g], R = ASIA_AI_RULE, L = asiaLocal(g, now), acts = [];
   const CPL = !!(cp && cp.policy === "switch" && cp.buy && cp.buy.length);   // [V33.976] 종합 판단 실전(중국) — 규칙 매수·−3%/+6%/7일 청산 대신 주간 교체
+  /* [V33.1047] ★채점이 비면 옛 규칙으로 돌아가지 않고 들고 기다린다★ — 읽기 한 번 실패·춘절(2/4→2/15)·국경절처럼 6일을 넘기면 cp 가 null 이 되어
+     '보유 7일'·'−3%' 로 종합 판단 12종목을 한꺼번에 팔 구조였다(실제 발생 전에 발견). 평단 −15% 손절만 살려 둔다. */
+  const HOLD = !cp && !!(S.comp && S.comp.policy === "switch");
   const iq = q[A.idx], ipx = iq && iq[0] > 0 ? iq[0] : null;
   S.snap = (S.snap || []).filter(function (x) { return now - x.t < 40 * 60000 && x.day === L.day; });
   const px = {}; for (const s in q) if (s !== A.idx && q[s] && q[s][0] > 0) px[s] = q[s][0];
@@ -24218,7 +24221,7 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
     if (A.t1 && p.day === L.day) continue;   // 중국 T+1
     const r = c / p.px - 1, held = (now - p.t) / 86400000;
     /* [V33.976] 종합 판단 실전: 재난 손절(−15%) + 교체일에 유지 띠(q ≥ 1−2K/N) 밖이면 판다 — 학습기 백테스트와 같은 규칙 */
-    const why = CPL ? (r <= -COMP.stopPct / 100 ? "재난 손절 −" + COMP.stopPct + "%" : (S.compRebDue && !compKeep(cp, s)) ? "종합 판단 교체(순위 밖)" : null)
+    const why = (CPL || HOLD) ? (r <= -COMP.stopPct / 100 ? "재난 손절 −" + COMP.stopPct + "%" : (S.compRebDue && !compKeep(cp, s)) ? "종합 판단 교체(순위 밖)" : null)
       : r <= -R.cutLoss ? "손절 −3%" : r >= R.takeGain ? "익절 +6%" : (p.pk / p.px - 1 >= R.trailArm && c <= p.pk * (1 - R.trail)) ? "고점 대비 −2%" : held >= R.maxHeldD ? "보유 7일" : null;
     if (!why) continue;
     const fill = c * (1 - A.slip), gross = fill * p.q, fee = gross * A.sellFee;
@@ -24282,6 +24285,7 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
       S.compPend = left;
     }
     adj(true);
+  } else if (HOLD) { S.last.comp = true; S.last.hold = true;   // 새로 사지 않는다
   } else if (!frozen && inWin && !brake && Object.keys(S.pos).length < R.maxPos && s15 && s5 && idxDay >= R.idxDayMin && idxM15 != null && idxM15 >= R.idxM15Min) {
     const mc = []; for (const s in q) if (s !== A.idx && q[s] && q[s][3] > 0) mc.push(q[s][3]); mc.sort(function (a, b) { return a - b; });
     const med = mc.length ? mc[Math.floor(mc.length / 2)] : 0, cands = [];
@@ -24351,6 +24355,8 @@ async function compLoad(env) {
   if (Date.now() - __compMem.at < 600000) return __compMem.v;
   const _M = (env && env.MODELS) || _bigR2();
   let v = null; try { const o = _M ? await _M.get("uq/composite.json") : null; v = o ? JSON.parse(await o.text()) : null; } catch (e) {}
+  /* [V33.1047] 읽기 실패를 10분 동안 '채점 없음' 으로 기억하던 것 → 직전 결과를 그대로 쓰고 1분 뒤 다시 읽는다(신선도 6일은 compFor 가 따로 본다) */
+  if (!v) { __compMem = { at: Date.now() - 540000, v: __compMem.v }; return __compMem.v; }
   __compMem = { at: Date.now(), v: v }; return v;
 }
 /* 시장 g 의 종합 판단 결과 — policy 와 무관하게 6일 안이면 반환(화면·그림자용). 실전 여부는 compLive. */
@@ -24360,6 +24366,9 @@ function compFor(C, g, now) {
   return m;
 }
 function compLive(C, g, now) { const m = compFor(C, g, now); return !!(COMP.enabled && m && m.policy === "switch" && m.buy.length); }
+/* [V33.1047] ★다른 엔진의 신규 매수를 막을 때★ — 채점을 못 읽었거나 6일을 넘겼어도 '종합 판단만 산다'(사용자 12/14)는 그대로다.
+   종전엔 compLive 로 물어, 채점이 비는 동안 멈춰 둔 옛 엔진의 매수가 풀렸다. 모르면 사지 않는다. 설정이 switch 가 아닌 시장만 연다. */
+function compBlocks(C, g) { if (!COMP.enabled) return false; const m = C && C.markets && C.markets[g]; return !m || m.policy === "switch"; }
 /* 보유 유지 띠: 순위 q ≥ 1 − 2K/N 이면 유지(학습기 bt.py 와 같은 규칙) · 점수 없으면 판다 */
 function compKeep(m, sym) {
   const sc = m && m.scores ? m.scores[sym] : null; if (sc == null) return false;
@@ -24421,7 +24430,7 @@ async function asiaAiRun(env) {
   for (const g of ["jp", "cn"]) {
     const open = g === "jp" ? jpSessionNow(new Date(now)) !== "CLOSED" : cnSessionNow(new Date(now)) !== "CLOSED";
     const L = asiaLocal(g, now), A = ASIA_AI[g];
-    const closeMark = !open && L.dw >= 1 && L.dw <= 5 && L.m >= A.close && L.m < A.close + 60;   // 마감 뒤 한 번 — 하루 총자산 기록 · [V33.995] 10분 → 60분(그 10분에 시세를 못 받으면 그날이 통째로 빠졌다: 일본 12-17 · 12-23)
+    const closeMark = !open && L.dw >= 1 && L.dw <= 5 && !ASIA_HOLIDAYS[g].has(L.day) && L.m >= A.close && L.m < A.close + 60;   // 마감 뒤 한 번 — 하루 총자산 기록 · [V33.995] 10분 → 60분(그 10분에 시세를 못 받으면 그날이 통째로 빠졌다: 일본 12-17 · 12-23)
     if (!open && !closeMark) continue;
     try {
       let S = null; try { const o = await M.get("asia_ai/" + g + ".json"); S = o ? JSON.parse(await o.text()) : null; } catch (e) {}
@@ -24450,9 +24459,9 @@ const ASIA_DAILY_PER = 60;   // [V33.960] 30→60 · 매분(첫 바퀴 지역당
 const __asiaDailyDone = { jp: "", cn: "" };
 function asiaDailyTarget(g, now) {
   const A = ASIA_AI[g]; let t = now;
-  for (let k = 0; k < 8; k++) {
+  for (let k = 0; k < 15; k++) {   // 춘절·국경절 연휴(최대 11일)를 지나 직전 거래일까지
     const L = asiaLocal(g, t);
-    if (L.dw >= 1 && L.dw <= 5 && (k > 0 || L.m >= A.close + 20)) return L.day;
+    if (L.dw >= 1 && L.dw <= 5 && !ASIA_HOLIDAYS[g].has(L.day) && (k > 0 || L.m >= A.close + 20)) return L.day;   // [V33.1047] 휴장일엔 새 봉이 없다 — 500종목을 다시 받지 않는다
     t -= 86400000;
   }
   return asiaLocal(g, now).day;
@@ -29254,7 +29263,7 @@ async function runTradingCycle(env) {
           try {
             const _fsyms = orderedEval.slice(0, 700).map(function (it) { return "fund:" + it.symbol; });
             /* [V33.1023] 한 질의 값 100개 한도를 넘겨(559종목) 늘 실패 → 종목마다 다시 읽었다. 나눠서 함께 읽고, 종합 판단 실전이면(후보 심사 생략 V33.1010) 안 읽는다 */
-            if (!compLive(await compLoad(env), market, Date.now())) { const _fj = []; for (let i = 0; i < _fsyms.length; i += 90) _fj.push(getStates(DB, _fsyms.slice(i, i + 90))); for (const _fr of await Promise.all(_fj)) Object.assign(__fundCache, _fr); }
+            if (!compBlocks(await compLoad(env), market)) { const _fj = []; for (let i = 0; i < _fsyms.length; i += 90) _fj.push(getStates(DB, _fsyms.slice(i, i + 90))); for (const _fr of await Promise.all(_fj)) Object.assign(__fundCache, _fr); }
           } catch (e) { __fundCache = {}; }
           try { __noiseFilter = __mv("noise_filter"); } catch (e) {}
           try { __evMem = await _pEvM; } catch (e) {}
@@ -30543,7 +30552,7 @@ async function runTradingCycle(env) {
           }
           /* [V33.1010] ★종합 판단 실전 시장은 여기서 끝낸다★ — executeBuy 가 이 후보들을 어차피 전부 거부하는데(V33.976), 그 앞의 심사(재무·시세·거래 조회)를 후보마다 다 거쳐
              한국장 사이클이 17~101초(D1 190~290회 · 12-28 00시 실측)였다. 같은 판정(compLive)을 앞에서 한 번 — 살 수 있는 것은 안 바뀐다. 청산은 이 위에서 이미 끝났다. */
-          if ((market === "us" || market === "kr") && compLive(await compLoad(env), market, Date.now())) { __funComp++; incNobuy("comp_lane_only"); continue; }
+          if ((market === "us" || market === "kr") && compBlocks(await compLoad(env), market)) { __funComp++; incNobuy("comp_lane_only"); continue; }
 
           // [V12.64] ★AI 주도 진입(엔진 대체)★ 규칙엔진이 신호를 못 낸 종목도, 상승추세 정렬 + 위원회
           //   고확신이면 합성 후보(AI_PRIMARY)를 주입해 기존 진입 파이프라인(감성·재무 게이트 → 위원회 →
