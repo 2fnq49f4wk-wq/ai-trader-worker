@@ -1045,3 +1045,12 @@ html body #page-positions .pza-card .pza-h span{width:auto;font-size:14px;font-w
 html body #page-positions .pza-card .pza-t{margin:4px 0 12px;letter-spacing:-.3px}html body #page-positions .pza-card .pza-t small{margin-top:3px}
 html body #page-positions .pza-t small i{font-style:normal}
 html:not([data-theme="light"]) body #page-positions .az .up{color:#ff7178}html:not([data-theme="light"]) body #page-positions .az .dn{color:#74a9ff}
+
+/* [V33.1051] MAP 창 — 폰에서 버튼 글자가 세로로 쪼개지고 닫기(✕)가 화면 밖이었다 → 제목·닫기 한 줄, 도구는 아래 한 줄(옆으로 밀기) */
+.mapm{border-radius:18px}.mapm-h{display:flex;align-items:center;gap:10px 12px;margin-bottom:14px}.mapm-h h2{white-space:nowrap}
+.mapm-t{display:flex;gap:4px;align-items:center;margin-left:auto;min-width:0;overflow-x:auto;scrollbar-width:none}.mapm-t::-webkit-scrollbar{display:none}
+.mapm-t>*{flex:none;white-space:nowrap}
+.mapm-x{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--bd,rgba(127,127,127,.25));background:transparent;color:var(--t2,inherit);font-size:15px;line-height:1;cursor:pointer}.mapm-x:hover{color:var(--t1,inherit);background:rgba(127,127,127,.12)}.mapm-x:active{transform:scale(.94)}
+@media (max-width:900px){.mapm{padding:14px!important}.mapm-h{flex-wrap:wrap}.mapm-h h2{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px!important;letter-spacing:.6px!important}.mapm-x{order:2;width:40px;height:40px}
+.mapm-t{order:3;flex:1 0 100%;margin:0 -14px;padding:0 14px;-webkit-overflow-scrolling:touch}html body .mapm-t :is(button,select){min-height:36px;padding:0 11px!important;font-size:12px!important}}
+html:not([data-theme="light"]) body #mineRoot{--m-dn:#7fb0ff}

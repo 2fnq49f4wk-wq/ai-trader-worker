@@ -787,7 +787,7 @@
       return '<div class="row rkrow' + ((r.rk || i + 1) <= 3 ? " top" + (r.rk || i + 1) : "") + (mine ? " me" : "") + '" style="cursor:default"><span class="rk' + ((r.rk || i + 1) <= 3 ? " hot" : "") + '">' + (r.rk || i + 1) + '</span><div class="l"><span class="nm">' + esc(r.nick) + (mine ? ' <span class="pill">나</span>' : "") + '</span><span class="sb">' + r.days + "일째 · 보유 " + r.n + '종목</span></div><div class="r"><span class="p ' + cls(r.ret) + '">' + pctS(r.ret) + "</span></div></div>";
     }).join("") : '<div class="empty">' + (LB ? "아직 순위에 오른 계좌가 없습니다. 첫 번째가 되어 보세요." : "순위를 불러오는 중…") + "</div>") +
       (idle.length ? '<details class="olx rkidle"><summary><b>아직 매수 전</b><span class="olm">' + idle.length + '명</span></summary><div class="olw">' + idle.slice(0, 60).map(function (r) { return "<span>" + esc(r.nick) + "</span>"; }).join("") + "</div></details>" : "") +
-      '<div class="note" style="margin-top:6px">서버가 실제 시세로 1시간마다 다시 계산합니다' + (LB && LB.ts ? " · " + new Date(LB.ts).toLocaleTimeString() + " 기준" : "") + " · 가상 자금 · 투자 권유 아님</div></section>";
+      '<div class="note" style="margin-top:6px">서버가 실제 시세로 1시간마다 다시 계산합니다' + (LB && LB.ts ? " · " + new Date(LB.ts).toTimeString().slice(0, 5) + " 기준" : "") + " · 가상 자금 · 투자 권유 아님</div></section>";
     return h;
   }
   /* [V33.725] ★종목 상세의 모의 매매 막대★ — 관심종목에서 종목을 누르면 상세로 가는데 거기서 살 수 없었다(사용자 11/2) */
@@ -815,7 +815,7 @@
     var html = '<nav class="tabs" aria-label="MY 메뉴">' + Object.keys(T).map(function (k) { return '<button type="button" data-tab="' + k + '" class="' + (k === tab ? "on" : "") + '" aria-current="' + (k === tab ? "page" : "false") + '">' + T[k] + "</button>"; }).join("") + "</nav>" +
       (isAuth() || isDirty() ? '<div class="syncbar">' + syncHtml() + "</div>" : "") +
       (tab === "home" ? home() : tab === "whatif" ? '<div id="wiLab"></div>' : tab === "watch" ? watch() : tab === "acct" ? acctTab() : tab === "rank" ? rankTab() : me()) +
-      '<p class="note" style="text-align:center;margin-top:10px">모의투자 · 가상 자금 · 투자 권유가 아닙니다' + (pbTs ? " · AI 판정 " + new Date(pbTs).toLocaleTimeString() : "") + "</p>";
+      '<p class="note" style="text-align:center;margin-top:10px">모의투자 · 가상 자금 · 투자 권유가 아닙니다' + (pbTs ? " · AI 판정 " + new Date(pbTs).toTimeString().slice(0, 5) : "") + "</p>";
     if (root.__h === html) return;   // [V33.741] 1분 갱신 등에서 바뀐 게 없으면 다시 그리지 않음(스크롤·포커스 유지 · 레이아웃 0회)
     root.__h = html; root.innerHTML = html; root.classList.toggle('mwide', tab === 'home' || tab === 'whatif');
     if (tab === "whatif") { try { if (window.luxWI) window.luxWI.mount($("wiLab")); else { var _wl = $("wiLab"); if (_wl) _wl.innerHTML = '<div class="empty">What-if 연구실을 불러오는 중…</div>'; setTimeout(function () { if (window.luxWI && $("wiLab")) window.luxWI.mount($("wiLab")); }, 1200); } } catch (e) {} }
