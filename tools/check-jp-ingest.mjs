@@ -30,5 +30,18 @@ ok(/want: function \(on, key, region\)/.test(el) && /SECN: /.test(el) && /live_c
 // [V33.919] 지도 값 같으면 다시 안 짓기(폰 렉) · 폰 전문가 시장 버튼 크기
 ok(/if \(host\.__fvSig === _sig && host\.__fvSvg\) return;/.test(ih) && /getAttribute\('data-theme'\)/.test(ih.slice(ih.indexOf("var _sig ="), ih.indexOf("var _sig =") + 300)), "지도: 값·테마·크기가 같으면 다시 짓지 않는다(테마 바뀌면 다시)");
 ok(/html\.lux-dz \.fv-mvseg button\{min-height:34px/.test(readFileSync("public/lux-liquid.css", "utf8")), "폰 전문가(1/3 축소 보기) 시장 버튼 2배(V33.920 사용자 작게)");
+{ /* [V33.1049] 야후가 막히면(429) 미국 정규장만 텐센트 예비 — 실제 함수를 가짜 fetch 로 돌린다 */
+  const cut = (h) => { const i = s.indexOf(h); let d = 0; for (let k = s.indexOf("{", i + h.length); k < s.length; k++) { if (s[k] === "{") d++; else if (s[k] === "}") { d--; if (!d) return s.slice(i, k + 1); } } };
+  const run = async (sess, yahooOk, day) => {
+    const calls = [], puts = {}, syms = Array.from({ length: 120 }, (_, i) => "A" + String.fromCharCode(65 + i % 26) + String.fromCharCode(65 + (i / 26 | 0))).concat(["BRK-B"]);
+    const line = (x) => "v_us" + x + '="200~n~' + x + ".N~11~10~10~500" + "~0".repeat(23) + "~" + day + ' 11:03:19~1~9.99~";';
+    const f = async (u) => { calls.push(u); return { ok: true, arrayBuffer: async () => new TextEncoder().encode(u.split("q=")[1].split(",").map((x) => line(x.slice(2))).join("\n")).buffer }; };
+    const yf = async (u) => { if (!yahooOk) throw new Error("HTTP 429"); return { quoteResponse: { result: decodeURIComponent(u.split("symbols=")[1].split("&")[0]).split(",").map((x) => ({ symbol: x, regularMarketPrice: 12, regularMarketChangePercent: 1, marketState: "REGULAR" })) } }; };
+    const tick = new Function("fetch", "yahooFetch", "marketSessionNow", "DEFAULT_US", "localDateStr", "usNightNow", "jpSessionNow", "cnSessionNow", "getYahooAuth", "LIVE_KEY", cut("function tencentUsInto") + "\n" + cut("async function liveQuoteTick") + "\nreturn liveQuoteTick;")(f, yf, (m) => (m === "us" ? sess : "CLOSED"), syms, () => "2026-12-31", () => false, () => "CLOSED", () => "CLOSED", async () => ({}), "live");
+    const live = {}, st = { jpSeeded: true, cnSeeded: true }; await tick({ PUB: { put: async (k, v) => { puts[k] = v; } } }, live, true, st);
+    return { live, st, tc: calls.filter((u) => /gtimg/.test(u)).length, wrote: !!puts.live, n: Object.keys(live).length }; };
+  const A = await run("REGULAR", false, "2026-12-31"), B = await run("REGULAR", true, "2026-12-31"), C = await run("PRE", false, "2026-12-31"), D = await run("REGULAR", false, "2026-12-30");
+  ok(A.wrote && A.n === 121 && A.tc === 2 && A.live["BRK-B"][0] === 11 && A.live["BRK-B"][1] === 10 && A.live["BRK-B"][2] === null, "야후 제한 → 미국 정규장은 텐센트로 이어진다");
+  ok(B.wrote && B.tc === 0 && C.tc === 0 && !C.wrote && !D.wrote && D.st.usTcDeadUntil > 0, "야후가 되면 안 부른다 · 시간외엔 안 쓴다 · 오늘 체결이 아니면 버린다"); }
 if (bad) { console.log("\n일본 수집 계약 위반 " + bad + "건 — 배포 차단"); process.exit(1); }
 console.log("✓ 일본 수집(화면·매매 없음) 계약 통과");

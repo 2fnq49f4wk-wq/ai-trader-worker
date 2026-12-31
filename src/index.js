@@ -3088,7 +3088,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1048";
+const _BUILD_VER = "V33.1049";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24119,6 +24119,18 @@ function tencentParseInto(buf, out, ts) {
   }
   return n;
 }
+/* [V33.1049] 텐센트 미국 시세 한 묶음 → live.js 줄 [가격, 등락%, null, null, 시각, 거래량](순수). 필드: 3 현재가 · 4 전일 종가 · 6 거래량 · 30 체결 시각(ET) · 32 등락%.
+   오늘(ET) 체결된 것만 받는다 — 휴장·거래정지 종목의 어제 값을 '방금 시세' 로 쓰지 않는다. */
+function tencentUsInto(buf, out, ts, day) {
+  const b = new Uint8Array(buf); let s = "", n = 0;
+  for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+  for (const line of s.split(";")) {
+    const m = line.match(/v_us([A-Z][A-Z0-9.]*)="([^"]*)"/); if (!m) continue;
+    const f = m[2].split("~"), px = +f[3], pc = +f[4]; if (!(px > 0) || !(pc > 0) || String(f[30] || "").slice(0, 10) !== day) continue;
+    out[m[1].replace(/\./g, "-")] = [px, +((px / pc - 1) * 100).toFixed(3), null, null, ts, +f[6] || 0]; n++;
+  }
+  return n;
+}
 /* [V33.1046] 도쿄·상하이 휴장일(평일만) — JPX 'Market Holidays'(2026-02-06 판) · 상하이증권거래소 2027 휴장 공지(2026-12-23).
    종전엔 휴일을 몰라 12/31 도쿄 휴장에도 '정규장' 으로 시세를 받고 판단을 돌렸다. ⚠️ 해가 바뀌면 다음 해를 더한다(화면 표 = public/lux-topbar.js luxCal · tools/check-holiday.mjs 가 둘을 맞춰 본다). */
 const ASIA_HOLIDAYS = {
@@ -24560,6 +24572,22 @@ async function liveQuoteTick(env, live, wantUs, st) {
       else { for (let i = 1; i < sl.length; i += 4) await Promise.all(sl.slice(i, i + 4).map(one)); changed = true; }
     } catch (e) { st.usDeadUntil = t + 5 * 60000; st.auth = null; }
   }
+  /* [V33.1049] ★야후가 요청 제한(429)으로 쉬는 동안 미국 정규장은 텐센트로★ — 12-31 장중 실측: 야후 0건 → live.js 가 20분 멈추고 화면은 1분 사본(1~2.5분 간격)으로 내려갔다.
+     중국 시세에 이미 쓰는 무료 원천(100종씩 · 555/555 · 체결 3초 안 · 야후 1분 값과 차이 중앙 0.03%). 시간외 가격은 안 주므로 정규장만. 야후는 5분 뒤 종전대로 다시 시도한다. 화면용 사본만 — AI 판단은 D1 시세 그대로. */
+  st.usSrc = "yahoo";
+  if (usOn && wantUs && (st.usDeadUntil || 0) > t && !((st.usTcDeadUntil || 0) > t) && marketSessionNow("us", n0) === "REGULAR") {
+    try {
+      const usSyms = st.usSyms || (st.usSyms = DEFAULT_US.filter(function (s) { return s.indexOf("^") < 0 && s.indexOf("=") < 0; })), day = localDateStr("us"), sl = [];
+      for (let i = 0; i < usSyms.length; i += 100) sl.push(usSyms.slice(i, i + 100));
+      const one = async function (slice) {
+        const r = await fetch("https://qt.gtimg.cn/q=" + slice.map(function (x) { return "us" + x.replace(/-/g, "."); }).join(","), { headers: { "User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/" }, signal: AbortSignal.timeout(6000) });
+        return r.ok ? tencentUsInto(await r.arrayBuffer(), live, t, day) : 0;
+      };
+      const first = await one(sl[0]);
+      if (first >= 50) { await Promise.all(sl.slice(1).map(one)); changed = true; st.usSrc = "tencent"; st.usTcOk = (st.usTcOk || 0) + 1; }
+      else st.usTcDeadUntil = t + 10 * 60000;
+    } catch (e) { st.usTcDeadUntil = t + 10 * 60000; }
+  }
   /* [V33.914] 일본(TOPIX 500 + 닛케이 225) — 미국과 같은 야후 일괄 시세(50종씩) · 10초(wantUs 와 같은 박자) · ★별도 R2 사본만★(D1·매매·화면 없음). */
   const jpOn = jpSessionNow(n0) !== "CLOSED";
   const jpSeed = !jpOn && !st.jpSeeded;
@@ -24639,12 +24667,12 @@ async function liveQuoteTick(env, live, wantUs, st) {
 const LIVEQ_LEASE_MS = 150000;
 /* [V33.915] ★배포해도 실시간 루프가 옛 코드로 계속 돌았다★ — 알람이 5초마다 이어져 객체가 쉬지 않으니 재시작되지 않았다(V33.914 일본 수집이 안 붙음).
    루프 코드를 바꿀 때마다 이름을 올리면 새 객체가 새 코드로 시작하고, 옛 객체는 신호가 끊긴 뒤 150초에 스스로 멈춘다. */
-const LIVEQ_NAME = "live7";
+const LIVEQ_NAME = "live8";
 export class LiveQuotes {
   constructor(state, env) { this.state = state; this.env = env; this.live = {}; this.st = {}; this.n = 0; this.until = 0; }
   async fetch(req) {   // cron 의 '계속 돌아라' 신호 · /stat 은 상태
     const u = new URL(req.url);
-    if (u.pathname === "/stat") return new Response(JSON.stringify({ until: this.until, n: this.n, writes: this.st.writes || 0, syms: Object.keys(this.live).length, usDeadUntil: this.st.usDeadUntil || 0, jp: { n: this.st.jpN || 0, writes: this.st.jpWrites || 0, deadUntil: this.st.jpDeadUntil || 0 }, alarm: await this.state.storage.getAlarm() }), { headers: { "Content-Type": "application/json" } });
+    if (u.pathname === "/stat") return new Response(JSON.stringify({ until: this.until, n: this.n, writes: this.st.writes || 0, syms: Object.keys(this.live).length, usDeadUntil: this.st.usDeadUntil || 0, usSrc: this.st.usSrc || "", usTcOk: this.st.usTcOk || 0, usTcDeadUntil: this.st.usTcDeadUntil || 0, jp: { n: this.st.jpN || 0, writes: this.st.jpWrites || 0, deadUntil: this.st.jpDeadUntil || 0 }, alarm: await this.state.storage.getAlarm() }), { headers: { "Content-Type": "application/json" } });
     this.until = Date.now() + LIVEQ_LEASE_MS; await this.state.storage.put("until", this.until);
     const a = await this.state.storage.getAlarm();
     if (!a || a < Date.now() - 15000) await this.state.storage.setAlarm(Date.now() + 50);
