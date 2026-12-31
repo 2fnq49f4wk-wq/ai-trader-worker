@@ -1022,3 +1022,18 @@ html:is(:root,[data-theme]) body #page-detail#page-detail .detail-dcell .v{font-
 html:is(:root,[data-theme]) body #page-detail#page-detail .lxa-ch text{paint-order:stroke;stroke:#121826;stroke-width:3px;stroke-linejoin:round;font-weight:600}
 html[data-theme="light"] body #page-detail#page-detail .lxa-ch text{stroke:#f8faff}
 @media (max-width:760px){html:is(:root,[data-theme]) body #page-detail#page-detail .detail-chart :is(.pc-legend,.pc-legend tspan,.pc-hilo){font-size:13px!important;letter-spacing:-.02em}html:is(:root,[data-theme]) body #page-detail#page-detail .detail-chart .pc-axis{font-size:12.5px!important}html:is(:root,[data-theme]) body #page-detail#page-detail .lxa-ch text{font-size:12px!important}}
+
+/* [V33.1048] AI 작동원리 01 탭 다듬기 — 어두운 배경 글자 대비 · 폰: 층 순서 1·2·3·4 · 지표 5칸 빈자리 없음 · 머리 버튼 안 잘림 */
+html:not([data-theme="light"]) body #page-nnviz #pbObs#pbObs{--k-sub:#aab5c7;--k-dim:#98a3b6}
+html:not([data-theme="light"]) body #page-nnviz #pbObs#pbObs .kx-no{color:rgba(214,226,248,.38)}
+html body #page-nnviz .nnv-setbtn{white-space:nowrap}html body #page-nnviz .nnv-ss{display:none}
+@media (max-width:760px){
+html body #page-nnviz #pbObs#pbObs .kx-hero .ko-side{display:contents!important}
+html body #page-nnviz #pbObs#pbObs .kx-hero .kx-k{min-height:0;padding:13px 12px 12px;align-self:stretch!important}
+html body #page-nnviz #pbObs#pbObs .kx-hero .kx-k .k-lab{font-size:10px;letter-spacing:0;white-space:nowrap}
+html body #page-nnviz #pbObs#pbObs .kx-hero .kx-kpis{grid-template-columns:1fr 1fr}
+html body #page-nnviz #pbObs#pbObs .kx-hero .kx-kpi:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:baseline;gap:8px}
+html:is(:root,[data-theme]) body #page-nnviz#page-nnviz .nnv-title{font-size:23px!important;letter-spacing:-.04em!important;white-space:nowrap}
+html body #page-nnviz .nnv-sl{display:none}html body #page-nnviz .nnv-ss{display:inline}html body #page-nnviz .nnv-title .nnv-setbtn{margin-left:auto;flex:none;border-radius:999px}
+html:is(:root,[data-theme]) body #page-nnviz#page-nnviz .nnv-head-actions .nnv-btn{flex:1 1 auto!important;min-width:0;padding:0 9px!important;font-size:11.5px!important;letter-spacing:-.02em}
+}
