@@ -17,6 +17,7 @@
     var c = C[sym]; if (c && Date.now() - c.ts < 600000) return c;
     c = C[sym] = { bars: null, qe: null, an: null, mk: null, ev: null, ts: Date.now(), err: {} };
     getJ("/api/chart?symbol=" + encodeURIComponent(sym) + "&range=1y&interval=1d").then(function (j) { c.bars = (j && j.candles || []).filter(function (b) { return b && b.c > 0 && b.h > 0 && b.l > 0; }); redraw(); }).catch(function () { c.bars = []; c.err.bars = 1; redraw(); });
+    if (/=F$/.test(sym)) { c.qe = { ok: false }; c.an = { ok: false }; return; }   // [V33.1057] 원자재 선물엔 실적·목표가가 없다
     getJ("/api/qearn?symbol=" + encodeURIComponent(sym)).then(function (j) { c.qe = j || {}; redraw(); }).catch(function () { c.qe = { ok: false }; redraw(); });
     getJ("/api/analyst?symbol=" + encodeURIComponent(sym)).then(function (j) { c.an = j && j.ok ? j : { ok: false }; redraw(); }).catch(function () { c.an = { ok: false }; redraw(); });
     mktLoad(sym, function (m) { c.mk = m; redraw(); });

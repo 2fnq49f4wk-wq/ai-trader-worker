@@ -79,6 +79,7 @@
   function need(k) {
     var c = C[sym] || (C[sym] = {}), s0 = sym;
     if (c[k] !== undefined) return;
+    if (k === "fund" && /=F$/.test(sym)) { c[k] = {}; return; }
     c[k] = null;
     var mcap = (q() && (q().mcap || (q().price && q().shares ? q().price * q().shares : 0))) || 0;
     var u = k === "fund" ? "/api/fundamentals?symbol=" + encodeURIComponent(sym) + (mcap ? "&mcap=" + Math.round(mcap) : "") : k === "prof" ? "/api/stock-profile?symbol=" + encodeURIComponent(sym) : "/api/ir?symbol=" + encodeURIComponent(sym);
@@ -251,12 +252,15 @@
   }
   /* [V33.915] 기타 주식(.T) = 실시간 시세·회사 정보만 — AI 분석·호가·내부자(미국 SEC) 탭은 보이지 않는다(사용자 12/4 "AI 가 보지 않고") */
   function isEtc(s) { return /\.(T|SS)$/.test(String(s || "")); }
-  function tabsFor() { return isEtc(sym) ? TABS.filter(function (t) { return t[0] !== "ai" && t[0] !== "ob" && t[0] !== "ins"; }) : TABS; }
+  /* [V33.1057] 원자재 선물 = 회사가 아니다 — 차트 분석과 시세 통계만 */
+  function isFut(s) { return /=F$/.test(String(s || "")); }
+  function tabsFor() { return isFut(sym) ? TABS.slice(0, 2) : isEtc(sym) ? TABS.filter(function (t) { return t[0] !== "ai" && t[0] !== "ob" && t[0] !== "ins"; }) : TABS; }
   function draw() {
     var el = $("luxInfo"); if (!el || !sym) return; css();
+    if (isFut(sym) && tab !== "ai" && tab !== "ov") tab = "ai";
     if (isEtc(sym) && (tab === "ai" || tab === "ob" || tab === "ins")) tab = "ov";
     var body = tab === "ob" ? '<div id="lxObSlot"></div>' : tab === "ai" ? vAi() : tab === "ov" ? vOv() : tab === "val" ? vVal() : tab === "kpi" ? vKpi() : tab === "fs" ? vFs() : tab === "er" ? vEr() : tab === "ir" ? vIr() : vIns();
-    var x = q(), hd = x && x.price > 0 ? '<div class="lxh"><span><b>' + esc(x.name || sym) + "</b> " + esc(isKr(sym) ? sym.split(".")[0] : sym) + '</span><span><b>' + (isEtc(sym) ? (window.luxEtc ? window.luxEtc.fmtPx(sym, x.price) : "¥" + Math.round(x.price).toLocaleString()) : money(x.price, isKr(sym)).replace(/\.00$/, "")) + '</b> <span class="' + cls(x.dayPct) + '">' + pct(x.dayPct, 2) + "</span></span></div>" : "";
+    var x = q(), hd = x && x.price > 0 ? '<div class="lxh"><span><b>' + esc(x.name || sym) + "</b> " + esc(isFut(sym) ? "" : isKr(sym) ? sym.split(".")[0] : sym) + '</span><span><b>' + (isEtc(sym) ? (window.luxEtc ? window.luxEtc.fmtPx(sym, x.price) : "¥" + Math.round(x.price).toLocaleString()) : money(x.price, isKr(sym)).replace(/\.00$/, "")) + '</b> <span class="' + cls(x.dayPct) + '">' + pct(x.dayPct, 2) + "</span></span></div>" : "";
     el.innerHTML = '<div class="lxs">' + hd + '<nav class="lxt" role="tablist" aria-label="종목 정보">' + tabsFor().map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === tab) + '" data-lxt="' + t[0] + '" class="' + (t[0] === tab ? "on" : "") + '">' + t[1] + "</button>"; }).join("") + "</nav></div><div class=\"lxp\">" + body + "</div>";
     try { fx(el); } catch (e) {}
     if (tab === "ob") try { if (window.luxOB && window.luxOB.mount) window.luxOB.mount($("lxObSlot")); } catch (e) {}   // [V33.839] 종목 상세 탭 '호가' — 호가·체결 창을 탭 안에 크게(사용자 11/13)

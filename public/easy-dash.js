@@ -182,7 +182,7 @@
     fetch((window.LUX_PUB_BASE || (location.protocol + "//data." + location.hostname.replace(/^www\./, ""))) + "/pub/f/uq_comp.js", { mode: "cors", credentials: "omit" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
       var o = { at: Date.now(), day: {}, m: {} };
       ["us", "kr"].forEach(function (m) { var x = j.markets && j.markets[m], P = j.pol && j.pol[m]; if (!x || x.policy !== "switch" || !(x.buy || []).length) return;
-        var w = Math.min(0.15, (P && P.ai > 0 ? P.ai : x.exposure) / x.buy.length); o.day[m] = x.day; o.m[m] = x.buy.map(function (b) { return { s: b.s, q: +b.q || 0, w: w }; }); });
+        var ws = x.buy.reduce(function (a, b) { return a + (+b.w || 0); }, 0) || 1, w = (P && P.ai > 0 ? P.ai : x.exposure) * (P && P.mult > 0 ? P.mult : 1) / ws; o.day[m] = x.day; o.m[m] = x.buy.map(function (b) { return { s: b.s, q: +b.q || 0, w: w * (+b.w || 0) }; }); });
       CP = o; try { localStorage.setItem("lux-cp", JSON.stringify(o)); } catch (e) {} draw();
     }).catch(function () { cpTs = Date.now() - 540000; });
   }

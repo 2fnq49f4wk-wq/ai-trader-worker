@@ -2445,13 +2445,17 @@ const BONDS_US = [
   { symbol: "SHY",  name: "미국 단기국채 1-3년 (SHY)" },
   { symbol: "GOVT", name: "미국 종합국채 (GOVT)" },
   { symbol: "BND",  name: "미국 종합채권 (BND)" },
-  { symbol: "TIP",  name: "미국 물가연동국채 (TIP)" }
+  { symbol: "TIP",  name: "미국 물가연동국채 (TIP)" },
+  { symbol: "LQD",  name: "미국 우량 회사채 (LQD)" },
+  { symbol: "HYG",  name: "미국 고금리 회사채 (HYG)" },
+  { symbol: "SGOV", name: "초단기 미국 국채 (SGOV)" }
 ];
 const BONDS_KR = [
   { symbol: "148070.KS", name: "KOSEF 국고채10년" },
   { symbol: "114260.KS", name: "KODEX 국고채3년" },
   { symbol: "152380.KS", name: "KODEX 국채선물10년" },
-  { symbol: "273130.KS", name: "KODEX 종합채권(AA-이상)액티브" }
+  { symbol: "273130.KS", name: "KODEX 종합채권(AA-이상)액티브" },
+  { symbol: "153130.KS", name: "KODEX 단기채권" }
 ];
 const BONDS = BONDS_US.concat(BONDS_KR);
 const BOND_US_SYMBOLS = BONDS_US.map(function(b){ return b.symbol; });
@@ -3095,7 +3099,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1056";
+const _BUILD_VER = "V33.1057";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -22438,14 +22442,6 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
   /* [V33.862] ★호가창 확인★(obBuyCheck 주석) — 모든 진입 관문·크기 배수를 지난 실제 매수 직전, 현금·위험 엔진 ★앞★
      (호가로 줄이거나 키운 수량이 아래 위험 엔진·예산 상한을 다시 지난다 · 미루면 D1 현금 계산도 안 한다).
      미룸 = 이번 사이클만 사지 않음(다음 사이클에 신호가 다시 판단) · 실패·원천 없음 = 중립으로 그냥 산다. */
-  /* [V33.1027] 한 주만 사도 집중 한도를 넘으면 여기서 끝낸다 — 종전엔 호가 요청·현금 재계산(종목당 D1 약 10번)을 다 하고 맨 끝에서 거부했다(결과 같음) */
-  if ((market === "us" || market === "kr") && strategy !== "hedge" && !(signal && (signal.isInvLane || signal.isCore))) {
-    try {
-      if (!globalThis.__rvC || Date.now() - globalThis.__rvC.at > 600000) globalThis.__rvC = { at: Date.now(), v: await getState(DB, "risk_view", null) };
-      const _r1 = aladdinPreTradeCheck(globalThis.__rvC.v, market, symbol, price, cfg, false, true);
-      if (_r1) { (globalThis.__rvRej = globalThis.__rvRej || []).push({ mk: market, msg: symbol + " " + _r1 }); await logEvery(DB, "INFO", "riskpre:" + market + ":" + symbol, symbol, "BUY 거부 " + _r1 + " [V33.921]", 3600000); return cash; }
-    } catch (e) {}
-  }
   try {
     const _ob = await obBuyCheck(DB, market, symbol, price, signal, qty);
     if (_ob && !_ob.ok) { await logEvery(DB, "INFO", "ob:" + market + ":" + symbol, symbol, "BUY 호가 보류 [" + ((_ob.d && _ob.d.act) || "?") + "] " + ((_ob.d && _ob.d.why) || ""), 1800000); return cash; }
@@ -22559,14 +22555,6 @@ async function executeBuy(DB, market, symbol, strategy, qty, price, signal, dail
         await logEvery(DB, "INFO", "stubbuy:" + market, symbol, "BUY 자투리 크기 거부 [V33.907] " + qty + "주 × " + price + " < 문턱 " + Math.round(_sm), 3600000);
         return cash;
       }
-    } catch (e) {}
-  }
-  /* [V33.921] 주문 전 리스크 확인(알라딘식) — 이번 매수 뒤 한 종목 > 15% · 한 섹터 > 35% 면 막는다(위험 통제 · 성적 관문 아님). risk_view 는 아이솔레이트 10분 캐시. */
-  if ((market === "us" || market === "kr") && strategy !== "hedge" && !(signal && (signal.isInvLane || signal.isCore))) {
-    try {
-      if (!globalThis.__rvC || Date.now() - globalThis.__rvC.at > 600000) globalThis.__rvC = { at: Date.now(), v: await getState(DB, "risk_view", null) };
-      const _rw = aladdinPreTradeCheck(globalThis.__rvC.v, market, symbol, qty * price, cfg, false);
-      if (_rw) { (globalThis.__rvRej = globalThis.__rvRej || []).push({ mk: market, msg: symbol + " " + _rw }); await logEvery(DB, "INFO", "riskpre:" + market + ":" + symbol, symbol, "BUY 거부 " + _rw + " [V33.921]", 3600000); return cash; }
     } catch (e) {}
   }
   const gross = price * qty;
@@ -24256,7 +24244,7 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
   S.last = { t: now, eq: Math.round(eq), idxDay: idxDay, idxM15: idxM15 == null ? null : +idxM15.toFixed(2), frozen: !!frozen, brake: brake, inWin: inWin, cand: [] };
   if (CPL) {
     /* [V33.976] 종합 판단 매수 — 교체일에 상위 K(아직 안 가진 것)를 목록으로 정하고(S.compPend), 호가 확인·로트 100 으로 산다. 못 산 것은 다음 단계에 다시(교체일 목록 안에서만) */
-    if (S.compRebDue) { const _kept = Object.keys(S.pos || {}).filter(function (k) { return S.pos[k] && S.pos[k].q > 0; }).length; S.compPend = cp.buy.filter(function (b) { return !S.pos[b.s]; }).slice(0, Math.max(0, cp.buy.length - _kept)).map(function (b) { return { s: b.s, w: b.w, q: b.q }; }); S.compAdj = compAdjList(cp, Object.keys(S.pos || {}).filter(function (k) { return S.pos[k] && S.pos[k].q > 0; })); S.compAdjAt = now; S.compReb = now; S.compRebDay = cp.day; }   // [V33.983] 빈 자리(K − 유지 보유)만
+    if (S.compRebDue) { const PL = compPlan(cp, Object.keys(S.pos || {}).filter(function (k) { return S.pos[k] && S.pos[k].q > 0; }), true); S.compPend = PL.pend; S.compAdj = PL.adj; S.compAdjAt = now; S.compReb = now; S.compRebDay = cp.day; }   // [V33.983] 빈 자리(K − 유지 보유)만
     /* [V33.999] 유지 종목 비중 맞춤 — grow=false 줄이기(새 매수 전) · true 늘리기(새 매수 뒤). 100주 단위 · T+1 · 하루까지 다시 시도 */
     const adj = function (grow) {
       if (frozen || !inWin || !Array.isArray(S.compAdj) || !S.compAdj.length) return;
@@ -24294,7 +24282,7 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
           if (sg && bk.ask && bk.ask[0] && bk.ask[0][0] > 0) buyPx = bk.ask[0][0];
           obNote = sg ? " · 간격 " + sg.spread + "%" : " · 호가 없음";
         }
-        const budget = Math.min(S.cash, eq * Math.min(b.w, 0.15)), lots = Math.floor(budget / (buyPx * R.lot * (1 + A.buyFee)));
+        const budget = Math.min(S.cash, eq * b.w), lots = Math.floor(budget / (buyPx * R.lot * (1 + A.buyFee)));
         if (lots < 1) continue;   // 예산이 1로트보다 작으면 이번 교체에선 건너뛴다
         const qn = lots * R.lot, cost = buyPx * qn * (1 + A.buyFee);
         S.cash -= cost; S.pos[b.s] = { q: qn, px: +buyPx.toFixed(4), t: now, day: L.day, pk: buyPx, nm: (v[6] || "").slice(0, 40), comp: 1 };
@@ -24413,12 +24401,25 @@ function polMark(P, mk, day, hold, etfPx) {
   if (o && o.e > 0) { let v0 = 0, v1 = 0; for (const s in o.h) { const n = hold[s] && hold[s][1]; if (!(n > 0)) continue; v0 += o.h[s][0] * o.h[s][1]; v1 += o.h[s][0] * n; } if (v0 > 0) { P.h = +(Math.pow(0.5, 1 / POLICY.half) * polMode(mk, P).h + Math.log(v1 / v0) - Math.log(etfPx / o.e)).toFixed(6); P.n = (P.n || 0) + 1; } }
   P.snap = { day: day, h: hold, e: etfPx }; return true;
 }
-/* [V33.999] ★교체일에 유지 종목도 목표 비중으로★(사용자 12-27 "권장안대로") — 백테스트(topk_weights)는 교체마다 전 종목을 노출÷K 로 맞추는데 실전은 새로 사는 종목에만 적용했다
-   (12-24 미국 노출 ×1.0 인데 유지 종목은 옛 ×0.6 크기 · 한국은 14종으로 설계 60% 를 넘겨 71%). 순위가 낮은 정원 초과분은 0(판다). 순수 함수 — 게이트가 그대로 돌린다. */
-function compAdjList(m, heldSyms) {
-  const K = Math.max(1, m.buy.length), sc = m.scores || {}, w = Math.min(0.15, _num(m.exposure, 1) / K);
-  return heldSyms.slice().sort(function (a, b) { return (_num(sc[b], 0) - _num(sc[a], 0)) || (a < b ? -1 : 1); }).map(function (s, i) { return { s: s, w: i < K ? w : 0 }; });
+/* [V33.1057] ★종목별 유동 비중 — 상한 없음★(사용자 1/1 "한 종목 최대한도도 없애고 유동적으로 판단하게") — 담는 종목 n개 안에서
+   절반은 고르게, 절반은 순위 확신(1등 n점 … 꼴등 1점) ÷ 20일 변동성. 합 = 노출 × n/K. 변동성 바닥 = 중앙값의 절반(거래가 거의 멈춘 종목이 비중을 독차지하는 계산 오류 방지 · 상한 아님).
+   ★성적 정직하게★(사전 등록 wt57 · 확인 2024~26) 고른 비중보다 연 수익이 낮았다(합침 36.5% 대 39.7% · t 미달) — 더 번다는 증거는 없고 사용자 지시로 켠다. 실제 가장 큰 비중: 보통 11~13%, 최대 20% 안팎. */
+function compWeights(m, syms) {
+  const K = Math.max(1, m.buy.length), n = syms.length, sc = m.scores || {}, V = m.vol || {}, o = {}; if (!n) return o;
+  const ok = syms.map(function (s) { return V[s]; }).filter(function (v) { return v > 0; }).sort(function (a, b) { return a - b; }), h = ok.length >> 1, med = ok.length ? (ok.length % 2 ? ok[h] : (ok[h - 1] + ok[h]) / 2) : 0;
+  const r = syms.slice().sort(function (a, b) { return (_num(sc[b], 0) - _num(sc[a], 0)) || (a < b ? -1 : 1); }), x = r.map(function (s, i) { return med ? (n - i) / Math.max(V[s] > 0 ? V[s] : med, med / 2) : 1; }), X = x.reduce(function (a, b) { return a + b; }, 0);
+  r.forEach(function (s, i) { o[s] = _num(m.exposure, 1) * n / K * (0.5 / n + 0.5 * x[i] / X); }); return o;
 }
+/* [V33.999] 교체일엔 유지 종목도 새 목표 비중으로 · 정원(K) 초과분은 순위 낮은 쪽부터 0(판다) · 빈 자리만 새 종목(pend). 순수 함수 — 게이트가 그대로 돌린다 */
+function compPlan(m, heldSyms, buyNew) {
+  const K = Math.max(1, m.buy.length), sc = m.scores || {}, hs = new Set(heldSyms), h = heldSyms.slice().sort(function (a, b) { return (_num(sc[b], 0) - _num(sc[a], 0)) || (a < b ? -1 : 1); }), keep = h.slice(0, K);
+  const add = buyNew ? m.buy.filter(function (b) { return !hs.has(b.s); }).slice(0, K - keep.length) : [], W = compWeights(m, keep.concat(add.map(function (b) { return b.s; })));
+  return { adj: h.map(function (s, i) { return { s: s, w: i < K ? W[s] : 0 }; }), pend: add.map(function (b) { return { s: b.s, w: W[b.s], q: b.q, p: b.p, e5: b.e5 }; }) };
+}
+/* [V33.1057] ★계좌 낙폭 × 시황 → 투자 배수★(사용자 1/1 "15프로 줄면 절반으로 줄이기보다는 현재 상황이랑 시황까지 고려") — 종전: −15% 면 무조건 ×0.5, −7.5% 까지 회복해야 해제(물린 채 갇힘).
+   b = 시장 위험 0~1(채점기: 지수 200일선 아래 깊이 · 변동성 · VIX · 신용, 네 칸 평균) · s = 계좌 낙폭 −7.5%→0, −22.5%→1. 배수 = 1 − 0.7·b·(0.5+0.5s). 시장이 편하면 물려 있어도 1 로 돌아온다.
+   확인 2024~26(합침): 종전 브레이크 27.1%·낙폭 −16.6% → 이 식 33.0%·−20.8% · 아예 없음 36.5%·−24.2%. 수익은 늘고 낙폭은 더 깊다(t 미달 — 우연과 구별 안 됨). */
+function compMult(dd, b) { const c = function (x) { return Math.max(0, Math.min(1, x)); }; return +(1 - 0.7 * c(_num(b, 0)) * (0.5 + 0.5 * c((-_num(dd, 0) - 0.075) / 0.15))).toFixed(3); }
 /* 목표와의 차이(주 수 · lot 단위) — 목표의 15% 안쪽 차이는 비용만 들어 그대로 둔다 */
 function compAdjQty(qty, px, eq, w, lot) {
   if (!(px > 0) || !(eq > 0) || !(qty > 0)) return 0;
@@ -24880,7 +24881,7 @@ const RISK_SEC_SRC = {
 const RISK_SEC = (function () { const o = {}; for (const g in RISK_SEC_SRC) for (const x of RISK_SEC_SRC[g].split(" ")) o[/^[0-9A-Z]{6}[kq]$/.test(x) ? x.slice(0, 6) + (x[6] === "k" ? ".KS" : ".KQ") : x] = g; return o; })();
 const RISK_INDEX_ETF = new Set(["SPY", "VOO", "IVV", "VTI", "QQQ", "069500.KS", "102110.KS", "278530.KS"]);
 function riskSector(symbol, cfg) { return RISK_INDEX_ETF.has(symbol) ? "INDEX" : RISK_SEC[symbol] || getSectorGroup(symbol, cfg) || "OTHER"; }
-const RISK = { look: 250, maxName: 0.15, idx: { us: "^GSPC", kr: "^KS11" } };
+const RISK = { look: 250, idx: { us: "^GSPC", kr: "^KS11" } };
 function _riskStats(port, idx) {
   const n = port.length; if (n < 30) return null;
   const mean = port.reduce(function (a, b) { return a + b; }, 0) / n, sd = Math.sqrt(port.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / (n - 1));
@@ -24961,12 +24962,10 @@ async function riskEngineRun(env) {
     let te = null;
     if (port && idxR && S && S.beta != null) { const d2 = port.map(function (x, i) { return x - S.beta * idxR[i]; }), m2 = d2.reduce(function (a, b) { return a + b; }, 0) / d2.length; te = +(Math.sqrt(d2.reduce(function (a, b) { return a + (b - m2) * (b - m2); }, 0) / (d2.length - 1)) * Math.sqrt(252) * 100).toFixed(2); }
     if (S) { scen.push({ nm: "과거 최악 1일 재현", pct: S.worst1d }); scen.push({ nm: "과거 최악 5일 재현", pct: S.worst5d }); }
-    const flags = [];
-    pos.forEach(function (p) { if (p.w > RISK.maxName && !p.hedge && p.sec !== "INDEX") flags.push("종목 집중 " + p.s + " " + (p.w * 100).toFixed(1) + "% > " + RISK.maxName * 100 + "%"); });   // [V33.924] 1위만 보던 것 → 전부
     out.mk[mk] = { eq: Math.round(eq), invested: +(inv / eq * 100).toFixed(1), n: pos.length, hhi: +hhi.toFixed(3),
       top: pos.slice(0, 40).map(function (p) { return { s: p.s, w: +(p.w * 100).toFixed(2), sec: p.sec }; }),
       sectors: Object.keys(secW).map(function (k) { return { k: k, w: +(secW[k] * 100).toFixed(1) }; }).sort(function (a, b) { return b.w - a.w; }),
-      stats: S, scen: scen, flags: flags, limits: { maxName: RISK.maxName * 100 },
+      stats: S, scen: scen,
       contrib: contrib, avgCorr: avgCorr, effN: effN, effNCorr: effNCorr, events: events, te: te,
       w: pos.reduce(function (o, p) { o[p.s] = +(p.w * 100).toFixed(3); return o; }, {}),
       missing: pos.filter(function (p) { return p.proxy; }).map(function (p) { return p.s; }),
@@ -24982,36 +24981,10 @@ async function riskEngineRun(env) {
         var95Krw: Math.round(Math.sqrt(vU * vU + vK * vK)), var95: +(Math.sqrt(vU * vU + vK * vK) / tot * 100).toFixed(2) };
     }
   } catch (e) {}
-  /* [V33.924] 위반 이력(알라딘 '감시·에스컬레이션') — 한도 넘음(사후) + 주문 전 거부를 1행 링(최근 200)으로. 같은 위반이 이어지면 새 줄 대신 마지막 시각만 늘린다. */
-  try {
-    const bh = (await getState(DB, "risk_breach", null, true)) || { list: [] }, L = Array.isArray(bh.list) ? bh.list : [];   // 엄격 읽기 — 못 읽으면 예외로 이 블록을 건너뛴다(이력을 덮어 지우지 않게)
-    const add = function (kind, mk, msg) { const last = L.length ? L[L.length - 1] : null; if (last && last.msg === msg && last.mk === mk && now - last.to < 3 * 3600000) last.to = now; else L.push({ kind: kind, mk: mk, msg: msg, from: now, to: now }); };
-    for (const mk of ["us", "kr"]) ((out.mk[mk] && out.mk[mk].flags) || []).forEach(function (f) { add("사후", mk, f); });
-    const pend = globalThis.__rvRej || []; globalThis.__rvRej = []; pend.forEach(function (x) { add("주문 전 거부", x.mk, x.msg); });
-    bh.list = L.slice(-200); bh.ts = now; out.breachN = bh.list.length;
-    out.breach = bh.list.slice(-12);
-    await setState(DB, "risk_breach", bh);
-  } catch (e) {}
   try { await setState(DB, "risk_view", out); } catch (e) {}
-  globalThis.__rvAdd = {};   // 주문 전 누적은 새 행 기준으로 다시
   return out;
 }
-/* 주문 전 확인 — 이번 매수 뒤 한 종목 > 15%(그 시장 총자산 대비)면 막는다. 헤지·인버스는 제외. 위험 통제(성적 관문 아님).
-   [V33.1056] 한 업종 35% 한도는 없앴다(사용자 1/1 "그 업종이 가장 좋을 수도 있다") — 순위는 처음부터 전 종목 한 줄이고, 과거 시험에도 업종 한도가 없었다. 업종 비중은 화면에 보여 주기만 한다. */
-function aladdinPreTradeCheck(rv, market, symbol, addValue, cfg, isHedge, peek) {   // peek = 미리 보기(누적에 안 넣는다)
-  if (isHedge || !rv || !rv.mk || !rv.mk[market] || !(rv.mk[market].eq > 0)) return null;
-  const M = rv.mk[market], eq = M.eq;
-  /* [V33.924] ① 모든 보유 비중(w) ② 이 행 뒤에 이미 낸 매수 누적 ③ 행이 90분 넘게 묵었으면 한도 ×0.8(보수) */
-  /* [V33.925] 누적은 '이 행 뒤' 매수만 — 다른 아이솔레이트가 새 행을 읽으면(rv.ts 변경) 비운다(새 행에 이미 든 체결을 두 번 세던 것) */
-  if (!globalThis.__rvAdd || globalThis.__rvAdd.__ts !== rv.ts) globalThis.__rvAdd = { __ts: rv.ts };
-  const A = globalThis.__rvAdd, am = A[market] || (A[market] = {});
-  const lim = rv.ts && Date.now() - rv.ts > 90 * 60000 ? 0.8 : 1;
-  const curW = M.w && M.w[symbol] != null ? M.w[symbol] / 100 : ((M.top || []).filter(function (t) { return t.s === symbol; })[0] || { w: 0 }).w / 100;
-  const wName = curW + (_num(am[symbol], 0) + addValue) / eq;
-  if (wName > RISK.maxName * lim) return "ALADDIN 종목 집중 " + (wName * 100).toFixed(1) + "% > " + (RISK.maxName * lim * 100).toFixed(0) + "%";
-  if (!peek) am[symbol] = _num(am[symbol], 0) + addValue;   // 통과 = 낼 매수로 셈
-  return null;
-}
+/* [V33.1057] 종목·업종 비중 상한(주문 전 거부)은 없앴다 — 비중은 compWeights 가 정하고 이 엔진은 재서 보여 주기만 한다. 주문 한 건 35% 상한(RISKENG.maxNotionalFrac)은 계산 오류 방지로 남는다. */
 async function propicksDaily(env) {
   const g = globalThis.__ppDone || (globalThis.__ppDone = {});
   for (const mk of ["us", "kr"]) {
@@ -27334,9 +27307,13 @@ async function executeSellAlt(DB, sleeve, symbol, pos, sellQty, price, reason, c
    (1·3·6·12달 추세 + 달러 + 실질금리, 변동이 크면 줄임 · 상·하한 없음). 교체 간격은 주식과 같고(COMP.rebalMs) 5%p 넘게 벗어난 것만 맞춘다.
    ★성적 정직하게★ 2020~26 확인 구간 샤프: 이 방식 0.55 · 종전 추세 매매 0.25 · 금 50/묶음 25/현금 25 고정 0.64 — 종전보다 낫지만 단순 고정은 못 이겼다.
    채점을 못 읽었거나 6일 넘게 묵었으면 사지도 팔지도 않는다. 채점의 policy 가 switch 가 아니면 종전 추세 규칙으로 돌아간다. */
-function cmFlexOf(C, now) {
-  const on = !C || !!(C.markets && C.markets.cm && C.markets.cm.policy === "switch"), m = on ? compFor(C, "cm", now) : null, T = {};
-  if (m) for (const b of m.buy) if (b.w > 0 && CM_ETF.some(function (x) { return x.symbol === b.s; })) T[b.s] = b.w;
+/* [V33.1057] 채권 두 계좌도 같은 방식(사용자 1/1 "채권도 고정비중으로 하지 말고") — 미: IEF·TIP·LQD·HYG+SGOV · 한: 종합채권·3년·10년+단기채권.
+   ★성적 정직하게★ 확인 구간 2020~26 샤프: 미 −0.48(고정 −0.35) · 한 −0.67(고정 −0.29) — 고정 비중보다 낫다는 증거는 없고 사용자 지시로 켠다.
+   채점에 그 계좌가 아직 없거나 policy 가 switch 가 아니면 고정 목표(ALT_POLICY · 월 1회)로 돈다. */
+const ALT_FLEX = { cm: CM_ETF, bdus: BONDS_US, bdkr: BONDS_KR };
+function altFlexOf(C, now, key) {
+  const on = !C || !!(C.markets && C.markets[key] && C.markets[key].policy === "switch"), m = on ? compFor(C, key, now) : null, T = {};
+  if (m) for (const b of m.buy) if (b.w > 0 && ALT_FLEX[key].some(function (x) { return x.symbol === b.s; })) T[b.s] = b.w;
   return { on: on, T: Object.keys(T).length ? T : null };
 }
 const ALT_POLICY = { bdus: { BND: 0.6, SHY: 0.2, TIP: 0.2 }, bdkr: { "273130.KS": 0.6, "114260.KS": 0.2, "148070.KS": 0.2 } };
@@ -27357,7 +27334,7 @@ function altPolicyPlan(target, pos, px, cash, cost) {
   return out;
 }
 async function altPolicyStep(DB, sleeve, cfg, cash, positions, px, T) {
-  const flex = sleeve.key === "cm", mon = String(localDateStr(sleeve.hoursMarket) || "").slice(0, 7); if (!T || mon.length !== 7) return 0;
+  const flex = !!sleeve.flex, mon = String(localDateStr(sleeve.hoursMarket) || "").slice(0, 7); if (!T || mon.length !== 7) return 0;
   let ST; try { ST = (await getState(DB, "altpol:" + sleeve.key, null, true)) || {}; } catch (e) { return 0; }
   if (flex ? Date.now() - _num(ST.at, 0) < COMP.rebalMs : ST.m === mon) return 0;
   for (const s in T) if (!(px[s] > 0)) return 0;   // 목표 종목 시세가 다 있을 때만
@@ -27427,9 +27404,12 @@ async function runAltSleeveCycle(env, key, shared) {
   //   (채권은 미국/한국 정규장에만 → 하루 대부분 가격이 멈춤). 이제 평일 24시간 갱신한다.
   if (!_altQuoteWindow(sleeve)) return;
   let _pol = ALT_POLICY[key] || null, _isPol = !!_pol;
-  if (key === "cm") {   // [V33.1056]
-    const f = cmFlexOf(await compLoad(env), Date.now()); __cmFlex = f.on;
-    if (f.on) { _isPol = true; _pol = f.T; sleeve.syms = sleeve.syms.concat(CM_ETF.map(function (c) { return c.symbol; })); sleeve.hoursMarket = "us"; if (!_pol) await logEvery(DB, "WARN", "cmflex", null, "[CM] 채점이 없거나 6일 넘게 묵음 — 사고팔지 않고 그대로 둔다", 6 * 3600000); }
+  if (ALT_FLEX[key]) {   // [V33.1056] 원자재 · [V33.1057] 채권
+    const f = altFlexOf(await compLoad(env), Date.now(), key); if (key === "cm") __cmFlex = f.on;
+    if (f.on) {
+      _isPol = true; _pol = f.T; sleeve.flex = true; if (key === "cm") { sleeve.syms = sleeve.syms.concat(CM_ETF.map(function (c) { return c.symbol; })); sleeve.hoursMarket = "us"; }
+      if (!_pol) await logEvery(DB, "WARN", "altflex:" + key, null, "[" + sleeve.label + "] 채점이 없거나 6일 넘게 묵음 — 사고팔지 않고 그대로 둔다", 6 * 3600000);
+    }
   }
   let _canExec = _altTradeWindow(sleeve);        // 주문은 실제 거래시간에만
   /* [V33.989] ★휴장일엔 주문하지 않는다★ — 12-25(성탄절 · KRX 휴장) 00:15~01:06Z 에 bdkr 국채 ETF 3건을 시간 손절로 팔았다(본 사이클은 'KR 휴장일 감지 — 거래 스킵').
@@ -35477,16 +35457,17 @@ async function handleRequest(request, env, ctx, _inner) {
       let newsDays = 0; try { let cur = null; do { const L = await M.list({ prefix: "uqsent/", limit: 1000, cursor: cur || undefined }); newsDays += (L.objects || []).length; cur = L.truncated ? L.cursor : null; } while (cur && newsDays < 5000); } catch (e) {}
       let prv = null; try { const o = await M.get("uq/composite.json"); prv = o ? JSON.parse(await o.text()) : null; } catch (e) {}
       const kept = [];
-      for (const g of ["us", "kr", "jp", "cn", "alt", "cm"]) {
+      for (const g of ["us", "kr", "jp", "cn", "alt", "cm", "bdus", "bdkr"]) {
         let m = mk[g]; const pm = prv && prv.model === all.model && prv.markets ? prv.markets[g] : null;
         if (pm && Array.isArray(pm.buy) && (!m || !Array.isArray(m.buy) || uqKeepPrev(pm, m.day, now))) { m = Object.assign({}, pm, { policy: (m && m.policy) || pm.policy }); kept.push(g); }   // [V33.994]
         if (!m || !Array.isArray(m.buy)) continue;
         const sc = {}; let n = 0; for (const k in (m.scores || {})) { const v = +m.scores[k]; if (isFinite(v) && n < 1500) { sc[k] = v; n++; } }
-        const buy = m.buy.slice(0, 40).filter(function (x) { return x && typeof x.s === "string"; }).map(function (x) { return { s: x.s.slice(0, 20), w: Math.max(0, Math.min(g === "cm" ? 1 : 0.15, _num(x.w, 0))), q: _num(x.q, 0), p: _num(x.p, 0.5), e5: _num(x.e5, 0), radj: _num(x.radj, 0) }; });
+        const buy = m.buy.slice(0, 40).filter(function (x) { return x && typeof x.s === "string"; }).map(function (x) { return { s: x.s.slice(0, 20), w: Math.max(0, Math.min(1, _num(x.w, 0))), q: _num(x.q, 0), p: _num(x.p, 0.5), e5: _num(x.e5, 0), radj: _num(x.radj, 0) }; });
         const pol = POL[m.policy] ? m.policy : "shadow";
-        const dd = Array.isArray(m.dd_brake) && m.dd_brake.length === 3 ? m.dd_brake.map(function (v) { return _num(v, 0); }) : [-0.15, -0.075, 0.5];
-        all.markets[g] = { day: String(m.day || ""), policy: pol, exposure: Math.max(0, Math.min(1, _num(m.exposure, 1))), bear: !!m.bear, dd_brake: dd, buy: buy, scores: sc, news_weight: _num(m.news_weight, 0), news_days: Math.max(_num(m.news_days, 0), newsDays) };
-        sum.markets[g] = { day: all.markets[g].day, policy: pol, exposure: all.markets[g].exposure, bear: !!m.bear, n: n, news_weight: all.markets[g].news_weight, news_days: all.markets[g].news_days, buy: buy.slice(0, 15) };
+        const vol = {}; let nv = 0; for (const k in (m.vol || {})) { const v = +m.vol[k]; if (v > 0 && v < 1 && nv < 120) { vol[k] = v; nv++; } }   // [V33.1057] 유지 띠(2K) 종목의 20일 변동성 — 비중 계산용
+        const mkt = m.mkt && isFinite(+m.mkt.b) ? { b: Math.max(0, Math.min(1, +m.mkt.b)), t: _num(m.mkt.t, 0), v: _num(m.mkt.v, 0), x: _num(m.mkt.x, 0), c: _num(m.mkt.c, 0) } : null;
+        all.markets[g] = { day: String(m.day || ""), policy: pol, exposure: Math.max(0, Math.min(1, _num(m.exposure, 1))), bear: !!m.bear, mkt: mkt, vol: vol, buy: buy, scores: sc, news_weight: _num(m.news_weight, 0), news_days: Math.max(_num(m.news_days, 0), newsDays) };
+        sum.markets[g] = { day: all.markets[g].day, policy: pol, exposure: all.markets[g].exposure, bear: !!m.bear, mkt: mkt, n: n, news_weight: all.markets[g].news_weight, news_days: all.markets[g].news_days, buy: buy.slice(0, 15) };
       }
       await M.put("uq/composite.json", JSON.stringify(all));
       /* [V33.1002] 그림자 전진 기록(C1 = 장기 머리 추가 · 매수에 안 씀) — R2 uq/shadow_c1.json { 시장: { 날짜: { k, c1:[순위 순 2K], v1:[…] } } } · 날마다 한 줄 · 화면엔 며칠째인지만 */
@@ -35496,7 +35477,7 @@ async function handleRequest(request, env, ctx, _inner) {
         sum.shadow = { c1: Object.keys(H).reduce(function (a, g) { const d = Object.keys(H[g]).sort(); a[g] = { n: d.length, from: d[0] || null }; return a; }, {}), v2: Object.keys(H).reduce(function (a, g) { const d = Object.keys(H[g]).filter(function (k) { return H[g][k].v2; }).sort(); a[g] = { n: d.length, from: d[0] || null }; return a; }, {}) };
       } catch (e) {}
       /* [V33.1003] 주식:지수 ETF 비중 상태(미·한) — 채점 때 한 번 읽어 공개 사본에 싣는다(화면 요청 0 추가) */
-      try { const cs = (await getState(env.DB, "comp_state", null)) || {}; sum.pol = {}; for (const g in POLICY.core) { const P = (cs[g] && cs[g].pol) || {}, v = polMode(g, P); sum.pol[g] = { ai: v.ai, etf: v.etf, lead: v.lead, live: P.n || 0, s: POLICY.core[g], w: P.w || null, brake: !!(cs[g] && cs[g].brake) }; } } catch (e) {}
+      try { const cs = (await getState(env.DB, "comp_state", null)) || {}; sum.pol = {}; for (const g in POLICY.core) { const P = (cs[g] && cs[g].pol) || {}, v = polMode(g, P); sum.pol[g] = { ai: v.ai, etf: v.etf, lead: v.lead, live: P.n || 0, s: POLICY.core[g], w: P.w || null, mult: cs[g] && cs[g].mult > 0 ? cs[g].mult : null, dd: cs[g] && cs[g].dd != null ? cs[g].dd : null }; } } catch (e) {}
       await PUB.put("pub/f/uq_comp.js", JSON.stringify(sum), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=600, s-maxage=600" } });
       if (b.pb && typeof b.pb === "object" && JSON.stringify(b.pb).length < 400000) await PUB.put("pub/f/uq_pb.js", JSON.stringify({ at: now, pb: b.pb }), { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "public, max-age=3600, s-maxage=3600" } });
       __compMem = { at: 0, v: null };
@@ -38364,7 +38345,7 @@ async function handleRequest(request, env, ctx, _inner) {
     //   force 없으면 시세만 갱신(트리거 시각이 아니므로 매매 스킵).
     if (path === "/api/commodities/run" && request.method === "POST") {
       const force = url.searchParams.get("force") === "1";
-      if (cmFlexOf(await compLoad(env), Date.now()).on) await runAltSleeveCycle(env, "cm");   // [V33.1056] 유동 비중 중에는 옛 추세 매매를 손으로도 못 돌린다
+      if (altFlexOf(await compLoad(env), Date.now(), "cm").on) await runAltSleeveCycle(env, "cm");   // [V33.1056] 유동 비중 중에는 옛 추세 매매를 손으로도 못 돌린다
       else await runCommodityCycle(env, force);
       return Response.json({ ok: true, forced: force, ts: Date.now() }, { headers: cors });
     }
@@ -55095,12 +55076,8 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
   let ST; try { ST = (await getState(DB, "comp_state", null, true)) || {}; } catch (e) { return await _skip("comp_state 읽기 실패 " + String(e && e.message || e).slice(0, 60)); }   // 엄격 읽기 — 실패하면 쓰지 않는다(check-rmw)
   const S0 = JSON.stringify(ST), S = ST[market] || (ST[market] = {});
   const _core = POLICY.on ? POLICY.core[market] : null, P = S.pol || (S.pol = {});   // [V33.1003]
-  // 낙폭 브레이크(학습기 위험층 v2): 시장 자본 고점 대비 −15% 면 ×0.5, −7.5% 위로 회복하면 해제
-  const B = Array.isArray(m.dd_brake) ? m.dd_brake : [-0.15, -0.075, 0.5];
-  S.peak = Math.max(_num(S.peak, 0), equity);
-  const dd = equity / S.peak - 1;
-  if (!S.brake && dd <= B[0]) S.brake = 1; else if (S.brake && dd >= B[1]) S.brake = 0;
-  const brakeMult = S.brake ? B[2] : 1;
+  S.peak = Math.max(_num(S.peak, 0), equity); delete S.brake;
+  const dd = equity / S.peak - 1, brakeMult = compMult(dd, m.mkt && m.mkt.b);   // [V33.1057] 계좌 낙폭 × 시황
   const positions = await getPositions(DB, market), held = [];
   for (const k in positions) { const p = positions[k]; if (p && p.strategy === "comp" && p.qty > 0) held.push(p); }
   const due = !(S.reb > 0) || now - S.reb >= COMP.rebalMs;
@@ -55124,21 +55101,19 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
   }
   // ── 교체일: 살 목록 ──
   if (due && now - openTs >= COMP.openDelayMin * 60000) {
-    const hs = new Set(held.map(function (p) { return p.symbol; }));
-    /* [V33.983] 빈 자리만 채운다(학습 백테스트 topk_weights 와 같게: 유지 띠 보유 + 새것 = K) — 종전: 유지한 것과 별개로 상위 K 중 안 가진 것을 다 사서 한국 2차 교체 뒤 14종(노출 70% · 목표 60%) */
-    const kept = held.filter(function (p) { return !sold.has(p.symbol); }).length, slots = Math.max(0, m.buy.length - kept);
-    S.adj = compAdjList(_core ? Object.assign({}, m, { exposure: _aiW }) : m, held.filter(function (p) { return !sold.has(p.symbol); }).map(function (p) { return p.symbol; })); S.adjAt = now;   // [V33.999]
-    S.pend = m.buy.filter(function (b) { return !hs.has(b.s); }).slice(0, slots).map(function (b) { return { s: b.s, w: _core ? Math.min(0.15, _aiW / m.buy.length) : b.w, q: b.q, p: b.p, e5: b.e5 }; });
+    /* [V33.983] 빈 자리만 채운다(유지 띠 보유 + 새것 = K) · [V33.999] 유지 종목도 새 비중으로 · [V33.1057] 비중은 compWeights */
+    const PL = compPlan(_core ? Object.assign({}, m, { exposure: _aiW }) : m, held.filter(function (p) { return !sold.has(p.symbol); }).map(function (p) { return p.symbol; }), true);
+    PL.pend = PL.pend.filter(function (b) { return !sold.has(b.s); }); S.adj = PL.adj; S.adjAt = now; S.pend = PL.pend; S.mult = brakeMult; S.dd = +dd.toFixed(4);
     S.reb = now; S.day = m.day; S.exp = _aiW; if (_core) { S.coreAt = now; S.coreW = _md.etf; }
-    await log(DB, "INFO", null, "[COMP] " + market.toUpperCase() + " 교체 " + m.day + " · " + (_core ? "AI " + Math.round(_aiW * 100) + "% · " + _core + " " + Math.round(_md.etf * 100) + "%" : "노출 ×" + m.exposure) + (S.brake ? " · 낙폭 브레이크 ×" + B[2] : "") + " · 살 목록 " + S.pend.length + " · 보유 " + held.length);
+    await log(DB, "INFO", null, "[COMP] " + market.toUpperCase() + " 교체 " + m.day + " · " + (_core ? "AI " + Math.round(_aiW * 100) + "% · " + _core + " " + Math.round(_md.etf * 100) + "%" : "노출 ×" + m.exposure) + (brakeMult < 0.995 ? " · 시황 조절 ×" + brakeMult.toFixed(2) + "(낙폭 " + (dd * 100).toFixed(1) + "%)" : "") + " · 살 목록 " + S.pend.length + " · 보유 " + held.length);
   }
   /* [V33.1003] 교체일이 아니어도 하루 한 번 비중을 다시 본다 — 목표가 5%p 넘게 움직였으면 AI 종목과 ETF 를 함께 새 비중으로(사용자 12-27 "완전히 유연하게") */
   if (_md && !due && S.coreW >= 0 && now - openTs >= COMP.openDelayMin * 60000 && S.fd !== localDateStr(market)) {
-    S.fd = localDateStr(market);
+    S.fd = localDateStr(market); S.mult = brakeMult; S.dd = +dd.toFixed(4);
     if (Math.abs(_md.etf - S.coreW) >= POLICY.band) {
       await log(DB, "INFO", null, "[비중] " + market.toUpperCase() + " AI " + Math.round((1 - S.coreW) * 100) + "% → " + Math.round(_aiW * 100) + "% · ETF " + Math.round(_md.etf * 100) + "%");
       S.coreW = _md.etf; S.coreAt = now; S.exp = _aiW; S.adjAt = now;
-      S.adj = compAdjList(Object.assign({}, m, { exposure: _aiW }), held.filter(function (p) { return !sold.has(p.symbol); }).map(function (p) { return p.symbol; }));
+      S.adj = compPlan(Object.assign({}, m, { exposure: _aiW }), held.filter(function (p) { return !sold.has(p.symbol); }).map(function (p) { return p.symbol; }), false).adj;
     }
   }
   // ── [V33.999] 유지 종목 비중 맞춤 ── 줄이기 먼저(현금이 생긴다) · 늘리기는 새 매수 뒤 · 시세가 없던 종목은 다음 회차에(하루까지)
@@ -55188,7 +55163,7 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
     for (const b of S.pend) {
       if (positions[b.s + "::comp"] && positions[b.s + "::comp"].qty > 0) continue;
       const px = await _px(b.s); if (!(px > 0)) { left.push(b); continue; }
-      const qty = Math.floor(_eqC * Math.min(b.w, 0.15) * brakeMult / px);
+      const qty = Math.floor(_eqC * b.w * brakeMult / px);
       if (qty <= 0) continue;
       const sig = { name: "COMPOSITE", isComp: true, detail: "순위 상위 " + Math.max(1, Math.round((1 - b.q) * 100)) + "% · 승률 " + Math.round(_num(b.p, 0.5) * 100) + "% · 기대 5일 초과 " + _num(b.e5, 0).toFixed(2) + "% · 비중 " + Math.round(b.w * brakeMult * 1000) / 10 + "% (" + m.day + ")" };
       const c0 = cash;

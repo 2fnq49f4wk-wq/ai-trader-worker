@@ -20,7 +20,7 @@ chk(/pnl_pct IS NOT NULL AND reason NOT LIKE '\[HEDGE\]%' AND reason NOT LIKE '\
 const ps = S.slice(S.indexOf("async function portfolioStatistics("), S.indexOf("async function portfolioStatistics(") + 900);
 chk((ps.match(/reason NOT LIKE '\[HEDGE\]%'/g) || []).length === 2, "④ 포트폴리오 통계(시장 증거 축소 입력)도 헤지·인버스 제외");
 chk(/Math\.max\(price - _old, _fl\) \/ Math\.max\(price - _new, _fl\)/.test(S) && /const _stopPct = Math\.max\(stopDist, price \* SIZE_STOP_FLOOR_PCT \/ 100\)/.test(S), "⑤ 넓은손절·갭 축소가 손절폭 하한과 같은 기준");
-chk(/globalThis\.__rvAdd\.__ts !== rv\.ts/.test(S), "⑤ 알라딘 주문 전 누적은 새 행이면 비운다");
+chk(!/__rvAdd|aladdinPreTradeCheck/.test(S), "⑤ [V33.1057] 알라딘 주문 전 거부·누적은 없앴다(남은 조각 없음)");
 chk(/analyzeMarketRegime[\s\S]{0,2500}_fresh = marketLocalDate\(marketLocalTime\(market, new Date\(idx\.marketTime \* 1000\)\)\) === _todayLoc/.test(S) && /if \(_dayN === 0\) worstDayPct = 0;/.test(S), "⑥ 국면: 지난 거래일 지수는 '오늘' 신호에서 뺀다");
 chk(/if \(brTotal >= 30 && !_brPre\)/.test(S), "⑥ 장전엔 시장폭을 저장하지 않는다");
 chk(/extSessMkt\) \{ try \{ _pb = extTradePriceEx\(batchQuotes\[_pm\.b\]/.test(S) && /extSessMkt\) \{ try \{ _pbNow = extTradePriceEx\(/.test(S), "⑥ 페어: 시간외엔 두 다리 같은 세션 가격");

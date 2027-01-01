@@ -80,7 +80,7 @@ jobs:
         run: |
           cd trainer/composite
           python3 score_composite.py --no-fetch
-      - name: 원자재 비중 채점(학습 없음 · 실패해도 주식은 올라간다)
+      - name: 원자재·채권 비중 채점(학습 없음 · 실패해도 주식은 올라간다)
         continue-on-error: true
         run: python3 trainer/composite/score_alt.py
       - name: 종합 판단 결과 올리기

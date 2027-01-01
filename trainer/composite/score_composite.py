@@ -30,13 +30,21 @@ def news_weight(rec):
     p = os.path.join(U, "news", "history_days.json")   # news_collect 가 쌓은 시점 안전 감성 일수(없으면 0)
     n = json.load(open(p)).get("days", 0) if os.path.exists(p) else 0
     return (0.0 if n < rec["news"]["min_days"] else rec["news"].get("w_after", 0.0)), n
+def name_weights(v):
+    """[V33.1057] 순위 순 종목의 20일 변동성 → 비중(합 1 · 상한 없음): 절반 고르게 + 절반 (순위 확신 ÷ 변동성). 워커 compWeights 와 같은 식"""
+    n = len(v); a = v.where(v > 0); med = a.median(); a = a.fillna(med).clip(lower=med / 2) if med == med else v * 0 + 1
+    c = pd.Series(np.arange(n, 0, -1.0), index=v.index) / a if med == med else a; return 0.5 / n + 0.5 * c / c.sum()
+def mkt_risk(x, norm):
+    """시장 위험 0~1 = 네 칸 평균: 200일선 아래 깊이(−10%=1) · 지수 변동성(평소의 2배=1) · VIX(40=1) · 신용(HYG/LQD 20일 −5%=1). 없는 값은 0"""
+    f = lambda c: float(x[c].iloc[0]) if c in x and x[c].iloc[0] == x[c].iloc[0] else None; k = lambda a: round(min(1.0, max(0.0, a)), 3); m, v, i, c = f("ix_ma200"), f("ix_vol20"), f("vix"), f("credit_r20")
+    o = {"t": k(-m / .10) if m is not None else 0, "v": k(v / norm - 1) if v is not None else 0, "x": k((i - 20) / 20) if i is not None else 0, "c": k(-c / .05) if c is not None else 0}; o["b"] = round(sum(o.values()) / 4, 4); return o
 def main():
     rec = json.load(open(os.path.join(HERE, "composite_recipe.json"))); uq = json.load(open(os.path.join(U, "uq3_recipe.json")))
     df, meta_ = tu.build(fetch="--no-fetch" not in sys.argv[1:]); t_build = time.time() - T0
     UB = {mb: [lb(f, U) for f in fs] for mb, fs in uq["members"].items()}
     MB = [lb(f, HERE) for f in rec["members"]]
     import common, omq_core
-    out = {}; nw, nd = news_weight(rec); NB = tu.fd.no_buy(tu.load_bars)   # [V33.1032] 점수만 내고 사지 않는 종목(ETF · 막 상장한 종목 · 100주를 못 사는 종목)
+    out = {}; nw, nd = news_weight(rec); NB = tu.fd.no_buy(tu.load_bars)   # [V33.1032] 점수만 내고 사지 않는 종목(ETF · 100주를 못 사는 종목)
     shadow = {}   # [V33.1002] C1(장기 머리 추가) 그림자 전진 기록 — 매수에 쓰지 않는다. 실패해도 실전 채점은 그대로 간다
     try:
         import c1_score; rec1 = c1_score.load_recipe()
@@ -79,11 +87,11 @@ def main():
         pwin = np.interp(q.values, C["q"], C["p"]); e5 = np.interp(q.values, C["q"], C["e5"])
         vol = x["raw_vol20"].values if "raw_vol20" in x else np.full(len(x), C["vol_med"])
         k = rec["K"][g]; top = pd.Index([s for s in q.sort_values(ascending=False).index if s not in NB][:k])
-        w = pd.Series(min(1.0 / k, rec["name_cap"]), index=top)
+        vs = pd.Series(vol, index=x.sym.values); w = name_weights(vs[top])
         bear = float(x["ix_ma200"].iloc[0]) <= 0 if "ix_ma200" in x else False
         expo = rec["exposure"]["bear_mult"] if (bear and g in rec["exposure"]["groups_regime"]) else 1.0
         out[g] = {"day": str(pd.Timestamp(last).date()), "policy": rec["policy"][g], "exposure": expo, "bear": bool(bear),
-                  "dd_brake": rec["exposure"]["dd_brake"], "buy": [{"s": s, "w": round(float(w[s] * expo), 4), "q": round(float(q[s]), 4),
+                  "mkt": mkt_risk(x, rec["exposure"]["norm_vol"][g]) if g in rec["exposure"]["norm_vol"] else None, "vol": {s: round(float(vs[s]), 5) for s in q.sort_values(ascending=False).index[:2 * k + 10] if vs[s] == vs[s]}, "buy": [{"s": s, "w": round(float(w[s] * expo), 4), "q": round(float(q[s]), 4),
                   "p": round(float(pwin[q.index.get_loc(s)]), 3), "e5": round(float(e5[q.index.get_loc(s)]) * 100, 3),
                   "radj": round(float(e5[q.index.get_loc(s)] / max(1e-3, vol[q.index.get_loc(s)])), 3)} for s in top],
                   "scores": {s: round(float(v), 4) for s, v in q.items()}, "news_weight": nw, "news_days": nd}

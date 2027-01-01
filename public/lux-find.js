@@ -110,12 +110,17 @@
     if (!v.trim()) { hide(); return; }
     sel = -1; var FL = { us: '🇺🇸', kr: '🇰🇷', jp: '🇯🇵', cn: '🇨🇳' }, en = W.luxLang && W.luxLang.get() === 'en';
     box.innerHTML = items.length ? items.map(function (f, i) { var r = f.r, p = r.q && r.q.dayPct, up = p >= .005, dn = p <= -.005; var mk = /\.(KS|KQ)$/.test(r.y) ? 'kr' : r.mk;
-      return '<div class="ls-i" role="option" id="luxSug' + i + '" data-i="' + i + '" aria-selected="false"><span class="ls-f">' + (FL[mk] || FL.us) + '</span><span class="ls-n"><b>' + mark(en && W.luxLang.t ? W.luxLang.t(r.nm) : r.nm, v) + '</b><small>' + mark(r.y, v) + '</small></span>' + (typeof p === 'number' ? '<span class="ls-p ' + (up ? 'pos' : dn ? 'neg' : '') + '">' + (up ? '+' : '') + (up || dn ? p.toFixed(2) : '0.00') + '%</span>' : '') + '</div>'; }).join('')
+      return '<div class="ls-i" role="option" id="luxSug' + i + '" data-i="' + i + '" aria-selected="false"><span class="ls-f">' + (FL[mk] || FL.us) + '</span><span class="ls-n"><b>' + mark(en && W.luxLang.t ? W.luxLang.t(r.nm) : r.nm, v) + '</b><small>' + (/=F$/.test(r.y) && ALT[r.y] ? ALT[r.y][en ? 0 : 1] : mark(r.y, v)) + '</small></span>' + (typeof p === 'number' ? '<span class="ls-p ' + (up ? 'pos' : dn ? 'neg' : '') + '">' + (up ? '+' : '') + (up || dn ? p.toFixed(2) : '0.00') + '%</span>' : '') + '</div>'; }).join('')
       : '<div class="ls-e">' + (en ? 'No matching stock' : '비슷한 종목이 없어요') + '</div>';
     box.hidden = false; cur.el.setAttribute('aria-expanded', 'true'); place();
   }
   function pick(i) { var f = items[i], c = cur; if (!f || !c) return; hide(); c.pick(f.r, c.el); }
   /* el 에 추천을 붙인다. pick(줄, 입력칸) = 골랐을 때 · go = 고르지 않고 Enter 를 쳤을 때(없으면 첫 줄을 고른다) */
+  /* [V33.1057] 원자재는 코드(GC=F) 대신 한국어·영어 이름으로(사용자 1/1) */
+  var ALT = { 'GC=F': ['금', 'Gold'], 'SI=F': ['은', 'Silver'], 'PL=F': ['백금', 'Platinum'], 'HG=F': ['구리', 'Copper'], 'CL=F': ['서부텍사스 원유', 'WTI crude oil'], 'BZ=F': ['브렌트 원유', 'Brent crude oil'], 'NG=F': ['천연가스', 'Natural gas'], 'ALI=F': ['알루미늄', 'Aluminum'], 'ZW=F': ['밀', 'Wheat'], 'ZC=F': ['옥수수', 'Corn'], 'ZS=F': ['대두(콩)', 'Soybeans'], 'KC=F': ['커피', 'Coffee'],
+    IAU: ['금 ETF', 'Gold ETF'], BCI: ['원자재 묶음 ETF', 'Commodity mix ETF'], SGOV: ['초단기 미국 국채', 'US T-bills'], TLT: ['미국 장기국채', 'US long Treasury'], IEF: ['미국 중기국채', 'US 7-10Y Treasury'], SHY: ['미국 단기국채', 'US short Treasury'], GOVT: ['미국 종합국채', 'US Treasuries'], BND: ['미국 종합채권', 'US aggregate bonds'], TIP: ['미국 물가연동국채', 'US TIPS'], LQD: ['미국 우량 회사채', 'US IG corporates'], HYG: ['미국 고금리 회사채', 'US high yield'],
+    '148070.KS': ['국고채 10년', 'Korea 10Y Treasury'], '114260.KS': ['국고채 3년', 'Korea 3Y Treasury'], '152380.KS': ['국채선물 10년', 'Korea 10Y futures'], '273130.KS': ['한국 종합채권', 'Korea aggregate bonds'], '153130.KS': ['한국 단기채권', 'Korea short-term bonds'] };
+  W.luxAltName = function (s) { return ALT[s] || null; };
   function attach(el, pickFn, opt) {
     if (!el || el.__sug) return; el.__sug = 1; opt = opt || {};
     el.setAttribute('role', 'combobox'); el.setAttribute('aria-autocomplete', 'list'); el.setAttribute('aria-controls', 'luxSug'); el.setAttribute('aria-expanded', 'false'); el.setAttribute('autocomplete', 'off'); el.setAttribute('spellcheck', 'false');

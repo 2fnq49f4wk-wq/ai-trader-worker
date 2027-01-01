@@ -1,6 +1,6 @@
 /* [V33.921] 리스크 엔진(알라딘식) 카드 — 두뇌 페이지 01 작동 화면. 사용자 12/5 "블랙록 알라딘처럼 우리 AI 에 통합".
    데이터: GET /api/risk (크론 30분마다 1행 · 읽기 전용). 시장별: 투자 비중 · 종목/섹터 집중 · 베타 · 연 변동성 · 1일 VaR/CVaR 95% · 충격 시나리오 · 한도 경고.
-   AI 의 신규 매수는 같은 수치로 주문 전에 확인한다(한 종목 > 15% 면 거부 · 업종 비중은 보여 주기만). workspace-ui.js 가 #rkObs 가 가까워지면 불러와 mount. */
+   [V33.1057] 종목·업종 비중 상한은 없다 — 재서 보여 주기만 한다. workspace-ui.js 가 #rkObs 가 가까워지면 불러와 mount. */
 (function () {
   'use strict';
   var CSS = [
@@ -49,20 +49,17 @@
       '<div><dt>지수 대비 베타</dt><dd>' + num(S && S.beta, 2) + '<small>추적오차 ' + num(M.te, 2) + '%/년</small></dd></div>' +
       '<div><dt>연 변동성</dt><dd>' + num(S && S.volAnn) + '%<small>최근 ' + (S ? S.n : '—') + '거래일 · 지금 비중</small></dd></div>' +
       '<div><dt>1일 VaR 95%</dt><dd class="dn">−' + num(S && S.var95, 2) + '%<small>나쁜 날 평균(CVaR) −' + num(S && S.cvar95, 2) + '%</small></dd></div></dl>';
-    h += '<div class="rk-two"><div><h4>종목 집중 (한도 ' + M.limits.maxName + '%)</h4>' + bars(M.top, M.limits.maxName, function (x) { return nm(x.s); }) + '</div>' +
-      '<div><h4>업종 비중 (한도 없음)</h4>' + bars(M.sectors, 0, function (x) { return SEC[x.k] || x.k; }) + '</div></div>';
+    h += '<div class="rk-two"><div><h4>종목 비중</h4>' + bars(M.top, 0, function (x) { return nm(x.s); }) + '</div>' +
+      '<div><h4>업종 비중</h4>' + bars(M.sectors, 0, function (x) { return SEC[x.k] || x.k; }) + '</div></div>';
     /* [V33.923] 위험 기여 · 분산 · 사건 */
     if (M.contrib && M.contrib.length) h += '<div class="rk-two"><div><h4>위험 기여 — 어느 종목이 변동을 만드나(합 100%)</h4>' + M.contrib.slice(0, 6).map(function (c) { var w = Math.abs(c.c); return '<div class="rk-row"><span>' + esc(nm(c.s)) + '</span><i><b class="' + (c.c < 0 ? '' : (w > 40 ? 'over' : '')) + '" style="width:' + Math.min(100, w).toFixed(1) + '%;' + (c.c < 0 ? 'background:var(--r-good)' : '') + '"></b></i><em>' + (c.c > 0 ? '' : '') + num(c.c) + '%</em></div>'; }).join('') + '<div class="rk-note">음수 = 위험을 줄이는 쪽(헤지)</div></div>' +
       '<div><h4>분산</h4><div class="rk-note" style="font-size:12.5px;line-height:1.9">보유 종목 평균 상관 <b>' + num(M.avgCorr, 2) + '</b><br>실질 분산 개수 <b>' + num(M.effN) + '</b>개(비중 기준) → 상관 반영 <b>' + num(M.effNCorr) + '</b>개<br><span>1에 가까울수록 한 방향 베팅 · 클수록 고르게 나뉨</span></div></div></div>';
     if (M.events && M.events.length) h += '<div class="rk-flag">📅 7일 안 사건(보유 연결): ' + M.events.map(function (e) { return esc(nm(e.s)) + ' ' + esc(e.kind) + ' ' + new Date(e.ts).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) + '(비중 ' + num(e.w, 2) + '%)'; }).join(' · ') + '</div>';
     if (M.scen && M.scen.length) h += '<div><h4>충격 시나리오 — 총자산 영향</h4><div class="rk-scen">' + M.scen.map(function (s) { return '<div>' + esc(s.nm) + '<b style="color:var(' + (s.pct >= 0 ? '--r-good' : '--r-bad') + ')">' + (s.pct > 0 ? '+' : '') + num(s.pct, 2) + '%</b></div>'; }).join('') + '</div></div>';
-    h += M.flags && M.flags.length ? '<div class="rk-flag">⚠ 한도 넘음: ' + M.flags.map(function (f) { return esc(f.replace(/^(섹터 집중) (\w+)/, function (a, b, k) { return b + ' ' + (SEC[k] || k); })); }).join(' · ') + ' — 이 방향 신규 매수는 AI 가 주문 전에 거부합니다.</div>'
-      : '<div class="rk-flag ok">한도 안 — AI 신규 매수는 매번 이 수치로 주문 전에 확인합니다(한 종목 ' + M.limits.maxName + '% 넘으면 거부 · 업종 한도는 없음).</div>';
+    h += '<div class="rk-flag ok">한 종목·한 업종의 정해진 상한은 없습니다. 비중은 AI 가 순위와 변동성으로 정하고, 이 표는 그 결과를 재서 보여 줍니다.</div>';
     if (M.why) h += '<div class="rk-flag">계산 못 함: ' + esc(M.why) + '</div>';
     if (M.missing && M.missing.length) h += '<div class="rk-note">일봉 없는 보유 ' + M.missing.length + '개(' + M.missing.slice(0, 5).map(function (x) { return esc(nm(x)); }).join(', ') + ')는 지수로 대신 계산했습니다.</div>';
-    var B = (D && D.breach || []).filter(function (b) { return b.mk === mk; });
-    if (B.length) h += '<div><h4>위반 이력 (최근)</h4>' + B.slice(-5).reverse().map(function (b) { return '<div class="rk-row" style="font-size:12px"><span style="flex:0 0 74px">' + esc(b.kind) + '</span><em style="text-align:left;flex:1;font-family:inherit">' + esc(b.msg) + '</em><em>' + new Date(b.to).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</em></div>'; }).join('') + '</div>';
-    h += '<div class="rk-note">과거 일봉을 지금 비중으로 다시 계산한 값입니다(미래 보장 아님). 지수 충격은 베타로 추정 · 헤지(인버스)와 지수 ETF는 집중 한도에서 뺍니다.</div>';
+    h += '<div class="rk-note">과거 일봉을 지금 비중으로 다시 계산한 값입니다(미래 보장 아님). 지수 충격은 베타로 추정.</div>';
     el.innerHTML = h + '</div></div>';
   }
   function load() {

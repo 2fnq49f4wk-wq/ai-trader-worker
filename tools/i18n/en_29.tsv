@@ -1,0 +1,30 @@
+원자재 · 채권	Commodities & bonds
+금	Gold
+은	Silver
+구리	Copper
+WTI 유가	WTI crude
+브렌트유	Brent crude
+천연가스	Natural gas
+알루미늄	Aluminum
+미국 소맥	Wheat
+미국 옥수수	Corn
+미국 대두	Soybeans
+커피 C	Coffee C
+금 ETF	Gold ETF
+원자재 묶음 ETF	Commodity mix ETF
+초단기 미국 국채	US T-bills
+초단기 미국 국채 (SGOV)	US T-bills (SGOV)
+미국 장기국채 {n}년+	US long Treasury {n}Y+
+미국 중기국채 {n}-{n}년	US Treasury {n}-{n}Y
+미국 단기국채 {n}-{n}년	US short Treasury {n}-{n}Y
+미국 종합국채	US Treasuries
+미국 종합채권	US aggregate bonds
+미국 물가연동국채	US TIPS
+미국 우량 회사채	US IG corporates
+미국 우량 회사채 (LQD)	US IG corporates (LQD)
+미국 고금리 회사채	US high yield
+미국 고금리 회사채 (HYG)	US high yield (HYG)
+KODEX 단기채권	KODEX Short-term Bond
+종목 비중	Position weights
+업종 비중	Sector weights
+한 종목·한 업종의 정해진 상한은 없습니다. 비중은 AI 가 순위와 변동성으로 정하고, 이 표는 그 결과를 재서 보여 줍니다.	There is no fixed cap per stock or sector. The AI sets weights from rank and volatility; this table measures the result.
