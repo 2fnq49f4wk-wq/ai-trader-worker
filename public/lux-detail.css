@@ -141,3 +141,6 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
   html body #page-detail .detail-browse .db-alt .wl-price{grid-column:1!important;grid-row:3!important;justify-self:start!important}
   html body #page-detail .detail-browse .db-alt .wl-day{grid-column:2!important;grid-row:3!important}
 }
+
+/* [V33.1058] 원자재 = 거래소 장 배지가 맞지 않는다(거의 하루 종일 거래) — 숨기고 폰 머리 칸 빈 줄도 없앤다 */
+#page-detail.lux-fut #dv3Meta{display:none!important}

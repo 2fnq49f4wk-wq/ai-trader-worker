@@ -68,7 +68,7 @@
     }).catch(function () {});
   }
   function symChanged() {
-    var el = $("detailSym"), s = el && el.textContent.trim(); if (!s || s === "—" || s === curSym) return;
+    var el = $("detailSym"), s = el && (el.getAttribute("data-sym") || el.textContent.trim());   /* [V33.1058] 원자재는 글씨가 이름(금)이라 코드는 data-sym 에서 */ if (!s || s === "—" || s === curSym) return;
     curSym = s; priceFor = null; liveLabel(); spark(s); place(false);
   }
   function priceChanged() {
