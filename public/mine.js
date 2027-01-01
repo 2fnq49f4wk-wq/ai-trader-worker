@@ -824,7 +824,8 @@
   function found(t) {
     var el = $("mineFound"); if (!el) return; t = (t || "").trim().toLowerCase();
     if (!t) { el.innerHTML = ""; return; }
-    var r = quotes().filter(function (x) { return x.symbol && (x.symbol.toLowerCase().indexOf(t) >= 0 || (x.name || "").toLowerCase().indexOf(t) >= 0); }).slice(0, 8);
+    var r; if (window.luxFind) { window.luxFindReady(); var Q = {}; quotes().forEach(function (x) { Q[x.symbol] = x; }); r = window.luxFind(t, 24).map(function (f) { return Q[f.r.y]; }).filter(Boolean).slice(0, 8); }   // [V33.1053] 공용 찾기(초성·오타·한영 자판)
+    else r = quotes().filter(function (x) { return x.symbol && (x.symbol.toLowerCase().indexOf(t) >= 0 || (x.name || "").toLowerCase().indexOf(t) >= 0); }).slice(0, 8);
     el.innerHTML = '<section class="card" style="margin-top:8px">' + (r.length ? r.map(function (x) { var on = prof.watch.indexOf(x.symbol) >= 0;
       return rowQ(x.symbol, short(x.symbol), pill(sigOf(x.symbol)), buyBtn(x.symbol) + '<button type="button" class="tag2" style="cursor:pointer" data-addwatch="' + esc(x.symbol) + '">' + (on ? "★" : "☆ 관심") + "</button>"); }).join("")
       : '<div class="empty">찾는 종목이 없습니다(추적 중인 미국·한국 종목 안에서 찾습니다)</div>') + "</section>";

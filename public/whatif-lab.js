@@ -318,7 +318,8 @@
     var tl = t.toLowerCase(), pool = [];
     try { (W.__lastQuotesArr || []).forEach(function (q) { pool.push([q.symbol, q.name || ""]); }); } catch (e) {}
     try { if (W.luxEtc) W.luxEtc.list().forEach(function (q) { pool.push([q.symbol, q.name || ""]); }); } catch (e) {}
-    var r = pool.filter(function (x) { return x[0] && (x[0].toLowerCase().indexOf(tl) >= 0 || x[1].toLowerCase().indexOf(tl) >= 0); }).slice(0, 7);
+    if (W.luxFind) { W.luxFindReady(); pool = W.luxFind(t, 7).map(function (f) { return [f.r.y, f.r.nm]; }); }   // [V33.1053] 공용 찾기(초성·오타·한영 자판)
+    var r = W.luxFind ? pool : pool.filter(function (x) { return x[0] && (x[0].toLowerCase().indexOf(tl) >= 0 || x[1].toLowerCase().indexOf(tl) >= 0); }).slice(0, 7);
     var raw = t.toUpperCase().replace(/\s+/g, "");
     if (/^[A-Z0-9.^=\-]{1,16}$/.test(raw) && !r.some(function (x) { return x[0] === raw; })) r.push([raw, "기호 그대로 넣기 (모든 상장 주식·ETF)"]);
     el.innerHTML = r.map(function (x) { return '<button type="button" data-add="' + esc(x[0]) + '"><span>' + esc(x[1] || x[0]) + "</span><small>" + esc(x[0]) + "</small></button>"; }).join("");

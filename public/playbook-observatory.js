@@ -598,52 +598,20 @@
   var UQS = null, UQS_AT = 0;
   function uqPull() { if (Date.now() - UQS_AT < 600000) return; UQS_AT = Date.now();
     fetch('/api/unified-q').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.markets) { UQS = j; if (root && data) render(); } }).catch(function () {}); }
-  var UQ_ENG = {   // [V33.976] UNIFIED-Q 는 이제 종합 판단 AI 의 1층 입력(머리 점수 → 메타 학습기)
-    us: ['종합 판단 AI 1층 입력 → 실전', '통과 머리 점수가 메타 학습기로 들어가 순위·비중을 정한다(단독 거르기 아님)'],
-    kr: ['종합 판단 AI 1층 입력 → 실전', '통과 머리 점수가 메타 학습기로 들어가 순위·비중을 정한다(단독 거르기 아님)'],
-    jp: ['종합 판단 AI 1층 입력 → 그림자', '종합 판단은 목록만 기록 · 아시아 엔진은 통과 머리로 하위 절반 제외'],
-    cn: ['종합 판단 AI 1층 입력 → 실전', '주간 교체 매수 목록의 입력 · T+1·로트 100·호가 확인 그대로'],
-    alt: ['대체 슬리브(원자재·미국채·한국채) 규칙', '통합 모델이 아직 어느 머리도 관문을 못 넘어 기록만(넘으면 하위 절반 거르기가 자동으로 켜짐)']
-  }, UQ_NM = { us: '🇺🇸 미국', kr: '🇰🇷 한국', jp: '🇯🇵 일본', cn: '🇨🇳 중국', alt: '채권·원자재' }, UQ_HD = [['h5', '단기 5일'], ['h20', '20일'], ['h60', '장기 60일']];
-  function uqPanel() {
-    uqPull();
-    var m = (UQS && UQS.markets) || {}, pc = function (v) { return v == null ? '—' : (v * 100).toFixed(1) + '%'; };
-    var rows = ['us', 'kr', 'jp', 'cn', 'alt'].map(function (k) { var g = (m[k] && m[k].gate) || {}, on = !!g.speak;
-      var G = (m[k] && m[k].gates) || { h5: g }, sp = UQ_HD.filter(function (h) { return G[h[0]] && G[h[0]].speak; }); on = sp.length > 0;
-      var hs = UQ_HD.map(function (h) { var x = G[h[0]]; return x ? '<i class="' + (x.speak ? 'ok' : '') + '">' + h[1] + ' ' + (x.speak ? '✓' : '✗') + ' <em>하한 ' + pc(x.lb) + ' · ' + (x.yrs ? x.yrsPos + '/' + x.yrs + '년' : '—') + '</em></i>' : ''; }).join('');
-      return '<div class="uqr' + (on ? ' on' : '') + '"><b>' + UQ_NM[k] + '</b><span class="e">' + esc(UQ_ENG[k][0]) + '<small>' + esc(UQ_ENG[k][1]) + '</small></span>' +
-        '<span class="g">' + (m[k] ? hs : '—') + '</span><span class="s">' + (on ? '통과 · ' + sp.slice().sort(function (a, b) { return (+(G[b[0]].lb) || 0) - (+(G[a[0]].lb) || 0); })[0][1] + ' 사용' + (sp.length > 1 ? '<small>통과 ' + sp.map(function (h) { return h[1]; }).join('·') + ' 중 하한 최고</small>' : '') : '기록만') + '</span></div>'; }).join('');
-    return '<section class="k-panel k-uq"><div class="k-h"><b>' + L('1층 · UNIFIED-Q 머리별 관문', 'Layer 1 · UNIFIED-Q gates by head') + '</b><small>' + (UQS && UQS.trainedAt ? '학습 ' + new Date(UQS.trainedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '불러오는 중') + '</small></div>' +
-      '<p class="uq-lead">미국·한국·일본·중국 주식과 채권·원자재를 한 번에 배운 순위 모델이 시장마다 같은 날 순위를 냅니다(워커 CPU 0). 머리는 단기 5일 · 20일 · 장기 60일 셋이고, 표본 밖 관문(상위 10% 승률 하한 &gt; 50% · 연도 75% 이상 비용 뺀 초과 &gt; 0 · 씨앗 3개 평균)을 넘은 머리만 실제 매수에 씁니다. 학습은 이 서비스 밖(학습 컨테이너)에서 하고 동결한 모델로 매일 채점합니다. 모든 매수는 알라딘식 리스크 엔진(종목 15% · 섹터 35% 집중 한도 · VaR)을 거칩니다.</p>' +
-      (UQS && UQS.markets ? '<p class="uq-lead" style="padding-top:0">채점 범위(시장별 종목 수): ' + ['us', 'kr', 'jp', 'cn', 'alt'].filter(function (k) { return m[k]; }).map(function (k) { return UQ_NM[k] + ' ' + m[k].n; }).join(' · ') + ' — 범위 밖 종목은 거르기 없이 종전 엔진 판단(전 종목으로 넓히는 학습 진행 중)</p>' : '') +
-      '<div class="uq-t"><div class="uqr hd"><b>시장</b><span class="e">매수 엔진</span><span class="g">통합 모델 관문(머리별 · 씨앗 3개 평균)</span><span class="s">상태</span></div>' + rows + '</div></section>';
-  }
   /* [V33.976] ★AI 작동원리 = 종합 판단 AI(스택 3층) 구조★ — 사용자 12/14 "실전 전환하고 작동원리 창 다시 디자인 · 영어버전도".
      한·영 문장을 여기서 직접 고른다(사전 번역으로 섞이지 않게). 값: /api/uq-composite(10분 swrJson) · /api/uq-composite-pb(1시간) · /api/unified-q.
      백테스트 표는 학습 컨테이너 보고(2020-01~2026-12 표본 밖 · 비용·로트·중국 T+1) 그대로 — 지어내지 않는다. */
   function EN() { try { return !!(window.luxLang && window.luxLang.get && window.luxLang.get() === 'en'); } catch (e) { return false; } }
   function L(ko, en) { return EN() ? en : ko; }
-  var CPS = null, CPS_AT = 0, CPB = null, CPB_AT = 0;
+  var CPS = null, CPS_AT = 0;
   /* [V33.988] 공개 사본(CDN · 워커 안 깸)을 먼저 — 채점 직후 바로 새 값. /api/uq-composite 는 swr 사본이 몇 시간 옛 채점을 줄 때가 있었다(12-24 실측: 사본 12-24 · API 12-23 16:04 판). 실패하면 API. */
   function pubGet(k, api) { return fetch((window.LUX_PUB_BASE || (location.protocol + '//data.' + location.hostname.replace(/^www\./, ''))) + '/pub/f/' + k + '.js', { mode: 'cors', credentials: 'omit', cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })['catch'](function () { return fetch(api).then(function (r) { return r.ok ? r.json() : null; }); }); }
   function compPull() {
     if (Date.now() - CPS_AT > 600000) { CPS_AT = Date.now(); pubGet('uq_comp', '/api/uq-composite').then(function (j) { if (j && j.markets && Object.keys(j.markets).length) { CPS = j; if (root && data) render(); } else CPS_AT = Date.now() - 540000; }).catch(function () { CPS_AT = Date.now() - 540000; }); }   // [V33.978] 빈 응답이면 1분 뒤 다시(종전: 10분·1시간 동안 '불러오는 중')
-    if (Date.now() - CPB_AT > 3600000) { CPB_AT = Date.now(); pubGet('uq_pb', '/api/uq-composite-pb').then(function (j) { if (j && j.pb && Object.keys(j.pb).length) { CPB = j; if (root && data) render(); } else CPB_AT = Date.now() - 3540000; }).catch(function () { CPB_AT = Date.now() - 3540000; }); }
   }
   var CMK = ['us', 'kr', 'cn', 'jp', 'alt'];
   function cmName(k) { return { us: L('🇺🇸 미국', '🇺🇸 US'), kr: L('🇰🇷 한국', '🇰🇷 Korea'), cn: L('🇨🇳 중국', '🇨🇳 China'), jp: L('🇯🇵 일본', '🇯🇵 Japan'), alt: L('채권·원자재', 'Bonds & commodities') }[k]; }
   function cmPol(p) { return p === 'switch' ? ['live', L('실전', 'LIVE')] : p === 'shadow' ? ['shadow', L('그림자', 'SHADOW')] : ['keep', L('현행 유지', 'UNCHANGED')]; }
-  var BT = {   // CAGR % / 샤프 / MDD % — 현행 근사 · 종합 판단(동일가중) · 종합 판단 + 위험층 v2 · 지수
-    us: [[15.3, 1.09, -21], [35.7, 0.98, -56], [27.8, 1.18, -30], [12.0, 0.66, null], 'v2'],
-    kr: [[7.9, 0.87, -20], [51.7, 1.38, -50], [36.2, 1.40, -27], [14.1, 0.60, null], 'v2'],
-    cn: [[9.0, 0.49, -40], [28.5, 1.14, -32], [18.8, 0.99, -20], [2.7, 0.25, null], 'eq'],
-    jp: [[20.9, 0.95, -33], [32.0, 1.26, -36], [20.4, 1.09, -24], [14.8, 0.70, null], 'shadow'],
-    alt: [[4.8, 1.00, -11], [2.4, 0.22, -44], [1.4, 0.17, -26], [4.2, null, null], 'keep']
-  };
-  /* [V33.993] 처음 보는 종목 검증(12-27) — 같은 모델·위험층·기간, 개발에 안 쓴 종목 두 묶음의 연복리 %. 미·한은 원래 종목보다 크게 낮다 → 높은 수치만 보여 주지 않는다. */
-  /* [V33.1007] 독립 평가(12-27 · trainer/research/blind): 같은 종목 명단을 고르게 샀을 때 연복리 % · 매달 그때의 대형주 명단으로 다시 배우고 쟀을 때 명단 평균 대비 연 %p(t) */
-  var BTE = { us: [22.5, 2.9, 0.5], kr: [30.6, 4.2, 0.8], cn: [18.2, 10.3, 1.5], jp: [24.2, 9.2, 1.4] };
-  var BTU = { us: [13.1, 17.0], kr: [7.6, 21.2], cn: [30.2, 34.8], jp: [16.1, 27.4] };
   /* [V33.979] 고급 디자인 — 위 띠(실전 상태·핵심 숫자) · 1~3층 번호 카드 · 판단 흐름 레일 · 시장 카드 순위 막대 · 백테스트 막대 비교 */
   function kh(kick, title, sub) { return '<div class="kx-h"><div><span class="kx-kick">' + kick + '</span><h3>' + title + '</h3></div>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
   function compRibbon(M, live, heads) {
@@ -661,7 +629,7 @@
   function cmPolOf(k) { return k === 'us' || k === 'kr' ? (CPS && CPS.pol && CPS.pol[k]) || (k === 'kr' ? { ai: .7936, etf: .2064 } : { ai: .7653, etf: .2347 }) : null; }
   function cmExpo(k, m) { var p = cmPolOf(k); return p ? 'AI ' + Math.round(p.ai * 100) + '% · ETF ' + Math.round(p.etf * 100) + '%' : L('노출 ×', 'exposure ×') + m.exposure; }
   function compHero() {
-    compPull();
+    compPull(); uqPull();
     var M = (CPS && CPS.markets) || {}, live = CMK.filter(function (k) { return M[k] && M[k].policy === 'switch'; });
     var U = (UQS && UQS.markets) || {}, heads = 0; for (var k in U) { var G = U[k].gates || {}; for (var h in G) if (G[h] && G[h].speak) heads++; }
     var exp = live.map(function (k) { var p = cmPolOf(k); return cmName(k).split(' ').pop() + ' ' + Math.round((p ? p.ai : M[k].exposure) * 100); }).join(' · ') || '—';
@@ -719,36 +687,13 @@
     }).join('');
     return '<section class="k-panel">' + kh('MARKETS', L('시장별 운용', 'By market'), L('막대 = 기대 5일 초과(시장 안 1위 대비) · 승률 = 보정된 P(5일 초과 > 0)', 'Bar = expected 5-day excess (vs the market\'s top pick) · Win = calibrated P(5-day excess > 0)')) + '<div class="kcm">' + cards + '</div></section>';
   }
-  function compBT() {
-    var f = function (x) { return x == null ? '—' : x; };
-    var mx = 0; CMK.forEach(function (k) { BT[k].slice(0, 4).forEach(function (a) { if (a[0] > mx) mx = a[0]; }); });
-    var lab = [L('현행 엔진(근사)', 'Current (approx.)'), L('종합 판단', 'Composite'), L('+ 위험층 v2', '+ Risk v2'), L('지수', 'Index')];
-    var bar = function (a, i, hl) { return '<div class="kbt-r k' + i + (hl ? ' hl' : '') + '"><span class="kbt-l">' + lab[i] + '</span><span class="kbt-t"><i style="width:' + Math.max(2, Math.round(100 * Math.max(0, a[0]) / mx)) + '%"></i></span><b class="num">' + f(a[0]) + '%</b><small class="num">' + L('샤프 ', 'Sh ') + f(a[1]) + (a[2] != null ? ' · MDD ' + a[2] + '%' : '') + '</small></div>'; };
-    var cards = CMK.map(function (k) { var b = BT[k]; return '<div class="kbt-c"><div class="kbt-h"><b>' + cmName(k) + '</b><span>' + (b[4] === 'v2' || b[4] === 'eq' ? L('실전 설정 강조', 'live setting highlighted') : b[4] === 'shadow' ? L('그림자', 'shadow') : L('현행 유지', 'unchanged')) + '</span></div>' + bar(b[0], 0) + bar(b[1], 1, b[4] === 'eq') + bar(b[2], 2, b[4] === 'v2') + bar(b[3], 3) + (BTE[k] ? '<div class="kbt-u"><span>' + L('같은 종목을 고르게 샀다면', 'Same stocks, equal weight') + '</span><b class="num">' + BTE[k][0].toFixed(1) + '%</b></div><div class="kbt-u"><span>' + L('당시 대형주 명단으로 다시 재면 평균보다', 'Re-tested on each month\'s own large caps, vs average') + '</span><b class="num">+' + BTE[k][1].toFixed(1) + L('%p', ' pp') + '</b></div>' : '') + (BTU[k] ? '<div class="kbt-u"><span>' + L('처음 보는 종목으로 재면', 'On stocks it had never seen') + '</span><b class="num">' + BTU[k].map(function (v) { return '<em' + (v < b[3][0] ? ' class="kbt-lo"' : '') + '>' + v.toFixed(1) + '%</em>'; }).join(' · ') + '</b></div>' : '') + '</div>'; }).join('');
-    return '<section class="k-panel k-bt">' + kh('BACKTEST', L('표본 밖 백테스트 · 2020-01 ~ 2026-12', 'Out-of-sample backtest · 2020-01 to 2026-12'), L('비용·로트·중국 T+1 반영 · 연복리(막대) / 샤프 / 최대 낙폭', 'costs, lots and China T+1 included · CAGR (bar) / Sharpe / max drawdown')) + '<div class="kbt">' + cards + '</div>' +
-      '<p class="bt-n" style="padding:0 16px 14px">' + esc(L('막대는 오늘의 대형주 명단으로 과거를 잰 값이라 실제보다 높습니다. 그래서 같은 종목을 고르게 산 수익, 매달 그때의 명단으로 다시 잰 차이를 함께 적었습니다. 이 차이도 네 시장 모두 아직 우연과 확실히 구별되지 않습니다. 개발에 쓰지 않은 종목 두 묶음으로 다시 재니 미국·한국 수익이 크게 낮아졌고, 한국은 한 묶음에서 지수에도 못 미쳤습니다. 오늘 상장된 종목만 써서 그 값도 높게 나올 수 있습니다. ', 'The bars overstate real performance because today\'s large caps were used to measure the past. So we also show the equal-weight return of the same stocks and the gap when each month\'s own list is used. That gap is not yet clearly distinguishable from chance in any market. Re-tested on two groups of stocks not used in development, US and Korea returns fell sharply, and Korea trailed the index in one group. Only stocks still listed today are included, so those figures may run high too. ') + L('강조 막대 = 실전에 쓰는 설정. 한국의 큰 이득은 2025년(+124%p)에 일부 기대고, 현행 엔진 수치는 근사치입니다. 재학습마다 5일 순위가 크게 바뀔 수 있어(같은 날 순위상관 일 0.19 · 중 0.22 · 미 0.64) 실전 성적을 계속 확인합니다.', 'Highlighted bar = the setting used live. Korea\'s large gain relies partly on 2025 (+124 pp), and current-engine numbers are approximations. 5-day ranks can shift a lot between retrains (same-day rank correlation JP 0.19 · CN 0.22 · US 0.64), so live results are monitored.')) + '</p></section>';
-  }
-  var pbMk = 'us';
-  function pbBook() {
-    var P = CPB && CPB.pb ? CPB.pb[pbMk] : null;
-    var head = '<section class="k-panel k-pb"><div class="k-h"><b>' + L('매매법 도감 · 55종 성적', 'Playbook encyclopedia · 55 strategies') + '</b><div class="k-mkt">' + ['us', 'kr', 'cn', 'jp', 'alt'].map(function (m) { return '<button type="button" data-pbbook="' + m + '" aria-pressed="' + (m === pbMk) + '">' + m.toUpperCase() + '</button>'; }).join('') + '</div></div>';
-    if (!P) return head + '<div class="k-empty">' + L('성적표 불러오는 중…', 'Loading stats…') + '</div></section>';
-    var ids = {}; Object.keys(P).forEach(function (k) { ids[k.split('|')[0]] = 1; });
-    var rows = Object.keys(ids).map(function (id) { var a = P[id + '|-1'] || {}, u = P[id + '|1'] || {}, d = P[id + '|0'] || {}; return { id: id, a: a, u: u, d: d }; })
-      .filter(function (r) { return r.a.n > 0; }).sort(function (x, y) { return (y.a.t || 0) - (x.a.t || 0); });
-    var c = function (x) { return x && x.n ? '<span class="' + cls(x.m) + '">' + pct(x.m) + '</span><small>t ' + (x.t != null ? x.t.toFixed(1) : '—') + '</small>' : '—'; };
-    return head + '<p class="bt-n" style="padding:8px 14px 0">' + esc(L('비용 뺀 5일 시장 대비 초과(시점 안전 누적) · 날짜 묶음 t · 강세 = 지수 200일선 위. t ≥ 2 는 표본 밖에서도 의미 있는 신호입니다. 메타 학습기에 넣어도 성적이 오르지 않아 가중 0 — 설명과 청산 근거로만 씁니다.', '5-day excess vs the market after costs (point-in-time cumulative) · date-clustered t · Bull = index above its 200-day line. t ≥ 2 is meaningful out of sample. Adding them to the meta learner did not help, so their weight is 0 — used only to explain and support exits.')) + '</p>' +
-      '<div class="k-body k-scroll" style="max-height:420px"><table><thead><tr><th>' + L('매매법', 'Playbook') + '</th><th class="num">n</th><th class="num">' + L('전체', 'All') + '</th><th class="num">' + L('강세', 'Bull') + '</th><th class="num">' + L('약세', 'Bear') + '</th><th class="num">' + L('승률', 'Hit') + '</th></tr></thead><tbody>' +
-      rows.map(function (r) { return '<tr' + (Math.abs(r.a.t || 0) >= 2 ? ' class="sig"' : '') + '><td>' + esc(EN() ? r.id : nm(r.id)) + (EN() || nm(r.id) === r.id ? '' : '<small>' + esc(r.id) + '</small>') + '</td><td class="num">' + r.a.n.toLocaleString() + '</td><td class="num">' + c(r.a) + '</td><td class="num">' + c(r.u) + '</td><td class="num">' + c(r.d) + '</td><td class="num">' + (r.a.hr != null ? Math.round(r.a.hr * 100) + '%' : '—') + '</td></tr>'; }).join('') +
-      '</tbody></table></div></section>';
-  }
   function render() {
     if (!root || !data) return;
     lastDraw = Date.now();
     var j = data;
     if (!mkSel) { var lu = (j.live || {}).us, lk = (j.live || {}).kr; mkSel = (lk && (!lu || lk.ts > lu.ts)) ? 'kr' : 'us'; }
     var keepX = {}; root.querySelectorAll('.k-strip').forEach(function (s, i) { keepX[i] = s.scrollLeft; });
-    root.innerHTML = '<div class="pbo-op">' + compHero() + compFlow() + compMarkets() + '</div><div class="pbo-pf"><h3 class="pbo-t">' + L('자세한 검증 지표', 'Detailed validation') + '</h3>' + compBT() + uqPanel() + pbBook() + '</div>';   /* [V33.1002] 성능 지표(백테스트·관문·매매법 성적)는 03 AI 성능 탭에서만 보인다 */   // [V33.976] 종합 판단 AI 구조(옛 매매법 실시간 판정 칸은 미·한 신규 매수가 종합 판단으로 바뀌어 걷어냄)
+    root.innerHTML = '<div class="pbo-op">' + compHero() + compFlow() + compMarkets() + '</div>';   /* [V33.1053] 성능 지표는 모두 03 AI 성능(ai-perf.js '시장별 자세히')으로 옮겼다 */
     root.querySelectorAll('.k-strip').forEach(function (s, i) { if (keepX[i]) s.scrollLeft = keepX[i]; });
     try { orbitMount(); } catch (e) {}
   }
@@ -784,7 +729,6 @@
         root = el;
         root.addEventListener('click', function (e) {
           var b = e.target.closest('[data-pbmk]'); if (b) { mkSel = b.getAttribute('data-pbmk'); symSel = null; render(); return; }
-          var bb = e.target.closest('[data-pbbook]'); if (bb) { pbMk = bb.getAttribute('data-pbbook'); render(); return; }
           var c = e.target.closest('[data-pbsym]'); if (c) { symSel = c.getAttribute('data-pbsym'); pauseUntil = Date.now() + 30000; render(); }
         });
       }

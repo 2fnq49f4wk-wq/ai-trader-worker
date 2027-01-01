@@ -29,7 +29,8 @@ chk(/news_collect\.py/.test(W) && /continue-on-error: true/.test(W), "GHA 가 �
 chk(/def asset_feats_pb\(/.test(T) && /import strategy_catalog as CAT/.test(T) && /V1_ONLY/.test(T) && /kind="mergesort"/.test(T), "v2: 매매법 신호 피처 · 한국 v1 피처 고정 · 안정 정렬", "v2 학습기 변경이 빠졌다");
 const PO = fs.readFileSync("public/playbook-observatory.js", "utf8");
 chk(/fetch\('\/api\/unified-q-struct'\)/.test(PO) && /function uqScene\(NO, x\)/.test(PO) && /NO\.omniCore\(x\.d, x\.st\)/.test(PO) && /fetch\('\/api\/omni-structure'\)/.test(PO), "AI 작동원리 구체 = UNIFIED-Q(같은 omniCore 그림 · 못 받으면 옛 OMNI 구조)", "작동원리 구체가 통합 모델을 안 그린다");
-chk(/function uqPanel\(\)/.test(PO) && /uqPanel\(\) \+/.test(PO) && /1층 · UNIFIED-Q 머리별 관문/.test(PO), "AI 작동원리 맨 위 = 시장별 매수 엔진·통합 모델 관문 표", "통합 AI 운용 현황 패널 없음");
+{ const AP = fs.readFileSync("public/ai-perf.js", "utf8");   // [V33.1053] 관문 표는 03 AI 성능 '시장별 자세히' 로 옮김
+  chk(/LMK = \['us', 'kr', 'cn', 'jp', 'alt'\]/.test(AP) && /function labGate\(k\)/.test(AP) && /labBT\(lm\) \+ labGate\(lm\)/.test(AP) && /fetch\('\/api\/unified-q'\)/.test(AP), "AI 성능: 다섯 시장 모두 기간별 예측 시험(관문)·과거 시험·매매법 성적", "AI 성능에 시장별 관문 표가 없다"); }
 const RC = JSON.parse(fs.readFileSync("trainer/unified_q/uq3_recipe.json", "utf8"));
 const mfiles = Object.values(RC.members || {}).flat();
 chk(mfiles.length >= 3 && mfiles.every((f) => fs.existsSync("trainer/unified_q/" + f)) && RC.heads && RC.heads.us && RC.heads.us.h60, "v3 동결 모델 파일이 처방과 맞다(머리 h5·h20·h60)", "동결 모델 파일 누락/처방 불일치");

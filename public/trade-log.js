@@ -47,12 +47,13 @@
   }
   function pick(noCat) {
     var q = S.q.trim().toLowerCase(), from = S.days && !S.day ? Date.now() - S.days * 864e5 : 0;
+    var hit = {}; if (q && window.luxFind) { window.luxFindReady(); window.luxFind(q, 60).forEach(function (f) { hit[f.r.y] = 1; }); }   // [V33.1053] 초성·오타·한영 자판도
     return rows.filter(function (r) {
       var t = r.t;
       if (!noCat && S.cat !== "all" && r.cat !== S.cat) return false;
       if (S.day ? r.day !== S.day : t.ts < from) return false;
       if (S.side === "buy" ? t.side !== "BUY" : S.side === "win" ? !(t.side === "SELL" && t.pnl > 0) : S.side === "loss" ? !(t.side === "SELL" && t.pnl < 0) : false) return false;
-      return !q || (t.symbol + " " + r.name).toLowerCase().indexOf(q) >= 0;
+      return !q || hit[t.symbol] === 1 || (t.symbol + " " + r.name).toLowerCase().indexOf(q) >= 0;
     });
   }
   function sums(list) {   // 실현손익은 통화가 달라 합치지 않는다
@@ -99,6 +100,7 @@
   function shell() {
     var el = D.getElementById("tradeLog"); if (!el) return false; if (el.__on) return true; el.__on = 1;
     el.innerHTML = '<div class="tl-f"><div class="tl-top"><input id="tlQ" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + L("종목 이름이나 코드 검색", "Search name or ticker") + '" aria-label="' + L("거래 검색", "Search trades") + '"><button type="button" class="tl-csv" data-k="csv">' + L("CSV 받기", "Get CSV") + '</button></div><div class="tl-c" id="tlCat"></div><div class="tl-two"><div class="tl-c" id="tlSide"></div><div class="tl-c" id="tlDays"></div></div></div><div id="tlBody"></div>';
+    if (window.luxSearch) window.luxSearch.attach(D.getElementById("tlQ"), function (r, el) { el.value = r.y; S.q = r.y; S.n = 40; body(); }, { quiet: 1 });
     var qt = 0; D.getElementById("tlQ").addEventListener("input", function () { var v = this.value; clearTimeout(qt); qt = setTimeout(function () { S.q = v; S.n = 40; body(); }, 150); });
     D.getElementById("page-trades").addEventListener("click", function (e) {
       var b = e.target.closest("button,[data-day]"); if (!b) return;
