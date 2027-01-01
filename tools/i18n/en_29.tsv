@@ -28,3 +28,4 @@ KODEX 단기채권	KODEX Short-term Bond
 종목 비중	Position weights
 업종 비중	Sector weights
 한 종목·한 업종의 정해진 상한은 없습니다. 비중은 AI 가 순위와 변동성으로 정하고, 이 표는 그 결과를 재서 보여 줍니다.	There is no fixed cap per stock or sector. The AI sets weights from rank and volatility; this table measures the result.
+확인 {n}/{n} {n}:{n} · FRED DGS{n}	Checked {n}/{n} {n}:{n} · FRED DGS{n}

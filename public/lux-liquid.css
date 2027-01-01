@@ -158,3 +158,12 @@ table:has(#econBody) th,table:has(#impactBody) th{white-space:nowrap}
 html.lux-dz .fv-mvseg button{min-height:26px!important;font-size:12.5px!important;padding:2px 8px!important}
 @media (max-width:900px){.fv-mvseg button{min-height:22px!important;padding:1px 6px!important;font-size:10.5px!important}}
 .fv-mvseg button.on,.fv-mvseg .fv-mkt[style*="background"]{box-shadow:0 1px 3px rgba(0,0,0,.18)}
+/* [V33.1060] 글라스 모드 뉴스·환율 — 환율·경제지표 표를 감싼 각진 판(모서리 0)이 카드 뒤에 깔리고, 정작 통화·지표 카드는 4% 흰색이라 경계가 안 보였다
+   → 감싼 판은 없애고 카드마다 다른 화면의 유리 칸과 같은 바탕·경계빛을 준다(흐림·움직임 추가 없음). */
+html.lg-on body #page-macro#page-macro .macro-table-wrap:is(#lg_,*):is(#lg_,*){background:none!important;box-shadow:none!important}
+html.lg-on body #page-macro#page-macro .macro-table-wrap tbody tr:not(:has(td[colspan])):is(#lg_,*):is(#lg_,*){background:rgba(255,255,255,.07)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.1)!important}
+html.lg-on[data-theme="light"] body #page-macro#page-macro .macro-table-wrap tbody tr:not(:has(td[colspan])):is(#lg_,*):is(#lg_,*){background:rgba(255,255,255,.58)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 1px 2px rgba(60,80,140,.1)!important}
+html.lg-on body #page-macro#page-macro :is(#btnRefreshNews,#btnMacroRefresh,#btnFxRefresh):is(#lg_,*):is(#lg_,*){background:rgba(255,255,255,.1)!important}
+html.lg-on[data-theme="light"] body #page-macro#page-macro :is(#btnRefreshNews,#btnMacroRefresh,#btnFxRefresh):is(#lg_,*):is(#lg_,*){background:rgba(255,255,255,.66)!important}
+html.lg-on body #page-macro#page-macro .macro-table-wrap tbody tr:has(td[colspan]):is(#lg_,*):is(#lg_,*){background:none!important;box-shadow:none!important}
+@media (max-width:760px){html.lg-on body #page-macro#page-macro .macro-next-card:is(#lg_,*):is(#lg_,*){background:none!important;box-shadow:none!important}}
