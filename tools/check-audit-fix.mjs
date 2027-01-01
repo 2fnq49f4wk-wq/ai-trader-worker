@@ -20,6 +20,8 @@ chk(/pnl_pct IS NOT NULL AND reason NOT LIKE '\[HEDGE\]%' AND reason NOT LIKE '\
 const ps = S.slice(S.indexOf("async function portfolioStatistics("), S.indexOf("async function portfolioStatistics(") + 900);
 chk((ps.match(/reason NOT LIKE '\[HEDGE\]%'/g) || []).length === 2, "④ 포트폴리오 통계(시장 증거 축소 입력)도 헤지·인버스 제외");
 chk(/Math\.max\(price - _old, _fl\) \/ Math\.max\(price - _new, _fl\)/.test(S) && /const _stopPct = Math\.max\(stopDist, price \* SIZE_STOP_FLOOR_PCT \/ 100\)/.test(S), "⑤ 넓은손절·갭 축소가 손절폭 하한과 같은 기준");
+{ const i = S.indexOf("function newsDescClean("), nd = new Function(S.slice(i, S.indexOf("\nasync function", i)) + "; return newsDescClean;")();   // [V33.1059] 뉴스 요약 손질
+  chk(nd("Key TakeawaysKraft Heinz yields 6. 6% and PepsiCo yields 4.") === "Kraft Heinz yields 6.6% and PepsiCo yields…" && nd("X closed at $152. 34 on December 31.") === "X closed at $152.34 on December 31." && nd("raised 11% in 2026.") === "raised 11% in 2026." && nd("worst day came on Oct.") === "worst day came…" && nd("It rose. 5 stocks fell.") === "It rose. 5 stocks fell." && nd("word ".repeat(60)).length <= 220, "뉴스 요약: 머리말 제거 · 갈라진 소수점 · 끊긴 끝만 '…' (연도·날짜는 그대로)"); }
 chk(!/__rvAdd|aladdinPreTradeCheck/.test(S), "⑤ [V33.1057] 알라딘 주문 전 거부·누적은 없앴다(남은 조각 없음)");
 chk(/analyzeMarketRegime[\s\S]{0,2500}_fresh = marketLocalDate\(marketLocalTime\(market, new Date\(idx\.marketTime \* 1000\)\)\) === _todayLoc/.test(S) && /if \(_dayN === 0\) worstDayPct = 0;/.test(S), "⑥ 국면: 지난 거래일 지수는 '오늘' 신호에서 뺀다");
 chk(/if \(brTotal >= 30 && !_brPre\)/.test(S), "⑥ 장전엔 시장폭을 저장하지 않는다");

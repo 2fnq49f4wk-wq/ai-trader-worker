@@ -20,7 +20,7 @@
  */
 import {
   MARKET_HOURS, MARKET_HOURS_SPECIAL, marketWindows, marketSessionNow,
-  isMarketOpen, isTradingWindow, isQuoteRefreshWindow, isExtendedHoursWindow,
+  isMarketOpen, isTradingWindow, isQuoteRefreshWindow, isExtCloseTail, isExtendedHoursWindow,
   minutesToClose, isLLMTriggerWindow, extTradeSession, _extSessionAt, extKeepMaskFor,
   sessionElapsedFraction, marketMinutesUntilClose, extBuyGuard
 } from "../src/index.js";
@@ -289,5 +289,12 @@ const atKR = (y, mo, d, h, mi) => new Date(Date.UTC(y, mo - 1, d, h - 9, mi));
   ok(ny(8, 30) === null && ny(9, 30) === null && ny(15, 45) === "post", "연초 개장일: 프리 거래 안 함(운영 시각 미확인) · 애프터는 평소");
 }
 
+/* ⑫ [V33.1059] 평일 휴장일 — 시세 갱신 창도 닫힌다(종전엔 요일만 봐서 종일 수집·평가가 돌았다) · 평일은 그대로 */
+{
+  const q = (m, z) => isQuoteRefreshWindow(m, new Date(z));
+  ok(!q("kr", "2027-01-01T02:00:00Z") && !q("kr", "2026-12-31T02:00:00Z") && !isExtCloseTail("kr", new Date("2027-01-01T11:05:00Z")), "한국 1/1·12/31 낮·장후 꼬리 = 닫힘");
+  ok(!q("us", "2027-01-01T16:00:00Z") && !q("us", "2026-12-25T16:00:00Z"), "미국 1/1·12/25 낮 = 닫힘");
+  ok(q("kr", "2027-01-05T02:00:00Z") && q("us", "2026-12-31T16:00:00Z") && q("us", "2027-01-04T16:00:00Z"), "휴장 앞뒤 평일 = 그대로 열림");
+}
 console.log(fail ? `\n실패 ${fail}건` : "\n전부 통과");
 process.exit(fail ? 1 : 0);

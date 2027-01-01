@@ -3099,7 +3099,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1058";
+const _BUILD_VER = "V33.1059";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -5818,13 +5818,19 @@ function minutesToClose(market, now) {
 // [V9.0] 가격 갱신 전용 창 — UI/휴장판정용 isMarketOpen과 분리.
 //   KR: 네이버 실시간 시세 채택으로 지연 보정 불필요 — 정규장 09:00~15:30과 동일.
 //   US는 실시간이라 정규장과 동일.
+/* [V33.1059] ★평일 휴장일에도 시세창이 열려 있었다★(실측 2027-01-01: 한국 446종목을 09:00~15:30 내내 · 미국 555종목도 장중처럼 수집·평가 — 매매는 isMarketTradingDay 가 막아 0건, CPU 만 씀).
+   marketSessionNow 는 V33.925·1046 에서 휴장을 보는데 요일만 보는 이 두 창이 남아 있었다. 미국 21:00 뒤 밤 구간은 다음 거래일 세션. */
+function _holidayNow(market, t) {
+  if ((market !== "us" && market !== "kr") || !t || t.year == null) return false;
+  try { const d = new Date(Date.UTC(t.year, t.month - 1, t.date + (market === "us" && t.totalMin >= 1260 ? 1 : 0))); return getHolidaySet(market, d.getUTCFullYear()).has(d.toISOString().slice(0, 10)); } catch (e) { return false; }
+}
 function isQuoteRefreshWindow(market, now) {
   // [V9.1] 미국은 종료를 +10분(quoteTail) 늘린다 — 마감 직전 마지막 틱이 아니라 "공식 종가"
   //   프린트가 야후에 반영될 시간을 확보한다(종전엔 종가가 공식 종가와 0.1%대 어긋났다).
   // [V33.351] 창은 marketWindows 한 곳에서 — 반장이면 이 창도 13:00(+10분)에 닫힌다.
   const w = marketWindows(market, now);
   const t = marketLocalTime(market, now);
-  if (!w || !_isWeekday(t)) return false;
+  if (!w || !_isWeekday(t) || _holidayNow(market, t)) return false;
   /* [V33.417] 여러 구간을 허용하므로 ★그 구간의 끝★ 에 quoteTail 을 붙인다(첫 구간 고정 아님). */
   const _tail = _num(w.quoteTail, 0);
   for (const p of _winParts(w.regular)) {
@@ -5841,7 +5847,7 @@ function isQuoteRefreshWindow(market, now) {
 function isExtCloseTail(market, now) {
   const w = marketWindows(market, now);
   const t = marketLocalTime(market, now);
-  if (!w || !t) return false;
+  if (!w || !t || _holidayNow(market, t)) return false;
   const tail = _num(w.postTail, 0);
   if (!(tail > 0)) return false;
   for (const p of _winParts(w.post)) {
@@ -11289,6 +11295,12 @@ async function sentiLearnNightly(DB) {
   } catch (e) { return "[SENTI-LEARN] fail: " + (e && e.message); }
 }
 
+/* [V33.1059] 요약문 손질 — 원문이 붙여 보내는 "Key Takeaways" · 소수점에서 갈라진 "1. 2%" · 숫자·달 이름에서 잘린 끝("…and McCormick 4.")을 '…' 로 */
+function newsDescClean(x) {
+  return String(x || "").replace(/^Key Takeaways:?\s*/i, "").replace(/(\d)\. (\d+)(?=%| (?:billion|million|trillion)\b)/g, "$1.$2").replace(/(\$\d[\d,]*)\. (\d\d)(?!\d)/g, "$1.$2")
+    .replace(/(?<!\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December)\.?)\s+\$?\d\.$/, "…").replace(/\s+(?:on|in|since|by|from|of)\s+(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.$/, "…")
+    .replace(/^([\s\S]{200,219})\s[\s\S]*$/, function (m, a) { return m.length > 220 ? a.replace(/[\s,;:—-]+$/, "") + "…" : m; }).trim();
+}
 async function updateSectorNewsSentiment(DB, cfg, force) {
   try { await _sentiLearnedEnsure(DB); } catch (e) {}   // [V12.78] 학습 감성어휘 로드(스코어링 전)
   const sc = Object.assign({ enabled:true, refreshHours:0.5, enrichMaxUsageRatio:0.82, minBudgetReserve:8, posScaleMax:1.08, negScaleMin:0.88 }, (cfg && cfg.sectorNews) || {});
@@ -11319,6 +11331,7 @@ async function updateSectorNewsSentiment(DB, cfg, force) {
       /* [V33.901] 뉴스 화면을 인베스팅닷컴처럼(사용자 11/29) — 요약(description)도 담는다. 구글 뉴스 description 은 링크 묶음이라 버린다. */
       const descM  = block.match(/<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/);
       let desc = descM ? descM[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/<[^>]*>/g, " ").replace(/&(amp;)?nbsp;/g, " ").replace(/\s+/g, " ").trim() : "";
+      desc = newsDescClean(desc);
       if (/^(https?:|news\.google)/i.test(desc) || desc.length < 20 || (title && desc.slice(0, 24) === title.replace(/&amp;/g, "&").slice(0, 24))) desc = "";   // [V33.998] 구글 뉴스 요약 = 제목 + 출처 되풀이('&nbsp;&nbsp;' 가 글자로 보였다)
       if (title) items.push({
         title: title,
