@@ -180,7 +180,7 @@
   }
   function state() {
     var M = (CPS && CPS.markets) || {}, now = Date.now();
-    return '<div class="c"><h3>' + L('지금 AI 상태', 'AI status now') + '</h3><p class="sub">' + L('매일 장 마감 뒤 순위를 새로 매깁니다', 'Ranks are recomputed after each close') + '</p><div class="st s5">' + LMK.map(function (k) {
+    return '<div class="c"><h3>' + L('지금 AI 상태', 'AI status now') + '</h3><p class="sub">' + L('매일 장 마감 뒤 순위를 새로 매깁니다', 'Ranks are recomputed after each close') + '</p><div class="st s5">' + (M.cm ? LMK.slice(0, 4).concat('cm') : LMK).map(function (k) {
       var m = M[k], age = m ? (now - Date.parse(m.day + 'T00:00:00Z')) / 864e5 : null, c = !m ? ['wa', L('확인 중', 'Checking')] : age > 5 ? ['no', L('채점이 밀림', 'Scoring late')] : m.policy === 'switch' ? ['ok', L('새 AI로 운용 중', 'Run by the new AI')] : ['wa', L('종전 규칙으로 운용', 'Run by the previous rules')];
       return '<div><b>' + lName(k) + '</b><div class="vd ' + c[0] + '"><i></i>' + c[1] + '</div>' + (m ? L('채점일 ', 'Scored ') + esc(m.day.slice(5).replace('-', '/')) + '<br>' + L('투자 비중 목표 ', 'Target exposure ') + (k === 'us' || k === 'kr' ? L('주식 ', 'stocks ') + Math.round(polOf(k).ai * 100) + '% · ETF ' + Math.round(polOf(k).etf * 100) : Math.round(m.exposure * 100)) + '%<br>' + (m.bear ? L('지수 약세(200일선 아래)', 'Index weak (below 200-day)') : L('지수 추세 정상', 'Index trend normal')) : '') + '</div>'; }).join('') + '</div>' + shadow() + '</div>';
   }
@@ -194,7 +194,7 @@
      옛 OMNI 성능 칸(미·한만)·전체 모델 구조(470KB)·옛 엔진 지표를 걷어내고 지금 AI(종합 판단) 자료로 다시 그린다. 고른 시장 하나만 그려 누를 때 바로 바뀐다.
      자료: 공개 사본 uq_pb(매매법 55종 + 업종별 14종) · uq(예측 기간별 시험) · 이미 받은 거래 기록. 서버 계산 0. */
   var LMK = ['us', 'kr', 'cn', 'jp', 'alt'], lm = null, lf = 'all', lall = false, PBS = null, UQG = null, labAsk = 0;
-  function lName(k) { return k === 'alt' ? L('채권·원자재', 'Bonds & commodities') : mName(k); }
+  function lName(k) { return k === 'cm' ? L('원자재', 'Commodities') : k === 'alt' ? L('채권·원자재', 'Bonds & commodities') : mName(k); }
   /* 과거 검증(2020-01~2026-12 · 표본 밖 · 비용 포함) — [연복리 %, 샤프, 최대 낙폭 %] : 지금 실전 설정 · 종전 엔진(근사) · 지수 / 같은 종목 고르게 / 처음 보는 종목 / 당시 명단 대비 %p */
   var BT = { us: { ai: [27.8, 1.18, -30], old: [15.3, 1.09, -21], ix: [12, .66], eq: 22.5, un: [13.1, 17], pit: [2.9, .5] }, kr: { ai: [36.2, 1.4, -27], old: [7.9, .87, -20], ix: [14.1, .6], eq: 30.6, un: [7.6, 21.2], pit: [4.2, .8] },
     cn: { ai: [28.5, 1.14, -32], old: [9, .49, -40], ix: [2.7, .25], eq: 18.2, un: [30.2, 34.8], pit: [10.3, 1.5] }, jp: { ai: [32, 1.26, -36], old: [20.9, .95, -33], ix: [14.8, .7], eq: 24.2, un: [16.1, 27.4], pit: [9.2, 1.4] }, alt: { ai: [2.4, .22, -44], old: [4.8, 1, -11], ix: [4.2] } };

@@ -16,3 +16,4 @@ trainer/composite/composite_latest.json
 trainer/composite/__pycache__/
 trainer/judge/in_*.json
 trainer/judge/out.json
+trainer/composite/alt_latest.json

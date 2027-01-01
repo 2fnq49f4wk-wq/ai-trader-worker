@@ -6,6 +6,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 j = json.load(open(os.path.join(HERE, "composite_latest.json")))
 rec = json.load(open(os.path.join(HERE, "composite_recipe.json")))
 body = {"model": j.get("model"), "scoredAt": j.get("scoredAt"), "markets": j.get("markets") or {}, "pb": rec.get("pb_stats"), "shadow": j.get("shadow")}
+try: body["markets"].update(json.load(open(os.path.join(HERE, "alt_latest.json"))))   # [V33.1056] 원자재 비중. 없으면 워커가 지난 채점을 이어 쓴다
+except Exception as e: print("  원자재 채점 없음", repr(e)[:120])
 for g, m in body["markets"].items():
     print("  ·", g, m.get("day"), m.get("policy"), "x%s" % m.get("exposure"), "top:", ",".join(b["s"] for b in (m.get("buy") or [])[:5]))
 r = requests.post(os.environ["BASE_URL"].rstrip("/") + "/api/uq-composite", json=body, headers={"x-train-key": os.environ["TRAIN_KEY"]}, timeout=60)

@@ -610,7 +610,8 @@
     if (Date.now() - CPS_AT > 600000) { CPS_AT = Date.now(); pubGet('uq_comp', '/api/uq-composite').then(function (j) { if (j && j.markets && Object.keys(j.markets).length) { CPS = j; if (root && data) render(); } else CPS_AT = Date.now() - 540000; }).catch(function () { CPS_AT = Date.now() - 540000; }); }   // [V33.978] 빈 응답이면 1분 뒤 다시(종전: 10분·1시간 동안 '불러오는 중')
   }
   var CMK = ['us', 'kr', 'cn', 'jp', 'alt'];
-  function cmName(k) { return { us: L('🇺🇸 미국', '🇺🇸 US'), kr: L('🇰🇷 한국', '🇰🇷 Korea'), cn: L('🇨🇳 중국', '🇨🇳 China'), jp: L('🇯🇵 일본', '🇯🇵 Japan'), alt: L('채권·원자재', 'Bonds & commodities') }[k]; }
+  function cmks() { return CPS && CPS.markets && CPS.markets.cm ? CMK.slice(0, 4).concat('cm') : CMK; }   // [V33.1056] 원자재 유동 비중이 올라오면 '현행 유지' 칸 자리에
+  function cmName(k) { return { us: L('🇺🇸 미국', '🇺🇸 US'), kr: L('🇰🇷 한국', '🇰🇷 Korea'), cn: L('🇨🇳 중국', '🇨🇳 China'), jp: L('🇯🇵 일본', '🇯🇵 Japan'), alt: L('채권·원자재', 'Bonds & commodities'), cm: L('🛢 원자재', '🛢 Commodities') }[k]; }
   function cmPol(p) { return p === 'switch' ? ['live', L('실전', 'LIVE')] : p === 'shadow' ? ['shadow', L('그림자', 'SHADOW')] : ['keep', L('현행 유지', 'UNCHANGED')]; }
   /* [V33.979] 고급 디자인 — 위 띠(실전 상태·핵심 숫자) · 1~3층 번호 카드 · 판단 흐름 레일 · 시장 카드 순위 막대 · 백테스트 막대 비교 */
   function kh(kick, title, sub) { return '<div class="kx-h"><div><span class="kx-kick">' + kick + '</span><h3>' + title + '</h3></div>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
@@ -627,10 +628,10 @@
   }
   /* [V33.1003] 미·한 = AI 주식 + 지수 ETF(합 100%) · 중국 = 노출 배수 */
   function cmPolOf(k) { return k === 'us' || k === 'kr' ? (CPS && CPS.pol && CPS.pol[k]) || (k === 'kr' ? { ai: .7936, etf: .2064 } : { ai: .7653, etf: .2347 }) : null; }
-  function cmExpo(k, m) { var p = cmPolOf(k); return p ? 'AI ' + Math.round(p.ai * 100) + '% · ETF ' + Math.round(p.etf * 100) + '%' : L('노출 ×', 'exposure ×') + m.exposure; }
+  function cmExpo(k, m) { var p = cmPolOf(k); return k === 'cm' ? L('금·원자재 ', 'gold & commodities ') + Math.round(m.exposure * 100) + '%' : p ? 'AI ' + Math.round(p.ai * 100) + '% · ETF ' + Math.round(p.etf * 100) + '%' : L('노출 ×', 'exposure ×') + m.exposure; }
   function compHero() {
     compPull(); uqPull();
-    var M = (CPS && CPS.markets) || {}, live = CMK.filter(function (k) { return M[k] && M[k].policy === 'switch'; });
+    var M = (CPS && CPS.markets) || {}, live = cmks().filter(function (k) { return M[k] && M[k].policy === 'switch'; });
     var U = (UQS && UQS.markets) || {}, heads = 0; for (var k in U) { var G = U[k].gates || {}; for (var h in G) if (G[h] && G[h].speak) heads++; }
     var exp = live.map(function (k) { var p = cmPolOf(k); return cmName(k).split(' ').pop() + ' ' + Math.round((p ? p.ai : M[k].exposure) * 100); }).join(' · ') || '—';
     orbitLv = { n: 0, f: Math.min(12, heads), c: live.length, a: 0 };
@@ -665,7 +666,7 @@
         L('상위 K(미 15 · 한·중 12) 동일 비중 · 종목 15% 상한', 'Top K (US 15 · KR/CN 12) equal weight · 15% per-name cap'),
         L('미·한 AI 주식 : 지수 ETF 비중을 매일 새로 계산(고정 비율 없음)', 'US/KR: AI stocks vs index ETF mix recomputed daily (no fixed split)'),
         L('계좌 낙폭 −15% → ×0.5 · −7.5% 회복 시 해제', 'Account drawdown −15% → ×0.5 · released above −7.5%'),
-        L('알라딘식 리스크 엔진 · 섹터 35% · 호가 확인은 그대로', 'Aladdin-style risk engine · 35% sector cap · order-book check kept')]) +
+        L('한 종목 15% 한도 · 업종 한도 없음(전 종목 한 줄 순위) · 호가 확인', '15% per-stock cap · no sector cap (one ranking across all stocks) · order-book check')]) +
       '<i class="kcf-a" aria-hidden="true"></i>' +
       box('04', 'EXECUTION', L('실행', 'Execution'), [
         L('정규장 시작 10분 뒤 매수 · 6.5일마다 교체·비중 맞춤', 'Buys 10 min after the open · rotates and resizes every 6.5 days'),
@@ -675,15 +676,15 @@
   }
   function compMarkets() {
     var M = (CPS && CPS.markets) || {};
-    var cards = CMK.map(function (k) {
+    var cards = cmks().map(function (k) {
       var m = M[k], pl = cmPol(m ? m.policy : (k === 'jp' ? 'shadow' : k === 'alt' ? 'keep_current' : 'switch'));
       var top = m && m.buy ? m.buy.slice(0, 5) : [];
       var eMx = top.reduce(function (a, b) { return Math.max(a, +b.e5 || 0); }, 0) || 1;
-      var rows = top.map(function (b, i) { return '<li><span class="kcm-i">' + (i + 1) + '</span><span class="kcm-s" title="' + esc(b.s) + ' · ' + L('순위 상위 ', 'rank top ') + Math.max(1, Math.round((1 - b.q) * 100)) + '%">' + esc(String(b.s).replace(/\.(KS|KQ|SS|SZ|T)$/, '')) + '</span><span class="kcm-bar"><i style="width:' + Math.max(4, Math.min(100, Math.round(100 * Math.max(0, +b.e5 || 0) / eMx))) + '%"></i></span><span class="num">' + Math.round(b.p * 100) + '%</span><span class="num ' + cls(b.e5) + '">' + pct(b.e5) + '</span><span class="num kcm-w">' + ((cmPolOf(k) ? Math.min(.15, cmPolOf(k).ai / m.buy.length) : b.w) * 100).toFixed(1) + '%</span></li>'; }).join('');
+      var rows = top.map(function (b, i) { return '<li><span class="kcm-i">' + (i + 1) + '</span><span class="kcm-s" title="' + esc(b.s) + ' · ' + L('순위 상위 ', 'rank top ') + Math.max(1, Math.round((1 - b.q) * 100)) + '%">' + esc(k === 'cm' && { IAU: L('금', 'Gold'), BCI: L('원자재', 'Mix'), SGOV: L('단기국채', 'T-bills') }[b.s] || String(b.s).replace(/\.(KS|KQ|SS|SZ|T)$/, '')) + '</span><span class="kcm-bar"><i style="width:' + Math.max(4, Math.min(100, Math.round(100 * Math.max(0, +b.e5 || 0) / eMx))) + '%"></i></span><span class="num">' + Math.round(b.p * 100) + '%</span><span class="num ' + cls(b.e5) + '">' + pct(b.e5) + '</span><span class="num kcm-w">' + ((cmPolOf(k) ? Math.min(.15, cmPolOf(k).ai / m.buy.length) : b.w) * 100).toFixed(1) + '%</span></li>'; }).join('');
       return '<div class="kcm-c ' + pl[0] + '"><div class="kcm-h"><b>' + cmName(k) + '</b><span class="kcm-p"><i></i>' + pl[1] + '</span></div>' +
         '<div class="kcm-m">' + (m ? esc(L('채점 ', 'Scored ') + m.day + ' · ' + cmExpo(k, m) + (m.bear ? L(' · 지수 200일선 아래', ' · index below 200-day') : '') + ' · ' + m.n + L('종목', ' symbols')) : esc(L('채점 대기', 'Awaiting scores'))) + '</div>' +
         (rows ? '<div class="kcm-th"><span>#</span><span>' + L('상위 종목', 'Top picks') + '</span><span>' + L('기대 강도', 'Strength') + '</span><span class="num">' + L('승률', 'Win') + '</span><span class="num">e5</span><span class="num">' + L('비중', 'Wt') + '</span></div><ol class="kcm-l">' + rows + '</ol>' : '') +
-        '<small class="kcm-n">' + esc(k === 'jp' ? L('표본 밖 t 1.0 — 전환 기준 미달 · 12/15 개선안 17종 재검증(2024–26 보류 구간) 모두 미달 · 목록만 기록', 'Out-of-sample t 1.0 — below the switch bar · 17 improvement variants re-tested 12/15 (2024–26 holdout) all failed · list only') : k === 'alt' ? L('스택 샤프 0.22 < 현행 1.00 — 12/15 추세·역변동성·현금 대체 등 12종 재검증도 현행 미달 · 종전 규칙 유지', 'Stack Sharpe 0.22 < current 1.00 — 12 variants (trend, inverse-vol, cash fallback) re-tested 12/15 also below current · previous rules kept') : k === 'cn' ? L('규칙 매수·−3%/+6%/7일 청산 대신 주간 교체 · T+1 · 로트 100', 'Weekly rotation replaces rule buys and −3%/+6%/7-day exits · T+1 · 100-share lots') : L('다른 신규 매수 차단 · 기존 보유는 각자 청산 규칙대로 정리', 'Other new buys blocked · existing holdings exit by their own rules')) + '</small></div>';
+        '<small class="kcm-n">' + esc(k === 'cm' ? L('추세·달러·실질금리로 금과 원자재 묶음의 비중을 매번 새로 정하고 나머지는 초단기 국채 · 2020~26 시험 샤프 0.55(종전 0.25 · 단순 고정 보유 0.64)', 'Weights of gold and a commodity mix are reset each time from trend, the dollar and real rates; the rest sits in T-bills · 2020–26 test Sharpe 0.55 (previous rules 0.25 · simple fixed mix 0.64)') : k === 'jp' ? L('표본 밖 t 1.0 — 전환 기준 미달 · 12/15 개선안 17종 재검증(2024–26 보류 구간) 모두 미달 · 목록만 기록', 'Out-of-sample t 1.0 — below the switch bar · 17 improvement variants re-tested 12/15 (2024–26 holdout) all failed · list only') : k === 'alt' ? L('스택 샤프 0.22 < 현행 1.00 — 12/15 추세·역변동성·현금 대체 등 12종 재검증도 현행 미달 · 종전 규칙 유지', 'Stack Sharpe 0.22 < current 1.00 — 12 variants (trend, inverse-vol, cash fallback) re-tested 12/15 also below current · previous rules kept') : k === 'cn' ? L('규칙 매수·−3%/+6%/7일 청산 대신 주간 교체 · T+1 · 로트 100', 'Weekly rotation replaces rule buys and −3%/+6%/7-day exits · T+1 · 100-share lots') : L('다른 신규 매수 차단 · 기존 보유는 각자 청산 규칙대로 정리', 'Other new buys blocked · existing holdings exit by their own rules')) + '</small></div>';
     }).join('');
     return '<section class="k-panel">' + kh('MARKETS', L('시장별 운용', 'By market'), L('막대 = 기대 5일 초과(시장 안 1위 대비) · 승률 = 보정된 P(5일 초과 > 0)', 'Bar = expected 5-day excess (vs the market\'s top pick) · Win = calibrated P(5-day excess > 0)')) + '<div class="kcm">' + cards + '</div></section>';
   }
@@ -703,7 +704,7 @@
     var pg = document.getElementById('page-nnviz');
     if (pg) pg.classList.toggle('pb-primary', on);
     var t = document.getElementById('nnvHeadcopy');
-    if (t) t.textContent = L('종합 판단 AI 가 UNIFIED-Q · OMNI-Q 대용 · 매매법 신호를 층으로 쌓아 종목마다 순위·승률·기대 초과를 내고, 위험층이 비중을 정해 미국·한국·중국에서 실제로 사고팝니다(일본 그림자 · 채권·원자재 현행).', 'The composite AI stacks UNIFIED-Q, an OMNI-Q proxy and playbook signals in layers to give every stock a rank, win probability and expected excess; a risk layer sets weights and it trades live in the US, Korea and China (Japan in shadow · bonds & commodities unchanged).');
+    if (t) t.textContent = L('종합 판단 AI 가 UNIFIED-Q · OMNI-Q 대용 · 매매법 신호를 층으로 쌓아 종목마다 순위·승률·기대 초과를 내고, 위험층이 비중을 정해 미국·한국·중국에서 실제로 사고팝니다(일본 그림자 · 원자재는 추세로 정하는 유동 비중 · 채권은 고정 비중).', 'The composite AI stacks UNIFIED-Q, an OMNI-Q proxy and playbook signals in layers to give every stock a rank, win probability and expected excess; a risk layer sets weights and it trades live in the US, Korea and China (Japan in shadow · commodities on flexible trend-based weights · bonds on fixed weights).');
   }
   /* [V33.691] ★빨리 보이게★ — ① 지난번 자료(localStorage)로 바로 그리고 ② 진행 중인 같은 요청(window.__pbFetchP · 10초 안)이 있으면 그것을 나눠 쓴다
      (종전: 01 화면 위 요약칸과 이 패널이 /api/playbook 을 동시에 두 번 받았다). 30초 주기 갱신은 새 요청. */

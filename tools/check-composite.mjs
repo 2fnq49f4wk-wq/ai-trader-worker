@@ -43,7 +43,7 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
 { const SC = R("trainer/composite/score_composite.py"), SO = R("trainer/unified_q/score_only.py");
   chk(/def closed_only\(sub, g\)/.test(SC) && /sub = closed_only\(df\[df\.grp == g\], g\)/.test(SC) && /sub = closed_only\(df\["grp"\] == g\]|sub = closed_only\(df\[df\["grp"\] == g\], g\)/.test(SO), "채점일 = 마감한 날만(장 중 미완성 봉 제외 · GHA 지연 대비)", "★장 중 미완성 봉을 채점일로 쓸 수 있다★"); }
 { const SRC = R("src/index.js"), TU = R("trainer/unified_q/train_unified.py");
-  chk(/if \(_canExec && sleeve\.hoursMarket && \(key === "bdus" \|\| key === "bdkr"\)\) \{\s*try \{ if \(\(await isMarketTradingDay\(DB, sleeve\.hoursMarket, env\)\) === false\) _canExec = false;/.test(SRC), "국채 슬리브는 휴장일에 주문하지 않는다", "★국채 슬리브가 휴장일에도 주문한다★");
+  chk(/if \(_canExec && sleeve\.hoursMarket\) \{\s*try \{ if \(\(await isMarketTradingDay\(DB, sleeve\.hoursMarket, env\)\) === false\) _canExec = false;/.test(SRC), "본장 슬리브(국채·원자재 ETF)는 휴장일에 주문하지 않는다", "★국채 슬리브가 휴장일에도 주문한다★");
   chk(/지수에 없는 날 달력 보충/.test(TU), "지수 봉이 빠진 날도 종목 과반이면 달력에 넣는다", "★지수 끝날 누락 시 그 날 전 종목이 빠진다★"); }
 { const SRC = R("src/index.js"), W = R(".github/workflows/unified-q.yml");   // [V33.994] 채점일 되감기 금지 · 밀린 시장만 채점
   const f = new Function(grab("uqKeepPrev") + "\nreturn uqKeepPrev;")(), n = Date.parse("2026-12-24T16:00:00Z");

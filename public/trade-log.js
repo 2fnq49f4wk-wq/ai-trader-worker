@@ -10,7 +10,7 @@
   var CATS = [["all", L("전체", "All")], ["us", L("미국주식", "US stocks")], ["kr", L("한국주식", "KR stocks")], ["bonds", L("채권", "Bonds")], ["commodity", L("원자재", "Commodities")]];
   var SIDES = [["all", L("매수·매도", "Buys & sells")], ["buy", L("매수", "Buys")], ["win", L("이익 매도", "Profit sells")], ["loss", L("손실 매도", "Loss sells")]];
   var DAYS = [[7, L("7일", "7 days")], [30, L("1달", "1 month")], [90, L("3달", "3 months")], [0, L("전체 기간", "All time")]];
-  var CM = { "GC=F": ["금", "Gold"], "SI=F": ["은", "Silver"], "PL=F": ["백금", "Platinum"], "HG=F": ["구리", "Copper"], "CL=F": ["원유(WTI)", "Crude oil (WTI)"], "BZ=F": ["원유(브렌트)", "Crude oil (Brent)"], "NG=F": ["천연가스", "Natural gas"], "ALI=F": ["알루미늄", "Aluminum"], "ZW=F": ["밀", "Wheat"], "ZC=F": ["옥수수", "Corn"], "ZS=F": ["대두", "Soybeans"], "KC=F": ["커피", "Coffee"], KVUE: ["켄뷰(상장폐지)", "Kenvue (delisted)"] };
+  var CM = { "GC=F": ["금", "Gold"], "SI=F": ["은", "Silver"], "PL=F": ["백금", "Platinum"], "HG=F": ["구리", "Copper"], "CL=F": ["원유(WTI)", "Crude oil (WTI)"], "BZ=F": ["원유(브렌트)", "Crude oil (Brent)"], "NG=F": ["천연가스", "Natural gas"], "ALI=F": ["알루미늄", "Aluminum"], "ZW=F": ["밀", "Wheat"], "ZC=F": ["옥수수", "Corn"], "ZS=F": ["대두", "Soybeans"], "KC=F": ["커피", "Coffee"], IAU: ["금 ETF", "Gold ETF"], BCI: ["원자재 묶음 ETF", "Broad commodity ETF"], SGOV: ["초단기 미국 국채", "Ultra-short Treasuries"], KVUE: ["켄뷰(상장폐지)", "Kenvue (delisted)"] };
   var SES = { pre: ["프리마켓", "Pre-market"], regular: ["정규장", "Regular hours"], post: ["애프터마켓", "After hours"], closed: ["장외", "Closed"] };
   function catOf(m) { m = String(m || "").toLowerCase(); return m === "cm" ? "commodity" : m.indexOf("bd") === 0 ? "bonds" : m === "kr" ? "kr" : "us"; }
   function curOf(m) { m = String(m || "").toLowerCase(); return m === "kr" || m === "bdkr" ? "₩" : "$"; }
@@ -20,7 +20,7 @@
   function pct(v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%"; }
   /* 이유 — 엔진 기록(영문 약어)을 쉬운 말로. 위에서부터 먼저 맞는 것. 모르는 것은 지어내지 않고 '기타 규칙'(원문은 펼쳐서 본다) */
   var SELL = [
-    [/교체\(순위 밖/, "AI 순위가 내려가 교체", "Rank fell, replaced by another stock"], [/비중 맞춤\(줄임\)/, "비중이 커져 일부 줄임", "Trimmed to target weight"], [/정원 초과/, "보유 종목 수를 맞추려고 정리", "Too many holdings, trimmed"],
+    [/교체\(순위 밖/, "AI 순위가 내려가 교체", "Rank fell, replaced by another stock"], [/비중 맞춤\(줄임\)/, "비중이 커져 일부 줄임", "Trimmed to target weight"], [/비중 맞춤 → (\d+)%/, "목표 비중 $1%에 맞춰 정리", "Sold down to target weight $1%"], [/정원 초과/, "보유 종목 수를 맞추려고 정리", "Too many holdings, trimmed"],
     [/AI_ROTATE/, "더 나은 종목으로 교체", "Rotated into a better pick"], [/AI_EXIT/, "AI가 약세로 판단", "AI turned negative"], [/OMNIQ-DROP/, "AI 순위가 내려감", "AI rank dropped"], [/VISION_EXIT/, "차트 AI 의 매도 신호", "Chart AI sell signal"],
     [/ROLL /, "선물 만기 전 다음 달 물건으로 교체", "Futures contract rolled"], [/MANUAL/, "직접 청산", "Closed manually"], [/EOD-GAP/, "장 마감 전 위험 줄이기", "Cut risk before the close"], [/\(BE\)/, "본전 보호선에 닿음", "Break-even stop hit"],
     [/SCALP-TIME/, "단타 시간이 끝남", "Short-term trade timed out"], [/TIME-STOP (\d+)d/, "$1일 동안 기대만큼 안 움직여 정리", "No progress after $1 days"], [/TREND-EXIT/, "오르던 흐름이 꺾임", "Uptrend broke"], [/MR>MA/, "평균 가격을 회복해 이익 실현", "Back above its average"],

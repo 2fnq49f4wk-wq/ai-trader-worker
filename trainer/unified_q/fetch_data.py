@@ -64,6 +64,6 @@ def fetch_news():
             print("news fail", fn, repr(e)[:80], file=sys.stderr)
 if __name__ == "__main__":
     fetch_news()
-    u = universe(); syms = [s for k in u for s in u[k]] + alt_syms() + MACRO
+    u = universe(); syms = [s for k in u for s in u[k]] + alt_syms() + MACRO + ["IAU", "BCI"]   # [V33.1056] 끝 둘 = 원자재 계좌 비중 채점(score_alt.py) 전용 — 모델 피처엔 안 들어간다
     with ThreadPoolExecutor(4) as ex: res = list(ex.map(fetch, syms))
     print("ok", sum(r is not None for r in res), "/", len(syms))

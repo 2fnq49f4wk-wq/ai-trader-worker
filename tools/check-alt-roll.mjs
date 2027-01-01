@@ -27,5 +27,15 @@ const p1 = ap(Pl.ALT_POLICY.bdus, {}, px4, 100000, 0.001), spent = p1.reduce((a,
 chk(p1.length === 3 && spent > 98500 && spent < 99900, "빈 계좌는 세 종목으로 다 채운다(현금 초과 없음)", "★첫 매수★ " + spent);
 const p2 = ap(Pl.ALT_POLICY.bdus, { TLT: 300, BND: 600 }, px4, 10000, 0.001);
 chk(p2[0].s === "TLT" && p2[0].d === -300 && ap(Pl.ALT_POLICY.bdus, { BND: 850, SHY: 250, TIP: 200 }, px4, 500, 0.001).length === 0, "목표 밖 종목은 먼저 다 팔고 · 5%p 안이면 그대로", "★맞춤 순서·띠★");
-chk(/if \(ALT_POLICY\[key\]\) \{ _polPx\[symbol\] = price; continue; \}/.test(R) && R.indexOf("ALT_POLICY[key]) { _polPx") < iE && /if \(_ex && _num\(_ex\.qty, 0\) > 0\) \{ if \(!signal\.pol\) return cash;/.test(S), "채권은 추세 신호로 안 사고판다 · 추가 매수는 목표 비중 차선만", "★채권이 옛 규칙으로 매매된다★");
+chk(R.indexOf("if (_isPol) {") > 0 && R.indexOf("if (_isPol) {") < iR && R.indexOf("if (_isPol) {") < iE && /if \(_ex && _num\(_ex\.qty, 0\) > 0\) \{ if \(!signal\.pol\) return cash;/.test(S), "채권은 추세 신호로 안 사고판다 · 추가 매수는 목표 비중 차선만", "★채권이 옛 규칙으로 매매된다★");
+/* [V33.1056] 원자재 = 유동 비중 */
+const Fx = new Function("compFor", S.match(/const CM_ETF = \[[\s\S]*?\n\];/)[0] + grab("cmFlexOf") + "\nreturn cmFlexOf;")((C, g, now) => now - C?.at < 6 ? C.markets[g] : null), cmC = (buy, policy = "switch") => ({ at: 0, markets: { cm: { policy, buy } } });
+const fx = Fx(cmC([{ s: "IAU", w: 0.6 }, { s: "BCI", w: 0.1 }, { s: "SGOV", w: 0.3 }, { s: "TSLA", w: 0.5 }]), 1);
+chk(fx.on && JSON.stringify(fx.T) === '{"IAU":0.6,"BCI":0.1,"SGOV":0.3}', "채점 비중 그대로 · 모르는 종목은 안 산다", "★원자재 목표 비중★");
+chk(Fx(null, 1).on && Fx(null, 1).T === null && Fx(cmC([{ s: "IAU", w: 1 }]), 99).on && Fx(cmC([{ s: "IAU", w: 1 }]), 99).T === null, "채점을 못 읽거나 묵으면 사고팔지 않는다(옛 추세 매매로 안 돌아간다)", "★채점 없을 때★");
+chk(!Fx(cmC([], "shadow"), 1).on && !Fx({ at: 0, markets: {} }, 1).on, "switch 가 아니면 종전 규칙", "★되돌리기★");
+const pf = ap({ SGOV: 1 }, { "NG=F": 610, "ZC=F": 41 }, { "NG=F": 2.7, "ZC=F": 440, SGOV: 100, IAU: 70, BCI: 20 }, 3000, 0.001);
+chk(pf.length === 3 && pf[0].d === -610 && pf[1].d === -41 && pf[2].s === "SGOV" && pf[2].d * 100 <= 3000 + 610 * 2.7 + 41 * 440, "옛 선물을 먼저 다 팔고 새 비중으로(현금 초과 없음)", "★선물 → ETF 교체★");
+chk(/altContractDaily\(cn, 60000\); px = o && o\.price > 0 \? o\.price : null;/.test(R) && /sleeve\.hoursMarket = "us"/.test(R) && /key === "cm" && __cmFlex\) return isTradingWindow\("us"\)/.test(S), "옛 선물은 산 월물 값으로 · 미국 정규장·휴장 판정", "★원자재 체결 시간·값★");
+chk(/for \(const g of \["us", "kr", "jp", "cn", "alt", "cm"\]\)/.test(S) && /g === "cm" \? 1 : 0\.15/.test(S) && /score_alt\.py/.test(fs.readFileSync(new URL("../.github/workflows/unified-q.yml", import.meta.url), "utf8")), "채점 → 업로드 → 워커 배선(비중 15% 로 안 잘림)", "★원자재 채점 배선★");
 console.log(bad ? "✗ " + bad + "건" : "✓ 월물 교체 계약 통과"); process.exit(bad ? 1 : 0);

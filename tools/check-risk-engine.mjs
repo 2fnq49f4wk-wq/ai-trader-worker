@@ -22,10 +22,10 @@ const rv = { ts: Date.now(), mk: { us: { eq: 100000, w: { TAAA: 10 }, top: [{ s:
 resetAcc();
 ok(/종목 집중/.test(F.aladdinPreTradeCheck(rv, "us", "TAAA", 6000, {}, false) || ""), "한 종목 16% → 막음(> 15%)");
 resetAcc(); ok(F.aladdinPreTradeCheck(rv, "us", "TAAA", 4000, {}, false) === null, "한 종목 14% → 통과");
-ok(/섹터 집중/.test(F.aladdinPreTradeCheck(rv, "us", "TCCC", 2000, {}, false) || ""), "[V33.924] 같은 사이클 누적: 앞 매수 4천 + 2천 → 섹터 36% 막음");
+ok(/종목 집중/.test(F.aladdinPreTradeCheck(rv, "us", "TAAA", 2000, {}, false) || ""), "[V33.924] 같은 사이클 누적: 앞 매수 4천 + 2천 → 종목 16% 막음");
 resetAcc(); ok(/종목 집중 .*> 12%/.test(F.aladdinPreTradeCheck(Object.assign({}, rv, { ts: Date.now() - 100 * 60000 }), "us", "TAAA", 2500, {}, false) || ""), "[V33.924] 행이 90분 넘게 묵으면 한도 ×0.8(12.5% > 12%)");
 resetAcc();
-resetAcc(); ok(/섹터 집중/.test(F.aladdinPreTradeCheck(rv, "us", "TBBB", 6000, {}, false) || ""), "섹터 36% → 막음(> 35%)");
+resetAcc(); ok(F.aladdinPreTradeCheck(rv, "us", "TBBB", 6000, {}, false) === null && !/maxSector/.test(S), "[V33.1056] 업종 한도 없음 — 업종 36% 도 통과(사용자 1/1)");
 ok(F.aladdinPreTradeCheck(rv, "us", "TBBB", 6000, {}, true) === null, "헤지는 확인 안 함");
 ok(F.aladdinPreTradeCheck(null, "us", "X", 1e9, {}, false) === null, "리스크 행 없으면 막지 않음(판단 근거 없음)");
 // [V33.1027] 위험 한도 전용 업종표 — 학습 대상(=종합 판단이 살 수 있는) 미·한 종목이 OTHER 한 묶음으로 떨어지면 매수가 통째로 막힌다
@@ -35,10 +35,7 @@ ok(F.aladdinPreTradeCheck(null, "us", "X", 1e9, {}, false) === null, "리스크 
   const miss = ["us", "kr"].flatMap((m) => U[m]).map((x) => typeof x === "string" ? x : x[0]).filter((x) => !G.has(F.RISK_SEC[x] || G0[x]));
   ok(miss.length === 0, "학습 대상 미·한 종목 모두 업종 있음(빠짐 " + miss.length + (miss.length ? ": " + miss.slice(0, 8).join(",") + " — RISK_SEC_SRC 에 넣는다" : "") + ")");
   ok(F.riskSector("SPY") === "INDEX" && F.riskSector("069500.KS") === "INDEX", "지수 ETF = INDEX(한 업종 아님)");
-  const old = { ts: Date.now(), mk: { kr: { eq: 1e6, w: { "069500.KS": 21, "000990.KS": 17, "095340.KQ": 17 }, sectors: [{ k: "OTHER", w: 55 }] } } };
-  resetAcc(); ok(/섹터 집중 TECH 36/.test(F.aladdinPreTradeCheck(old, "kr", "067310.KQ", 20000, {}, false) || ""), "업종 이름이 바뀐 옛 행도 비중으로 다시 더해 막음(TECH 34+2)");
-  resetAcc(); ok(F.aladdinPreTradeCheck(old, "kr", "336260.KS", 60000, {}, false) === null, "지수 ETF·다른 업종 비중은 이 업종 한도에 안 섞임");
-  resetAcc(); F.aladdinPreTradeCheck(rv, "us", "TCCC", 4000, {}, false, true); ok(F.aladdinPreTradeCheck(rv, "us", "TCCC", 4000, {}, false) === null, "미리 보기(peek)는 누적하지 않음");
+  resetAcc(); F.aladdinPreTradeCheck(rv, "us", "TAAA", 4000, {}, false, true); ok(F.aladdinPreTradeCheck(rv, "us", "TAAA", 4000, {}, false) === null, "미리 보기(peek)는 누적하지 않음");
 }
 // 배선
 ok(/aladdinPreTradeCheck\(globalThis\.__rvC\.v, market, symbol, qty \* price, cfg, false\)/.test(S), "executeBuy 에서 주문 전 확인");
