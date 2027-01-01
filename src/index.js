@@ -3099,7 +3099,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1060";
+const _BUILD_VER = "V33.1061";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -13905,7 +13905,7 @@ function omniFeatures(b5, bd, i, mkt, dailyRow, jIn) {
    → 경로가 OMNI_VER 을 품는다. 판을 올리면 자리가 자동으로 갈라지고, 옛 판은 옛 자리에 남는다.
      손으로 적지 않는다 — check-omni-label 이 "경로가 OMNI_VER 에서 나오는가" 를 본다. */
 /* [V33.440] 구조 탭 응답 R2 사본 — 1분은 그대로, 10분까지는 먼저 주고 뒤에서 갱신. */
-const NNVIZ_CACHE = { freshMs: 60000, staleMs: 24 * 3600000 };
+const NNVIZ_CACHE = { freshMs: 60000, staleMs: 10 * 60000 };   /* [V33.1061] 기다리지 않게 하는 일은 앞단(MC_STALE_MAX 24시간)이 한다 — 여기까지 길면 뒤에서 새로 받는 계산이 옛 사본을 새것처럼 담는다 */
 /* [V33.448] 구조(가중치·나무 분기) 사본은 ★학습 판이 바뀔 때만★ 달라진다 — 6시간 창을 넘기면 첫 방문이 D1 판 확인(운영 실측 9.5초)을 기다렸다.
    7일까지는 사본을 먼저 주고 뒤에서 판을 확인해 갈아 끼운다. 판이 틀린 사본은 화면이 at(학습 판)로 걸러 보관하지 않고 한 번 더 받는다. */
 const OMNI_ST_STALE_MS = 7 * 24 * 3600000;   // [V33.442] 10분 → 6시간: 사본 없는 첫 요청이 여전히 10초(운영 실측)였다. 1분 지나면 늘 뒤에서 갱신한다.
@@ -32959,7 +32959,7 @@ const MC_NO_R2 = { "/api/logs": 1, "/api/chart": 1, "/api/crowd": 1 };   // 로�
 const MC_STALE_MAX = { "/api/macro": 1800000, "/api/econ": 21600000, "/api/econ-impact": 21600000, "/api/earnings": 21600000,
   "/api/insider": 21600000, "/api/fundamentals": 21600000, "/api/stock-profile": 21600000, "/api/analyst": 21600000,
   "/api/tech-summary": 21600000, "/api/shard_meta": 3600000, "/api/news": 3600000, "/api/news-picks": 3600000,
-  "/api/nn-viz": 3600000, "/api/ta-screener": 3600000, "/api/fx": 600000, "/api/crisis": 3600000 };
+  "/api/nn-viz": 86400000, "/api/ta-screener": 3600000, "/api/fx": 600000, "/api/crisis": 3600000 };
 function _mcStaleMax(ttl, path) { return MC_STALE_MAX[path] || Math.min(3600000, Math.max(ttl * 10, 120000)); }
 /* [V33.526] 브라우저도 TTL 의 절반(3~30초)은 스스로 답하게 한다 — 같은 화면의 폴링이 워커 요청으로 곱해지지 않는다(요청 한도 보호).
    화면이 주는 값은 같다: 서버도 그 시간 동안은 같은 사본을 준다. 강제 갱신(force/refresh=1)은 주소가 달라 이 캐시를 안 탄다. */

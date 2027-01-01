@@ -284,7 +284,7 @@ console.log("\n⑦ 홀로그램 핵(V33.437 새 엔진) — 가중치·분기 �
      화면 '새로고침' 만 fresh=1 로 건너뛴다. 구조 전부도 R2 에 줄인 결과를 둔다. */
   { const h = wsrc.slice(wsrc.indexOf('if (path === "/api/nn-viz") {'), wsrc.indexOf('if (path === "/api/whatif")'));
     const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-    chk(/const NNVIZ_CACHE = \{ freshMs: 60000, staleMs: 24 \* 3600000 \}/.test(wsrc) && /_R2v\.get\(_vKey\)/.test(h) && /ctx\.waitUntil\(_nnVizBuild\(\)/.test(h) && /get\("fresh"\) !== "1"/.test(h)
+    chk(/const NNVIZ_CACHE = \{ freshMs: 60000, staleMs: 10 \* 60000 \}/.test(wsrc) && /"\/api\/nn-viz": 86400000, "\/api\/ta-screener"/.test(wsrc) && /X-Micro-Age/.test(html) && /_R2v\.get\(_vKey\)/.test(h) && /ctx\.waitUntil\(_nnVizBuild\(\)/.test(h) && /get\("fresh"\) !== "1"/.test(h)
         && /refreshOnly===1\?'&fresh=1':''/.test(html) && /omni\/v" \+ OMNI_VER \+ "\/structure\.json"/.test(wsrc),
       "구조 탭 응답 R2 사본(1분·10분 SWR) · 새로고침만 fresh=1 · 구조 전부 R2 캐시", "★구조 탭 응답이 매번 D1 을 다시 읽는다★"); }
   /* [V33.443] 공통 SWR(swrJson)의 L2 가 caches.default 뿐이었다 — workers.dev 에선 저장이 안 된다(운영: /api/ai-mode 15초 초과로 끊김).
