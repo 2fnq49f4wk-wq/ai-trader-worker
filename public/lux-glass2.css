@@ -1054,3 +1054,11 @@ html:not([data-theme="light"]) body #page-positions .az .up{color:#ff7178}html:n
 @media (max-width:900px){.mapm{padding:14px!important}.mapm-h{flex-wrap:wrap}.mapm-h h2{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px!important;letter-spacing:.6px!important}.mapm-x{order:2;width:40px;height:40px}
 .mapm-t{order:3;flex:1 0 100%;margin:0 -14px;padding:0 14px;-webkit-overflow-scrolling:touch}html body .mapm-t :is(button,select){min-height:36px;padding:0 11px!important;font-size:12px!important}}
 html:not([data-theme="light"]) body #mineRoot{--m-dn:#7fb0ff}
+
+/* [V33.1052] 검색창 — 이름 먼저·코드와 가격은 아래 줄 · 등락 색은 보고 있는 화면과 같게(초보 = 빨강 상승/파랑 하락 · 전문가 = 초록/빨강) */
+html body #cmdkInput{font-size:17px;padding:18px 20px}html body .cmdk-list{max-height:min(54vh,520px);padding:6px;scrollbar-width:thin}
+html body .cmdk-item{padding:10px 14px;gap:12px;border-bottom:0;border-radius:12px}html body .cmdk-item:active{transform:scale(.995)}
+html body .cmdk-ic{font-size:16px;width:24px}html body .cmdk-t{font-size:14.5px;font-weight:650}html body .cmdk-s{font-size:12px;margin-top:2px;color:var(--t2);font-variant-numeric:tabular-nums}
+html body .cmdk-r{font-family:inherit;font-size:13.5px}html body .cmdk-tag{font-size:10.5px;border-radius:7px;padding:2px 7px}html body .cmdk-foot{font-size:11.5px;padding:10px 20px}
+html.lux-easy body .cmdk-r.pos{color:#FF7B82!important}html.lux-easy body .cmdk-r.neg{color:#7CB0FF!important}
+html.lux-easy[data-theme="light"] body .cmdk-r.pos{color:#C62F3A!important}html.lux-easy[data-theme="light"] body .cmdk-r.neg{color:#2159D6!important}
