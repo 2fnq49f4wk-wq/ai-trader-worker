@@ -3099,7 +3099,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1062";
+const _BUILD_VER = "V33.1063";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -6765,7 +6765,7 @@ function computeInternalInstruction(context, cfg, extra) {
   // ── 2) 포지션 사이징 배율 — 위기·국면·성과 결합(오직 방어적으로 축소) ──
   let scale = 1.0;
   if (mc && typeof mc.sizeScale === "number") scale *= mc.sizeScale;
-  if (cg && typeof cg.defenseScale === "number") scale *= cg.defenseScale;
+  if (cg && typeof cg.defenseScale === "number" && !(mc && mc.crisisLevel)) scale *= cg.defenseScale;   // [V33.1063] mkt_context.sizeScale 에 이미 곱해졌으면 두 번 곱하지 않는다(위기 0.5×0.5)
   // 최근 성과가 나쁘지만 '시장 탓'이 아니면 추가 축소(시스템 결함 신호)
   if (l7.trades >= 10 && l7.winRate < 0.35 && !l7.lossLikelyMarketDriven) scale *= 0.85;
   // [V33.36] 종전 주석대로 이 배율은 "오직 축소"만 했다 — 확인된 강세장에서도 사이즈를 키울
@@ -24398,7 +24398,7 @@ function compKeep(m, sym) {
 /* [V33.1003] ★AI 주식 : 지수 ETF 연속 비중★(사용자 12-27 "80:20·50:50 으로 고정하지 말고 완전히 유연하게 · 지수 비율을 너무 높게 가져가지 마라")
    H = 1년 반감기로 옅어지는 (AI 몫 − ETF) 로그수익 누적 · AI 비중 = 1/(1+e^−(ln3+2H)) · 중심 75%, 상·하한 없음. 목표가 5%p 넘게 움직이면 그날 AI 종목과 ETF 를 함께 맞춘다.
    ★성적 근거 없음★ — 연속식 8종 모두 사전 기준 미달(고정 80:20 보다 연 1%p 낮음 · 자주 움직이는 식일수록 더 나빴다). 가치 = AI 가 오래 밀리면 저절로 줄어드는 안전장치. 화면에 "유연해서 더 번다"고 쓰지 말 것.
-   종전에 지수가 200일선 아래면 현금 40% 를 놀리던 것은 없앤다. 낙폭 브레이크(계좌 −15%)와 종목별 재난 손절 −15% 는 그대로. 중국(100% AI)·일본(종전 규칙)은 이 판에서 안 바꾼다.
+   종전에 지수가 200일선 아래면 현금 40% 를 놀리던 것은 없앤다. 낙폭 브레이크(계좌 −15%)와 종목별 재난 손절 −15% 는 그대로. 중국·일본은 100% AI(일본은 V33.1063 부터).
    h0 = 학습에 안 쓴 전진 예측으로 잰 시작값(미 12-11 · 한 12-10) → 이후 실전 AI 보유 묶음의 하루 수익(어제 수량 × 오늘/어제 값)으로 이어 간다. */
 const POLICY = { on: true, core: { us: "SPY", kr: "069500.KS" }, h0: { us: 0.0418, kr: 0.1241 }, half: 252, mid: 0.75, k: 2, band: 0.05 };
 /* 상태 P.h → 비중. 순수 함수 — 게이트가 돌린다 */
@@ -24471,7 +24471,7 @@ async function asiaAiRun(env) {
       if (closeMark && S.closedDay === L.day) continue;   // [V33.995] 이미 적은 날은 시세를 받기 전에 건너뛴다
       const q = await asiaQuotes(env, g); if (!q) continue;
       const UQ = open ? uqFor(await uqLoad(env), g, now) : null;   // [V33.962] 통합 모델(관문 통과 시장만 · 지금은 중국)
-      const CP = open ? compFor(await compLoad(env), g, now) : null;   // [V33.976] 종합 판단(중국 = 실전 · 일본 = 그림자)
+      const CP = open ? compFor(await compLoad(env), g, now) : null;   // [V33.976] 종합 판단(중국·일본 = 실전 · 일본은 V33.1063 사용자 지시)
       if (open) await asiaStep(g, S, q, now, g === "cn" ? function (s) { return fetchOrderBook(s, 2500); } : null, UQ, CP);
       const eq = asiaEquity(S, q);
       if (closeMark) { S.closedDay = L.day; S.eqh = (S.eqh || []).filter(function (x) { return x[0] !== L.day; }).concat([[L.day, Math.round(eq)]]).slice(-400); S.snap = []; }
@@ -57065,7 +57065,7 @@ async function _luxCrisisGauge(DB, opts) {
   //   strong/med 가중·핫스팟 조합·활성전쟁 클러스터 탐지로 진행 중인 전쟁을 확실히 포착(종전 1쿼리·상한30 한계 해소).
   let newsPts = 0, newsHits = 0, headHits = [];
   let strongW = 0, medW = 0, hotW = 0;   // [V33.37] 나이 감쇠를 반영한 가중 카운트(점수 계산용)
-  let strongN = 0, medN = 0, hotN = 0, _wSenti = null;
+  let strongN = 0, medN = 0, hotN = 0, _wSenti = null, _qOk = 0;   // _qOk = 이번에 받은 전용 검색 수(0~2)
   try {
     const _now = Date.now(), _seen = {}, cand = [];
     const _addItems = function (items) {
@@ -57086,7 +57086,7 @@ async function _luxCrisisGauge(DB, opts) {
       for (const qy of queries) {
         try {
           const gr = await fetch("https://news.google.com/rss/search?q=" + encodeURIComponent(qy) + "&hl=en-US&gl=US&ceid=US:en", { headers: { "User-Agent": "Mozilla/5.0 (compatible)" } });
-          if (gr.ok) _addItems(_parseRss(await gr.text(), 30));
+          if (gr.ok) { _addItems(_parseRss(await gr.text(), 30)); _qOk++; }
         } catch (e) {}
         try { if (typeof fetchBudgetLeft === "function" && fetchBudgetLeft() <= 4) break; } catch (e) {}
       }
@@ -57126,16 +57126,18 @@ async function _luxCrisisGauge(DB, opts) {
     // 3시간에 1개만 표본으로 — SWR 20분 주기로 과표집되면 '오늘 상태'가 기준선이 되어 버린다.
     const _last = _hist.length ? _hist[_hist.length - 1] : null;
     const _hist2 = (!_last || (Date.now() - (_last.t || 0)) >= 3 * 3600000)
-      ? _hist.concat([{ t: Date.now(), s: +strongW.toFixed(2), m: +medW.toFixed(2), h: +hotW.toFixed(2) }])
+      ? _hist.concat([{ t: Date.now(), s: +strongW.toFixed(2), m: +medW.toFixed(2), h: +hotW.toFixed(2), q: _qOk }])
       : _hist;
     const _keep = _hist2.slice(-40);   // 40표본 ≈ 5일
     if (_keep !== _hist) { try { await setState(DB, "geo_baseline", { h: _keep, ts: Date.now() }); } catch (e) {} }
     _geoBaseN = _keep.length;
+    /* [V33.1063] 검색 2개를 다 받은 날과 못 받은 날은 건수가 2~3배 다르다(실측 43분 사이 10 → 26). 같은 수를 받은 표본이 6개 이상이면 그것끼리만 비교한다. */
+    const _same = _keep.filter(function (x) { return x.q === _qOk; }), _bs = _same.length >= 6 ? _same : _keep;
     if (_geoBaseN >= 6) {
       const _med = function (arr) { const a = arr.slice().sort(function (x, y) { return x - y; }); return a[Math.floor(a.length / 2)]; };
-      _geoBase = { s: _med(_keep.map(function (x) { return x.s || 0; })),
-                   m: _med(_keep.map(function (x) { return x.m || 0; })),
-                   h: _med(_keep.map(function (x) { return x.h || 0; })) };
+      _geoBase = { s: _med(_bs.map(function (x) { return x.s || 0; })),
+                   m: _med(_bs.map(function (x) { return x.m || 0; })),
+                   h: _med(_bs.map(function (x) { return x.h || 0; })) };
     }
   } catch (e) {}
   // 초과분(기준선 대비) — 만성 배경 소음은 0으로 상쇄된다.
@@ -57155,7 +57157,10 @@ async function _luxCrisisGauge(DB, opts) {
 
   // 기존 risk-off 국면(0~15)
   let roPts = 0, regime = null;
-  try { const mc = await getState(DB, "mkt_context", null); if (mc) { regime = mc.regime; roPts = mc.regime === "risk_off" ? 15 : mc.regime === "caution" ? 8 : 0; if (roPts) drivers.push("시장 risk-off 국면(" + mc.regime + ")"); } } catch (e) {}
+  try { const mc = await getState(DB, "mkt_context", null); if (mc) {
+    /* [V33.1063] ★자기 점수를 되먹던 고리★ — mkt_context.regime 은 이 게이지가 '위기'면 risk_off 로 바뀐 값이다. 그걸 다시 읽어 +15 를 더하니 한번 오르면 안 내려왔다. 게이지가 손대기 전 시장 점수(riskScore)로 판정한다. */
+    regime = typeof mc.riskScore === "number" ? (mc.riskScore <= -0.4 ? "risk_off" : mc.riskScore < -0.15 ? "caution" : "neutral") : mc.regime;
+    roPts = regime === "risk_off" ? 15 : regime === "caution" ? 8 : 0; if (roPts) drivers.push("시장 risk-off 국면(" + regime + ")"); } } catch (e) {}
   // [V32.37] 뉴스 심리(부정) 가점(0~10) — 확대된 뉴스풀의 가중감정이 강한 부정이면 방어 성향 반영
   let sentiPts = 0;
   if (_wSenti != null && _wSenti <= -0.15) { sentiPts = Math.min(10, Math.round((-_wSenti - 0.15) * 22)); if (sentiPts >= 3) drivers.push("뉴스 심리 부정(" + _wSenti.toFixed(2) + ")"); }
@@ -57169,6 +57174,9 @@ async function _luxCrisisGauge(DB, opts) {
     const sStress = (spx != null) ? _clamp((-spx) / 2.5, 0, 1) : 0;         // S&P 당일 -2.5%면 최대
     stressFrac = Math.max(vStress, sStress);
   } catch (e) {}
+  /* [V33.1063] 미국장이 닫힌 날(주말·휴장)의 지수 등락은 ★뉴스보다 먼저★ 난 값이라 확증이 아니다(실측 1/2: 12-31 의 −0.9% 로 1/2 뉴스를 확증해 70점). 장이 열려 새 값이 올 때까지 미확증으로 둔다. */
+  let usShut = false; try { usShut = marketSessionNow("us", Date.now()) === "CLOSED"; } catch (e) {}
+  if (usShut && stressFrac >= 0.25) stressFrac = 0.24;
   const marketConfirm = +(0.35 + 0.65 * stressFrac).toFixed(2);              // 시장 잠잠=0.35, 급락=1.0
   // [V33.42] ★뉴스 과민반응 억제★ 종전엔 marketConfirm 배율만 곱했다. 그런데 지정학 플로어에는
   //   "시장이 잠잠하면 주의까지만"이라는 규율(floorCap)이 있는데 정작 뉴스 본체(newsPts)에는 없어,
@@ -57182,7 +57190,7 @@ async function _luxCrisisGauge(DB, opts) {
   let floorCap = geoFloor;
   if (stressFrac < 0.25) floorCap = Math.min(geoFloor, 25);
   else if (stressFrac < 0.5) floorCap = Math.min(geoFloor, 50);
-  if (geoFloor >= 42 && stressFrac < 0.25) drivers.push("단, 시장은 아직 잠잠(지수·VIX 안정) — 과잉대응 자제");
+  if (geoFloor >= 42 && stressFrac < 0.25) drivers.push(usShut ? "미국 장이 닫혀 시장 반응은 아직 모름 — 개장 뒤 다시 계산" : "단, 시장은 아직 잠잠(지수·VIX 안정) — 과잉대응 자제");
 
   let score = _clamp(Math.round(mkt + newsPtsAdj + roPts + sentiAdj), 0, 100);
   if (floorCap > score) score = floorCap;   // 활성 전쟁이라도 시장 확증 정도에 맞춰 최소 위험단계

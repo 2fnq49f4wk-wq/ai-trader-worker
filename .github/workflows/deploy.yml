@@ -408,6 +408,8 @@ jobs:
         run: node tools/check-offline.mjs
       - name: Asia AI check
         run: node tools/check-asia-ai.mjs
+      - name: 위기 게이지(되먹임·이중 배율·닫힌 장 확증 금지)
+        run: node tools/check-crisis.mjs
       - name: Position floor check
         run: node tools/check-pos-floor.mjs
       - name: Trade log check

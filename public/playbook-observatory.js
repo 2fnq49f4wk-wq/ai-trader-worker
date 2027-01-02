@@ -709,7 +709,7 @@
     var pg = document.getElementById('page-nnviz');
     if (pg) pg.classList.toggle('pb-primary', on);
     var t = document.getElementById('nnvHeadcopy');
-    if (t) t.textContent = L('종합 판단 AI 가 UNIFIED-Q · OMNI-Q 대용 · 매매법 신호를 층으로 쌓아 종목마다 순위·승률·기대 초과를 내고, 위험층이 비중을 정해 미국·한국·중국에서 실제로 사고팝니다(일본 그림자 · 원자재는 추세로 정하는 유동 비중 · 채권은 고정 비중).', 'The composite AI stacks UNIFIED-Q, an OMNI-Q proxy and playbook signals in layers to give every stock a rank, win probability and expected excess; a risk layer sets weights and it trades live in the US, Korea and China (Japan in shadow · commodities on flexible trend-based weights · bonds on fixed weights).');
+    if (t) t.textContent = L('종합 판단 AI 가 UNIFIED-Q · OMNI-Q 대용 · 매매법 신호를 층으로 쌓아 종목마다 순위·승률·기대 초과를 내고, 위험층이 비중을 정해 미국·한국·중국·일본에서 실제로 사고팝니다(원자재와 채권은 추세·금리로 정하는 유동 비중).', 'The composite AI stacks UNIFIED-Q, an OMNI-Q proxy and playbook signals in layers to give every stock a rank, win probability and expected excess; a risk layer sets weights and it trades live in the US, Korea, China and Japan (commodities and bonds on flexible weights set by trend and rates).');
   }
   /* [V33.691] ★빨리 보이게★ — ① 지난번 자료(localStorage)로 바로 그리고 ② 진행 중인 같은 요청(window.__pbFetchP · 10초 안)이 있으면 그것을 나눠 쓴다
      (종전: 01 화면 위 요약칸과 이 패널이 /api/playbook 을 동시에 두 번 받았다). 30초 주기 갱신은 새 요청. */

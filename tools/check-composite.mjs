@@ -11,8 +11,8 @@ const S = R("src/index.js"), W = R(".github/workflows/unified-q.yml");
 for (const f of ["score_composite.py", "common.py", "omq_core.py", "comp_upload.py", "composite_recipe.json", "models/meta_v1_s7.txt.gz", "models/omq_us.txt.gz", "models/omq_cn_cols.json"])
   chk(existsSync(new URL("../trainer/composite/" + f, import.meta.url)), "trainer/composite/" + f, "★trainer/composite/" + f + " 없음★");
 const rec = JSON.parse(R("trainer/composite/composite_recipe.json"));
-chk(rec.policy && rec.policy.us === "switch" && rec.policy.kr === "switch" && rec.policy.cn === "switch" && rec.policy.jp === "shadow" && rec.policy.alt === "keep_current",
-  "레시피 policy 미·한·중 switch · 일 shadow · 대체 keep", "★레시피 policy 가 사용자 결정과 다르다★");
+chk(rec.policy && rec.policy.us === "switch" && rec.policy.kr === "switch" && rec.policy.cn === "switch" && rec.policy.jp === "switch" && rec.policy.alt === "keep_current",
+  "레시피 policy 미·한·중·일 switch(일본은 2027-01-02 사용자 지시) · 대체 keep", "★레시피 policy 가 사용자 결정과 다르다★");
 chk(!("name_cap" in rec) && !rec.exposure.dd_brake && rec.exposure.bear_mult === 0.6 && rec.exposure.norm_vol.kr === 0.165, "종목 상한·고정 브레이크 없음(사용자 1/1) · 시황 기준값", "★위험층 값이 바뀌었다★");
 chk(!/scratchpad|\/tmp\//.test(R("trainer/composite/score_composite.py") + R("trainer/composite/common.py")), "채점기 경로가 저장소 기준", "★채점기에 컨테이너 임시 경로가 남았다★");
 chk(/score_composite\.py --no-fetch/.test(W) && /comp_upload\.py/.test(W) && W.indexOf("score_composite") > W.indexOf("uq_upload.py"), "GHA: UQ 업로드 뒤 종합 판단 채점·업로드", "★GHA 종합 판단 단계가 없다★");

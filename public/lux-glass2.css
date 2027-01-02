@@ -68,10 +68,10 @@ html:not([data-theme="light"])::before{background:
   radial-gradient(54vmax 44vmax at 92% 24%,rgba(18,52,120,.70),transparent 66%),
   radial-gradient(70vmax 50vmax at 40% 104%,rgba(11,21,48,.95),transparent 68%),
   linear-gradient(180deg,#0b1020,#07090f)!important;opacity:1!important}
-/* 곡물(노이즈): 고정 의사요소 하나 · 애니메이션 없음 */
-html::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.1;mix-blend-mode:overlay;
+/* 곡물(노이즈): 고정 의사요소 하나 · 애니메이션 없음. [V33.1063] 혼합 모드(overlay·soft-light)는 화면 전체를 매 프레임 다시 합성시켜 모든 화면의 스크롤을 약 22% 무겁게 했다 → 혼합 없이 옅게 */
+html::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.022;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");background-size:220px}
-html[data-theme="light"]::after{opacity:.16;mix-blend-mode:soft-light;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1 0 0 0 0 .2 0 0 0 0 .5 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+html[data-theme="light"]::after{opacity:.035;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1 0 0 0 0 .2 0 0 0 0 .5 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 html[data-theme="light"] body{background:linear-gradient(180deg,#f5f9ff,#e9f1fd 60%,#f1f6ff)!important}
 /* 다크 면: 거의 검정에 가까운 남색 · 1px 얇은 테두리 · 파랑 하나 */
 html:not([data-theme="light"]) body :is(.fv-panel,.wl-pane,.idx-card,.market-card,.macro-table-wrap,.nlv-panel,.dash-block,.fv-idx,.fv-breadth,.alt-panel,.pc2,.k-panel,.card,.port-card,.pos-market-card,.wl-card,.wi-card,.omq-card,.macro-next-card,#easyDash .c,#easyDash .ix,#easyDash .bri,#mineRoot .card){
