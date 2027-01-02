@@ -167,3 +167,12 @@ html.lg-on body #page-macro#page-macro :is(#btnRefreshNews,#btnMacroRefresh,#btn
 html.lg-on[data-theme="light"] body #page-macro#page-macro :is(#btnRefreshNews,#btnMacroRefresh,#btnFxRefresh):is(#lg_,*):is(#lg_,*){background:rgba(255,255,255,.66)!important}
 html.lg-on body #page-macro#page-macro .macro-table-wrap tbody tr:has(td[colspan]):is(#lg_,*):is(#lg_,*){background:none!important;box-shadow:none!important}
 @media (max-width:760px){html.lg-on body #page-macro#page-macro .macro-next-card:is(#lg_,*):is(#lg_,*){background:none!important;box-shadow:none!important}}
+/* [V33.1064] 스크롤 렉 — 뒤에 움직이는 것이 없는 사이드바·오른쪽 패널의 흐림·굴절을 미리 칠한 색으로(라이트·다크 · PC). 색은 필터를 켠 화면을 찍어 맞춘 값(평균 오차 2/255) */
+@media (min-width:901px){
+  html:not(.lg-on) body nav.sidebar.lx-bake:is(.sidebar,#_x #_x){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html:not(.lg-on)[data-theme="light"] body nav.sidebar.lx-bake:is(.sidebar,#_x #_x){background-image:linear-gradient(rgba(0,255,255,.02),rgba(0,255,255,.02))!important}
+  html:not(.lg-on):not([data-theme="light"]) body nav.sidebar.lx-bake:is(.sidebar,#_x #_x){background-image:linear-gradient(rgba(0,33,84,.12),rgba(0,33,84,.12))!important}
+  html:not(.lg-on) body #luxRail:is(.rail,#_x #_x){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html:not(.lg-on)[data-theme="light"] body #luxRail:is(.rail,#_x #_x){background-image:linear-gradient(rgba(142,255,255,.02),rgba(142,255,255,.02))!important}
+  html:not(.lg-on):not([data-theme="light"]) body #luxRail:is(.rail,#_x #_x){background-image:linear-gradient(rgba(0,22,217,.04),rgba(0,22,217,.04))!important}
+}

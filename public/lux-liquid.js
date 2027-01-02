@@ -96,6 +96,9 @@
       if (done) return; var tb = D.querySelector(".m-tabbar"), ab = D.querySelector(".m-appbar"); if (!tb && !ab && !D.querySelector("nav.sidebar")) return; done = true;
       // [V33.883] 데스크톱 사이드바·종목 상세 머리(위로 화면이 지나감)도 실제 화면 굴절(사용자 11/27)
       var sb = D.querySelector("nav.sidebar");   // [V33.1043] 종목 상세 머리는 뺐다 — 투명해서 목록 글자가 제목·검색칸과 겹쳐 보였다
+      // [V33.1064] 라이트·다크에서 사이드바 뒤는 움직이지 않는 배경뿐인데 굴절 필터가 스크롤할 때마다 화면 전체를 다시 합성했다(프레임 합성의 절반) →
+      //   굴절된 색을 미리 칠한 바탕(lux-liquid.css .lx-bake)으로 바꿔 모양은 같고 비용은 0. 리퀴드 글라스(사진 굴절)는 그대로.
+      if (sb && !H.classList.contains("lg-on") && W.CSS && CSS.supports("backdrop-filter", "url(#a)")) { sb.classList.add("is-refracting", "lx-bake"); sb = null; }
       [[tb, "1.3", "0.5", "0.08"], [ab, "1", "0.5", "0.06"], [sb, "1.2", "0", "0.08"]].forEach(function (x) { var el = x[0]; if (!el) return;
         el.setAttribute("data-refract", x[1]); el.setAttribute("data-refract-blur", x[2]); el.setAttribute("data-refract-dispersion", x[3]); el.setAttribute("data-refract-magnify", "0.03"); });
       var sc = D.createElement("script"); sc.src = "/vendor/liquid-refraction.js?v=1"; sc.defer = true; D.head.appendChild(sc);
