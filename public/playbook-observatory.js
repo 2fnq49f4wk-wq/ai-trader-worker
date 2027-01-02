@@ -659,12 +659,13 @@
       box('01', 'LAYER 1', L('입력 모델', 'Input models'), [
         L('UNIFIED-Q — 미·한·일·중·채권·원자재 통합 LightGBM · 머리 5일·20일·60일', 'UNIFIED-Q — one LightGBM across US/KR/JP/CN/bonds/commodities · 5/20/60-day heads'),
         L('OMNI-Q 대용 — 일봉 팩터 261개(qlib158 · academic · alpha101) LightGBM', 'OMNI-Q proxy — LightGBM on 261 daily factors (qlib158 · academic · alpha101)'),
-        L('매매법 55종 — 발화·국면별 성적은 설명·청산 근거(메타 가중 0: 표본 밖 기여 없음)', '55 playbooks — fires and per-regime stats for explanation and exits (meta weight 0: no out-of-sample gain)'),
+        L('매매법 69종 — 참고 표시만 · 매수·청산에 쓰지 않음(넣어도 성적이 나아지지 않아 가중 0)', '69 playbooks — shown for reference only, not used to buy or sell (weight 0: adding them did not help)'),
         L('뉴스 감성 — 매일 채점·축적 중 · 이력 ' + nd + '/250일 전까지 가중 0', 'News sentiment — scored and stored daily · weight 0 until 250 days of history (' + nd + ' now)')]) +
       '<i class="kcf-a" aria-hidden="true"></i>' +
       box('02', 'LAYER 2', L('메타 학습기', 'Meta learner'), [
         L('씨앗 3개 LightGBM 평균 · 시장 안 순위 q', '3-seed LightGBM average · within-market rank q'),
         L('보정표 → 승률 p(초과 > 0) · 기대 5일 초과 e5', 'Calibration → win probability p(excess > 0) · expected 5-day excess e5'),
+        L('장기 판단 — 15·30·60·126·252거래일 뒤를 보는 모델 5개의 평균 순위를 메타 순위와 1:1로 더함', 'Long-term view — average rank of five models looking 15/30/60/126/252 trading days ahead, added 1:1 to the meta rank'),
         L('위험조정 = e5 ÷ 20일 변동성', 'Risk-adjusted = e5 ÷ 20-day volatility')]) +
       '<i class="kcf-a" aria-hidden="true"></i>' +
       box('03', 'LAYER 3', L('위험층 v2', 'Risk layer v2'), [
@@ -709,7 +710,7 @@
     var pg = document.getElementById('page-nnviz');
     if (pg) pg.classList.toggle('pb-primary', on);
     var t = document.getElementById('nnvHeadcopy');
-    if (t) t.textContent = L('종합 판단 AI 가 UNIFIED-Q · OMNI-Q 대용 · 매매법 신호를 층으로 쌓아 종목마다 순위·승률·기대 초과를 내고, 위험층이 비중을 정해 미국·한국·중국·일본에서 실제로 사고팝니다(원자재와 채권은 추세·금리로 정하는 유동 비중).', 'The composite AI stacks UNIFIED-Q, an OMNI-Q proxy and playbook signals in layers to give every stock a rank, win probability and expected excess; a risk layer sets weights and it trades live in the US, Korea, China and Japan (commodities and bonds on flexible weights set by trend and rates).');
+    if (t) t.textContent = L('종합 판단 AI 가 UNIFIED-Q · OMNI-Q 대용 · 장기 판단을 층으로 쌓아 종목마다 순위·승률·기대 초과를 내고, 위험층이 비중을 정해 미국·한국·중국·일본에서 실제로 사고팝니다(원자재와 채권은 추세·금리로 정하는 유동 비중).', 'The composite AI stacks UNIFIED-Q, an OMNI-Q proxy and a long-term view in layers to give every stock a rank, win probability and expected excess; a risk layer sets weights and it trades live in the US, Korea, China and Japan (commodities and bonds on flexible weights set by trend and rates).');
   }
   /* [V33.691] ★빨리 보이게★ — ① 지난번 자료(localStorage)로 바로 그리고 ② 진행 중인 같은 요청(window.__pbFetchP · 10초 안)이 있으면 그것을 나눠 쓴다
      (종전: 01 화면 위 요약칸과 이 패널이 /api/playbook 을 동시에 두 번 받았다). 30초 주기 갱신은 새 요청. */

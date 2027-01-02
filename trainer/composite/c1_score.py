@@ -1,4 +1,4 @@
-"""C1(V1 + 장기 머리) 그림자 순위 — ★매수에 쓰지 않는다★ (PREREG4 미달). 학습·다운로드 없음.
+"""V1 + 장기 머리 순위 — [V33.1065] 사용자 지시로 실전 순위(사전 기준은 미달이었다). 학습·다운로드 없음.
 score_composite.py 에서: rec1 = c1_score.load_recipe(폴더);  시장 루프 안 sc 계산 뒤  c1 = c1_score.c1_scores(x, sc, rec1)[g]"""
 import gzip, json, os
 import numpy as np, pandas as pd, lightgbm as lgb

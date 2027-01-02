@@ -26,7 +26,7 @@ chk(/riskPreTradeCheck\(DB/.test(eb) && !/aladdinPreTradeCheck/.test(S) && /obBu
 chk(/const STRATEGIES = \["trend", "scalp", "snap"\];/.test(S), "comp 포지션은 메인 루프 청산 밖(STRATEGIES 에 없음)", "★STRATEGIES 가 바뀌었다 — comp 청산 이중 적용 확인★");
 chk(/cash = await runCompositeLane\(DB, market, mcfg, portfolioValue, cash/.test(S), "사이클이 COMP 차선을 부른다", "★COMP 차선 호출이 없다★");
 chk(/getState\(DB, "comp_state", null, true\)/.test(S) && /if \(JSON\.stringify\(ST\) !== S0\) await setState\(DB, "comp_state", ST\)/.test(S), "상태 1행 · 바뀔 때만 쓴다", "★comp_state 쓰기 규칙★");
-chk(/asiaStep\(g, S, q, now, [^\n]*UQ, CP\)/.test(S) && /const CPL = !!\(cp && cp\.policy === "switch"/.test(S), "중국 asiaStep 종합 판단 실전 · 일본 그림자(policy shadow)", "★아시아 연결이 없다★");
+chk(/asiaStep\(g, S, q, now, [^\n]*UQ, CP\)/.test(S) && /const CPL = !!\(cp && cp\.policy === "switch"/.test(S), "중국·일본 asiaStep 종합 판단 실전(policy switch 일 때만)", "★아시아 연결이 없다★");
 // 기능: compFor / compKeep
 const grab = (name) => { const i = S.indexOf("function " + name + "("); let d = 0, j = S.indexOf("{", i); for (let k = j; k < S.length; k++) { if (S[k] === "{") d++; else if (S[k] === "}") { d--; if (!d) return S.slice(i, k + 1); } } };
 const env = new Function(S.match(/const COMP = \{[^\n]*\};/)[0] + "\n" + grab("compFor") + "\n" + grab("compLive") + "\n" + grab("compKeep") + "\nreturn {compFor, compLive, compKeep};")();
@@ -78,11 +78,12 @@ chk(env.compKeep(M.markets.us, "S90") && env.compKeep(M.markets.us, "S80") && !e
   chk(A > 0 && B > A && /state"\) === "1"\) \{\s*const au = _trainAuthed\(\); if \(!au\.ok\)/.test(SRC.slice(A, A + 400)) && /_trainAuthed\(\); if \(!au\.ok\)/.test(SRC.slice(B, B + 200)), "판정 상태 읽기·쓰기는 학습 키로만", "★판정 상태가 공개돼 있다★");
   chk(/name: 운\/실력 판정\n\s*continue-on-error: true/.test(W) && W.indexOf("judge_run.py") > W.indexOf("comp_upload.py") && !/uq_judge|uq-judge/.test(grab("runCompositeLane") + grab("compLoad") + grab("asiaStep")), "채점 뒤 하루 한 번 · 실패해도 매매와 무관 · 매매에 쓰지 않는다", "★판정이 채점·매매를 막을 수 있다★");
   chk(/uq_judge\.js/.test(UI) && /o\.n < 20/.test(UI), "성능 탭이 판정을 보여 주고 짧은 기록은 '모름' 으로", "★성능 탭 판정 표시★"); }
-{ const f = new Function(grab("uqShadowAdd") + "\nreturn uqShadowAdd;")(), H = {}, L = ["A", "B"], SC = R("trainer/composite/score_composite.py");   // [V33.1002] C1 그림자
-  chk(f(H, { us: { day: "2026-12-28", k: 15, c1: L, v1: L } }) && !f(H, { us: { day: "2026-12-24", k: 15, c1: ["Z"], v1: L } }) && Object.keys(H.us).length === 1 && !f(H, { kr: { day: "2026-12-28", c1: [], v1: L } }), "그림자는 날마다 쌓고 지난 날은 못 고친다", "★그림자 기록★");
-  const V = JSON.parse(R("trainer/composite/v2_recipe.json")), H2 = {}; f(H2, { us: { day: "2026-12-28", k: 15, c1: L, v1: L, v2: ["Q"] }, kr: { day: "2026-12-28", k: 12, c1: L, v1: L } });   // [V33.1008]
-  chk(H2.us["2026-12-28"].v2[0] === "Q" && !("v2" in H2.kr["2026-12-28"]) && Object.values(V.cuts).every((a) => a.every((x) => existsSync(new URL("../trainer/composite/" + x, import.meta.url)))) && !/--merge/.test(R(".github/workflows/unified-q.yml")), "V2 는 기록만(모델 9개 있음 · 실전 교체 옵션 안 씀)", "★V2 가 사용자 결정 없이 실전에 들어갔다★");
-  chk(!/shadow|c1/.test(SC.slice(SC.indexOf("out[g] = {"), SC.indexOf('"news_days": nd}'))) && !/uqShadow|shadow_c1/.test(grab("runCompositeLane") + grab("compLoad") + grab("asiaStep")), "그림자는 매수 목록·실전 차선에 들어가지 않는다", "★그림자가 매매에 쓰인다★"); }
+{ const f = new Function(grab("uqShadowAdd") + "\nreturn uqShadowAdd;")(), H = {}, L = ["A", "B"], SC = R("trainer/composite/score_composite.py");   // [V33.1002] 비교 기록(실전 vs 장기 뺀 순위)
+  chk(f(H, { us: { day: "2026-12-28", k: 15, c1: L, v1: L } }) && !f(H, { us: { day: "2026-12-24", k: 15, c1: ["Z"], v1: L } }) && Object.keys(H.us).length === 1 && !f(H, { kr: { day: "2026-12-28", c1: [], v1: L } }), "비교 기록은 날마다 쌓고 지난 날은 못 고친다", "★비교 기록★");
+  const LR = JSON.parse(R("trainer/composite/c1/long_recipe.json")), C1 = JSON.parse(R("trainer/composite/c1/c1_recipe.json"));   // [V33.1065] V1 + 장기(사용자 2027-01-02)
+  chk(["us", "kr", "jp", "cn"].every((g) => LR.cal[g].q.length === 21 && LR.cal[g].p.length === 21 && LR.cal[g].e5.length === 21) && Object.values(C1.heads).every((x) => existsSync(new URL("../trainer/composite/c1/" + x, import.meta.url))) && C1.combine.w_v1 === 1 && C1.combine.w_long === 1, "장기 머리 5개 · 보정표 네 시장 · V1 과 1:1", "★장기 판단 파일★");
+  chk(/lon = False/.test(SC) && SC.indexOf('"v1": [s for s in q.sort_values') < SC.indexOf('q = pd.Series(c1).reindex(q.index)') && /뉴스 지수 없음/.test(SC) && SC.indexOf('C = recL["cal"][g]; lon = True') < SC.indexOf("pwin = np.interp"), "장기 실패·뉴스 빈칸이면 그 시장은 V1 순위·V1 보정표 · 비교용 V1 순위는 먼저 기록", "★장기 실패 때 되돌림이 없다★");
+  chk(!/score_v2|rec2/.test(SC) && !existsSync(new URL("../trainer/composite/score_v2.py", import.meta.url)) && !/uqShadow|shadow_c1/.test(grab("runCompositeLane") + grab("compLoad") + grab("asiaStep")), "2세대 AI 삭제 · 비교 기록은 매매 차선이 읽지 않는다", "★지운 2세대가 남았다★"); }
 console.log(fails === 0 ? "\n✓ 종합 판단 AI 실전 계약 통과" : "\n✗ " + fails + "건 실패");
 { /* [V33.1047] 채점을 못 읽으면 직전 결과를 쓰고, 그래도 없으면 다른 엔진의 신규 매수를 풀지 않는다 */
   const mk = new Function("_bigR2", "let __compMem = { at: 0, v: null };\n" + S.match(/const COMP = \{[^\n]*\};/)[0] + "\nasync " + grab("compLoad") + grab("compBlocks") + "\nreturn { compLoad, compBlocks, old: () => { __compMem.at = 0; } };")(() => null);

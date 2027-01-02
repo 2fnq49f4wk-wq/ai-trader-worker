@@ -3099,7 +3099,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1064";
+const _BUILD_VER = "V33.1065";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24398,7 +24398,7 @@ function compKeep(m, sym) {
 /* [V33.1003] ★AI 주식 : 지수 ETF 연속 비중★(사용자 12-27 "80:20·50:50 으로 고정하지 말고 완전히 유연하게 · 지수 비율을 너무 높게 가져가지 마라")
    H = 1년 반감기로 옅어지는 (AI 몫 − ETF) 로그수익 누적 · AI 비중 = 1/(1+e^−(ln3+2H)) · 중심 75%, 상·하한 없음. 목표가 5%p 넘게 움직이면 그날 AI 종목과 ETF 를 함께 맞춘다.
    ★성적 근거 없음★ — 연속식 8종 모두 사전 기준 미달(고정 80:20 보다 연 1%p 낮음 · 자주 움직이는 식일수록 더 나빴다). 가치 = AI 가 오래 밀리면 저절로 줄어드는 안전장치. 화면에 "유연해서 더 번다"고 쓰지 말 것.
-   종전에 지수가 200일선 아래면 현금 40% 를 놀리던 것은 없앤다. 낙폭 브레이크(계좌 −15%)와 종목별 재난 손절 −15% 는 그대로. 중국·일본은 100% AI(일본은 V33.1064 부터).
+   종전에 지수가 200일선 아래면 현금 40% 를 놀리던 것은 없앤다. 낙폭 브레이크(계좌 −15%)와 종목별 재난 손절 −15% 는 그대로. 중국·일본은 100% AI(일본은 V33.1065 부터).
    h0 = 학습에 안 쓴 전진 예측으로 잰 시작값(미 12-11 · 한 12-10) → 이후 실전 AI 보유 묶음의 하루 수익(어제 수량 × 오늘/어제 값)으로 이어 간다. */
 const POLICY = { on: true, core: { us: "SPY", kr: "069500.KS" }, h0: { us: 0.0418, kr: 0.1241 }, half: 252, mid: 0.75, k: 2, band: 0.05 };
 /* 상태 P.h → 비중. 순수 함수 — 게이트가 돌린다 */
@@ -24471,7 +24471,7 @@ async function asiaAiRun(env) {
       if (closeMark && S.closedDay === L.day) continue;   // [V33.995] 이미 적은 날은 시세를 받기 전에 건너뛴다
       const q = await asiaQuotes(env, g); if (!q) continue;
       const UQ = open ? uqFor(await uqLoad(env), g, now) : null;   // [V33.962] 통합 모델(관문 통과 시장만 · 지금은 중국)
-      const CP = open ? compFor(await compLoad(env), g, now) : null;   // [V33.976] 종합 판단(중국·일본 = 실전 · 일본은 V33.1064 사용자 지시)
+      const CP = open ? compFor(await compLoad(env), g, now) : null;   // [V33.976] 종합 판단(중국·일본 = 실전 · 일본은 V33.1065 사용자 지시)
       if (open) await asiaStep(g, S, q, now, g === "cn" ? function (s) { return fetchOrderBook(s, 2500); } : null, UQ, CP);
       const eq = asiaEquity(S, q);
       if (closeMark) { S.closedDay = L.day; S.eqh = (S.eqh || []).filter(function (x) { return x[0] !== L.day; }).concat([[L.day, Math.round(eq)]]).slice(-400); S.snap = []; }
@@ -35479,15 +35479,15 @@ async function handleRequest(request, env, ctx, _inner) {
         const pol = POL[m.policy] ? m.policy : "shadow";
         const vol = {}; let nv = 0; for (const k in (m.vol || {})) { const v = +m.vol[k]; if (v > 0 && v < 1 && nv < 120) { vol[k] = v; nv++; } }   // [V33.1057] 유지 띠(2K) 종목의 20일 변동성 — 비중 계산용
         const mkt = m.mkt && isFinite(+m.mkt.b) ? { b: Math.max(0, Math.min(1, +m.mkt.b)), t: _num(m.mkt.t, 0), v: _num(m.mkt.v, 0), x: _num(m.mkt.x, 0), c: _num(m.mkt.c, 0) } : null;
-        all.markets[g] = { day: String(m.day || ""), policy: pol, exposure: Math.max(0, Math.min(1, _num(m.exposure, 1))), bear: !!m.bear, mkt: mkt, vol: vol, buy: buy, scores: sc, news_weight: _num(m.news_weight, 0), news_days: Math.max(_num(m.news_days, 0), newsDays) };
-        sum.markets[g] = { day: all.markets[g].day, policy: pol, exposure: all.markets[g].exposure, bear: !!m.bear, mkt: mkt, n: n, news_weight: all.markets[g].news_weight, news_days: all.markets[g].news_days, buy: buy.slice(0, 15) };
+        all.markets[g] = { day: String(m.day || ""), policy: pol, exposure: Math.max(0, Math.min(1, _num(m.exposure, 1))), bear: !!m.bear, mkt: mkt, vol: vol, buy: buy, scores: sc, long: m.long === true, news_weight: _num(m.news_weight, 0), news_days: Math.max(_num(m.news_days, 0), newsDays) };
+        sum.markets[g] = { day: all.markets[g].day, policy: pol, exposure: all.markets[g].exposure, bear: !!m.bear, mkt: mkt, n: n, long: m.long === true, news_weight: all.markets[g].news_weight, news_days: all.markets[g].news_days, buy: buy.slice(0, 15) };
       }
       await M.put("uq/composite.json", JSON.stringify(all));
-      /* [V33.1002] 그림자 전진 기록(C1 = 장기 머리 추가 · 매수에 안 씀) — R2 uq/shadow_c1.json { 시장: { 날짜: { k, c1:[순위 순 2K], v1:[…] } } } · 날마다 한 줄 · 화면엔 며칠째인지만 */
+      /* [V33.1002·1065] 비교 기록(c1 = 실전 V1+장기 · v1 = 장기 뺀 순위 · 매매 차선은 읽지 않음) — R2 uq/shadow_c1.json { 시장: { 날짜: { k, c1:[순위 순 2K], v1:[…] } } } · 날마다 한 줄 · 화면엔 며칠째인지만 */
       try {
         const sh = b.shadow && b.shadow.c1; let H = null; { const o = await M.get("uq/shadow_c1.json"); H = o ? JSON.parse(await o.text()) : {}; }
         if (sh && typeof sh === "object") { if (uqShadowAdd(H, sh)) await M.put("uq/shadow_c1.json", JSON.stringify(H)); }
-        sum.shadow = { c1: Object.keys(H).reduce(function (a, g) { const d = Object.keys(H[g]).sort(); a[g] = { n: d.length, from: d[0] || null }; return a; }, {}), v2: Object.keys(H).reduce(function (a, g) { const d = Object.keys(H[g]).filter(function (k) { return H[g][k].v2; }).sort(); a[g] = { n: d.length, from: d[0] || null }; return a; }, {}) };
+        sum.shadow = { c1: Object.keys(H).reduce(function (a, g) { const d = Object.keys(H[g]).sort(); a[g] = { n: d.length, from: d[0] || null }; return a; }, {}) };
       } catch (e) {}
       /* [V33.1003] 주식:지수 ETF 비중 상태(미·한) — 채점 때 한 번 읽어 공개 사본에 싣는다(화면 요청 0 추가) */
       try { const cs = (await getState(env.DB, "comp_state", null)) || {}; sum.pol = {}; for (const g in POLICY.core) { const P = (cs[g] && cs[g].pol) || {}, v = polMode(g, P); sum.pol[g] = { ai: v.ai, etf: v.etf, lead: v.lead, live: P.n || 0, s: POLICY.core[g], w: P.w || null, mult: cs[g] && cs[g].mult > 0 ? cs[g].mult : null, dd: cs[g] && cs[g].dd != null ? cs[g].dd : null }; } } catch (e) {}

@@ -45,13 +45,12 @@ def main():
     MB = [lb(f, HERE) for f in rec["members"]]
     import common, omq_core
     out = {}; nw, nd = news_weight(rec); NB = tu.fd.no_buy(tu.load_bars)   # [V33.1032] 점수만 내고 사지 않는 종목(ETF · 100주를 못 사는 종목)
-    shadow = {}   # [V33.1002] C1(장기 머리 추가) 그림자 전진 기록 — 매수에 쓰지 않는다. 실패해도 실전 채점은 그대로 간다
+    shadow = {}   # 날마다 두 순위를 함께 남긴다: c1 = 실전(V1 + 장기) · v1 = 장기를 뺀 순위(비교용)
+    # [V33.1065] ★장기 판단 추가(사용자 2027-01-02 "지금 버전에서 60일 이상 바라보는 거 추가만")★ 최종 순위 = V1 순위 + 장기 순위(15·30·60·126·252거래일 머리 평균) 1:1.
+    #   근거의 한계: 2020~26 합산 +1.7%p/년(t .71) — 우연과 구별되지 않는다. 불러오기·채점·뉴스 지수가 하나라도 빠지면 그 시장은 V1 순위와 V1 보정표로 돌아간다.
     try:
-        import c1_score; rec1 = c1_score.load_recipe()
-    except Exception as e: rec1 = None; print("  [C1 그림자] 못 불러옴", repr(e)[:120], flush=True)
-    try:   # [V33.1008] V2(당시 명단 학습 · 성향 중립 · 재학습 평균) 그림자 — 매수에 쓰지 않는다
-        import score_v2; rec2 = score_v2.load()
-    except Exception as e: rec2 = None; print("  [V2 그림자] 못 불러옴", repr(e)[:120], flush=True)
+        import c1_score; rec1 = c1_score.load_recipe(); recL = json.load(open(os.path.join(HERE, "c1", "long_recipe.json")))
+    except Exception as e: rec1 = recL = None; print("  [장기] 못 불러옴 → V1 만", repr(e)[:120], flush=True)
     for g, heads in uq["heads"].items():
         sub = closed_only(df[df.grp == g], g); print("  [채점일]", g, coverage_note(sub), flush=True)
         cnt = sub.groupby("date").size(); good = cnt[cnt >= 0.8 * cnt.tail(60).median()].index   # [V33.980] 끝날 원천이 비면(야후 null 봉) 그 날 빼고 — 종전: 알트가 한국 채권 3종만 남은 날을 '마지막 날'로 채점
@@ -74,16 +73,17 @@ def main():
             if c not in x.columns: x[c] = x.get("raw_" + c[4:], np.nan) if c.startswith("raw_") else np.nan
         sc = sum(b.predict(x[rec["cols"]].values.astype(np.float32)) for b in MB) / len(MB)
         q = pd.Series(sc, index=x.sym.values).rank(pct=True); C = rec["cal"][g]
-        if rec1 is not None and g in ("us", "kr", "jp", "cn"):
+        lon = False   # 이 시장에 장기 판단이 들어갔는가
+        if rec1 is not None and g in recL["cal"]:
             try:
+                nn = [c for c in rec1["features"] if c.startswith("news_") and (c not in x.columns or x[c].isna().all())]
+                if nn: raise ValueError("뉴스 지수 없음 %s" % nn[:3])   # 빈칸으로 채점하면 오류 없이 상위 종목 22~31%가 바뀐다
                 c1 = c1_score.c1_scores(x, sc, rec1)[g]; n2 = 2 * rec["K"][g]   # 유지 띠(2K)까지 순위 순으로 — 나중에 같은 교체 규칙으로 두 안을 비교
-                shadow[g] = {"day": str(pd.Timestamp(last).date()), "k": rec["K"][g], "c1": [s for s in sorted(c1, key=lambda s: -c1[s]) if s not in NB][:n2], "v1": [s for s in q.sort_values(ascending=False).index if s not in NB][:n2]}
-            except Exception as e: print("  [C1 그림자]", g, repr(e)[:160], flush=True)
-            if rec2 is not None and g in shadow:
-                try:
-                    q2, _, d2 = score_v2.scores(sub, g, rec2)
-                    if str(pd.Timestamp(d2).date()) == shadow[g]["day"]: shadow[g]["v2"] = [s for s in q2.sort_values(ascending=False, kind="stable").index if s not in NB][:n2]
-                except Exception as e: print("  [V2 그림자]", g, repr(e)[:160], flush=True)
+                shadow[g] = {"day": str(pd.Timestamp(last).date()), "k": rec["K"][g], "v1": [s for s in q.sort_values(ascending=False).index if s not in NB][:n2]}
+                if set(c1) != set(q.index): raise ValueError("종목이 다름 %d/%d" % (len(c1), len(q)))
+                q = pd.Series(c1).reindex(q.index); C = recL["cal"][g]; lon = True
+                shadow[g]["c1"] = [s for s in q.sort_values(ascending=False).index if s not in NB][:n2]   # 매수 목록과 같은 정렬(동점 순서까지 같게)
+            except Exception as e: shadow.pop(g, None); print("  [장기] %s → V1 만" % g, repr(e)[:160], flush=True)
         pwin = np.interp(q.values, C["q"], C["p"]); e5 = np.interp(q.values, C["q"], C["e5"])
         vol = x["raw_vol20"].values if "raw_vol20" in x else np.full(len(x), C["vol_med"])
         k = rec["K"][g]; top = pd.Index([s for s in q.sort_values(ascending=False).index if s not in NB][:k])
@@ -94,11 +94,10 @@ def main():
                   "mkt": mkt_risk(x, rec["exposure"]["norm_vol"][g]) if g in rec["exposure"]["norm_vol"] else None, "vol": {s: round(float(vs[s]), 5) for s in q.sort_values(ascending=False).index[:2 * k + 10] if vs[s] == vs[s]}, "buy": [{"s": s, "w": round(float(w[s] * expo), 4), "q": round(float(q[s]), 4),
                   "p": round(float(pwin[q.index.get_loc(s)]), 3), "e5": round(float(e5[q.index.get_loc(s)]) * 100, 3),
                   "radj": round(float(e5[q.index.get_loc(s)] / max(1e-3, vol[q.index.get_loc(s)])), 3)} for s in top],
-                  "scores": {s: round(float(v), 4) for s, v in q.items()}, "news_weight": nw, "news_days": nd}
+                  "scores": {s: round(float(v), 4) for s, v in q.items()}, "long": lon, "news_weight": nw, "news_days": nd}
     tot = {g: sum(b["w"] for b in out[g]["buy"]) for g in out}
     json.dump({"model": "composite-v1", "scoredAt": int(time.time() * 1000), "targetExposure": tot, "markets": out, "shadow": {"c1": shadow}}, open(os.path.join(HERE, "composite_latest.json"), "w"), ensure_ascii=False)
-    print("  [V2 그림자]", {g: (len(v.get("v2", [])), len(set(v.get("v2", [])[:v["k"]]) & set(v["v1"][:v["k"]])), v["k"]) for g, v in shadow.items()}, flush=True)
-    print("  [C1 그림자]", {g: (v["day"], len(set(v["c1"][:v["k"]]) & set(v["v1"][:v["k"]])), v["k"]) for g, v in shadow.items()}, flush=True)
+    print("  [장기 추가 · V1 과 겹침]", {g: (v["day"], len(set(v["c1"][:v["k"]]) & set(v["v1"][:v["k"]])), v["k"]) for g, v in shadow.items()}, flush=True)
     print("채점 %.0fs (build %.0fs)" % (time.time() - T0, t_build), {g: (out[g]["day"], out[g]["exposure"], [b["s"] for b in out[g]["buy"][:3]]) for g in out})
 if __name__ == "__main__":
     main()

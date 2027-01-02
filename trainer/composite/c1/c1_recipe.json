@@ -1,6 +1,6 @@
 {
  "model": "c1-shadow",
- "status": "SHADOW ONLY - 매수 금지 (PREREG4 미달: 합산 t 1.90, 2/4 시장)",
+ "status": "LIVE 2027-01-02 사용자 지시로 V1 에 더함(사전 기준은 미달 · 매수 순위의 절반)",
  "features": [
   "is_bond",
   "rk_ret1",
