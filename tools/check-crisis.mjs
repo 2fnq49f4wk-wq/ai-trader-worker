@@ -9,7 +9,7 @@ const run = async (mc, shut, q, heads) => {
     getState: async (_, k, d) => st[k] !== undefined ? st[k] : d, setState: async (_, k, v) => { st[k] = v; }, log: async () => {}, fetchBudgetLeft: () => 50,
     fetchBatchQuotes: async () => q, _num: (v, d) => (typeof v === "number" && isFinite(v)) ? v : d, _clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
     _luxWorldNews: async () => ({ headlines: heads, marketSenti: -0.6 }), _WNEWS_MAXAGE_H: 30, _GEO_STRONG: ["strike"], _GEO_MED: ["tension"], _GEO_HOTSPOT: ["iran"],
-    _parseRss: () => [], fetch: async () => ({ ok: true, text: async () => "" }), marketSessionNow: () => shut ? "CLOSED" : "REGULAR" }, { has: (t, k) => k in t }));
+    _parseRss: () => [], fetch: async () => ({ ok: true, text: async () => "" }), _usRegularWithin: () => !shut }, { has: (t, k) => k in t }));
   return f({}, { force: true });
 };
 const Q = { "^VIX": { price: 17.7, dayPct: 3 }, "GC=F": { dayPct: 1.6 }, "CL=F": { dayPct: 5.6 }, "^GSPC": { dayPct: -0.9 } };
@@ -19,7 +19,15 @@ ok(a && b && a.score === b.score, "게이지가 바꾼 국면(risk_off)을 다�
 const c = await run({ regime: "risk_off", riskScore: -0.6 }, false, Q, H); ok(c.score === a.score + 15, "시장 점수가 정말 나쁘면 +15 는 그대로: " + c.score);
 const d = await run({ regime: "neutral", riskScore: 0 }, true, Q, H); ok(d.score < a.score && d.stressFrac < 0.25 && d.level !== "위기", "장이 닫힌 날엔 지난 등락으로 확증하지 않는다: " + a.score + " → " + d.score);
 const e = await run({ regime: "neutral", riskScore: 0 }, false, { "^VIX": { price: 32, dayPct: 25 }, "^GSPC": { dayPct: -3.2 } }, H); ok(e.level === "위기", "진짜 급락 + 분쟁은 여전히 위기: " + e.score);
-const ci = new Function("_clamp", "_num", "return (" + fn("function computeInternalInstruction(context, cfg, extra)") + ")")((v, x, y) => Math.max(x, Math.min(y, v)), (v, x) => typeof v === "number" ? v : x);
-const src = fn("function computeInternalInstruction(context, cfg, extra)"); void ci;
+/* 장 판정은 진짜 함수로 — 가짜 함수 시험은 숫자를 넘긴 오류를 못 봤다(1-2 실측: 토요일 69점) */
+{ const g = (n) => { let i = S.indexOf("function " + n + "("), j = S.indexOf("{", S.indexOf(")", i)), d = 0; for (; j < S.length; j++) { if (S[j] === "{") d++; else if (S[j] === "}" && !--d) break; } return S.slice(i, j + 1); };
+  const c = (n) => { const i = S.search(new RegExp("(const|let|var) " + n + " =")); let j = S.indexOf("=", i), d = 0; for (; j < S.length; j++) { if ("{[(".includes(S[j])) d++; else if ("}])".includes(S[j])) d--; else if (S[j] === ";" && !d) break; } return S.slice(i, j + 1); };
+  let code = "", got = {}, r = null;
+  const add = (n) => { if (got[n]) throw new Error("못 찾음 " + n); got[n] = 1; code += (S.includes("function " + n + "(") ? g(n) : c(n)) + "\n"; };
+  add("_usRegularWithin"); add("getHolidaySet");   // 휴장 표는 try 안에서 불려 빠져도 오류가 안 보인다
+  const T = [["2027-01-02T02:42:28Z", false, "토(휴일 다음)"], ["2027-01-03T12:00:00Z", false, "일"], ["2027-01-04T12:00:00Z", false, "월 개장 전"], ["2027-01-04T16:00:00Z", true, "월 장중"], ["2027-01-05T02:00:00Z", true, "월 밤(한국 아침)"], ["2027-01-05T14:00:00Z", true, "화 개장 직전"]];
+  for (let k = 0; k < 40 && !r; k++) { try { const f = new Function(code + "getHolidaySet('us', 2027); return _usRegularWithin;")(); r = T.map((x) => f(18, Date.parse(x[0]))); } catch (e) { const m = /(\w+) is not defined/.exec(e.message); if (!m) throw e; add(m[1]); } }
+  ok(r && T.every((x, i) => r[i] === x[1]), "미국 정규장 18시간 판정(실제 함수): " + T.map((x, i) => x[2] + "=" + (r && r[i])).join(" · ")); }
+const src = fn("function computeInternalInstruction(context, cfg, extra)");
 ok(/!\(mc && mc\.crisisLevel\)\) scale \*= cg\.defenseScale/.test(src), "방어 배율을 두 번 곱하지 않는다");
 if (bad) { console.log("위기 게이지 계약 위반 " + bad + "건"); process.exit(1); } console.log("✓ 위기 게이지 계약 통과");
