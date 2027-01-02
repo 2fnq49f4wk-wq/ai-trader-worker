@@ -677,7 +677,7 @@
       box('04', 'EXECUTION', L('실행', 'Execution'), [
         L('정규장 시작 10분 뒤 매수 · 6.5일마다 교체·비중 맞춤', 'Buys 10 min after the open · rotates and resizes every 6.5 days'),
         L('유지 띠: 순위 q ≥ 1 − 2K/N 이면 보유', 'Keep band: hold while rank q ≥ 1 − 2K/N'),
-        L('매매법 결합 — AI 상위 2K 안에서 신호가 뜬 종목을 먼저 ×1.25 로 사고 10~40거래일 보유 · 지난 1년 평소 방식을 이긴 시장만 켬', 'Playbook combo — signal names within the top 2K are bought first at ×1.25 and held 10–40 trading days · on only where it beat the usual way over the past year'),
+        L('매매법 5종 — 기본은 AI 순위 교체 · 상위 2K 안에서 신호 매매법 4종이 뜬 종목은 먼저 ×1.25 로 사고 10~40거래일 보유(지난 1년 AI 순위 교체를 이긴 시장만)', 'Five strategies — AI rank rotation is the base · names in the top 2K with one of four signals are bought first at ×1.25 and held 10–40 trading days (only where that beat plain rotation over the past year)'),
         L('재난 손절 −15% · 미·한 신규 매수는 이 경로만', 'Disaster stop −15% · the only new-buy path in US/KR')], 'ex') +
       '</div></section>';
   }

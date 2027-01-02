@@ -1,0 +1,4816 @@
+{
+ "version": "pb69-r2-2027-01-02",
+ "count": 100,
+ "catalog": [
+  {
+   "id": "TREND_ALIGN",
+   "family": "추세",
+   "family_en": "Trend",
+   "nm_ko": "추세 정렬",
+   "nm_en": "Trend alignment",
+   "desc_ko": "20·50·200일 평균선이 위에서부터 차례로 서고 주가가 20일선 위이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the 20, 50 and 200-day averages are stacked upward and price is above the 20-day; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.248,
+     "own": 0.263,
+     "own_t": 1.16
+    },
+    "y2024_26": {
+     "m": 1.778,
+     "own": 1.029,
+     "own_t": 2.01
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "ADX_TREND",
+   "family": "추세",
+   "family_en": "Trend",
+   "nm_ko": "ADX 강한 추세",
+   "nm_en": "ADX trend",
+   "desc_ko": "추세의 세기를 재는 ADX가 25를 막 넘고 오르는 힘이 더 세면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when trend strength (ADX) crosses above 25 with buyers in control; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.042,
+     "own": 0.404,
+     "own_t": 1.98
+    },
+    "y2024_26": {
+     "m": 1.288,
+     "own": 0.392,
+     "own_t": 0.6
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "MINERVINI_TT",
+   "family": "추세",
+   "family_en": "Trend",
+   "nm_ko": "미너비니 추세 조건",
+   "nm_en": "Minervini trend template",
+   "desc_ko": "평균선이 모두 오름 순서이고 1년 고점 근처의 강한 종목이 되면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a strong stock near its 1-year high first meets Minervini's full trend checklist; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.063,
+     "own": 0.401,
+     "own_t": 1.25
+    },
+    "y2024_26": {
+     "m": 3.746,
+     "own": 2.827,
+     "own_t": 2.18
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "CHANDELIER_RE",
+   "family": "추세",
+   "family_en": "Trend",
+   "nm_ko": "샹들리에 재진입",
+   "nm_en": "Chandelier re-entry",
+   "desc_ko": "최근 고점에서 일정 폭 내려 그은 선을 주가가 다시 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when price climbs back above a trailing line hung from the recent high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.432,
+     "own": 0.03,
+     "own_t": 0.2
+    },
+    "y2024_26": {
+     "m": 2.284,
+     "own": 1.288,
+     "own_t": 1.47
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "TR_BREAKOUT",
+   "family": "돌파",
+   "family_en": "Breakout",
+   "nm_ko": "20일 돌파",
+   "nm_en": "20-day breakout",
+   "desc_ko": "거래량이 평소 1.5배로 늘며 20일 고점을 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when price clears its 20-day high on 1.5x volume; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.506,
+     "own": -0.078,
+     "own_t": -0.62
+    },
+    "y2024_26": {
+     "m": 2.722,
+     "own": 1.639,
+     "own_t": 2.91
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "DONCHIAN",
+   "family": "돌파",
+   "family_en": "Breakout",
+   "nm_ko": "돈치안 55일 돌파",
+   "nm_en": "Donchian 55-day breakout",
+   "desc_ko": "최근 55일 중 가장 높은 값을 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when price clears its 55-day high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.26,
+     "own": 0.193,
+     "own_t": 1.02
+    },
+    "y2024_26": {
+     "m": 2.016,
+     "own": 0.856,
+     "own_t": 1.18
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "HI52_BREAK_VOL",
+   "family": "돌파",
+   "family_en": "Breakout",
+   "nm_ko": "52주 신고가 + 거래량",
+   "nm_en": "52-week high on volume",
+   "desc_ko": "거래량이 늘며 1년 중 가장 높은 값을 새로 쓰면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when price sets a new 1-year high on rising volume; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.627,
+     "own": 1.156,
+     "own_t": 3.41
+    },
+    "y2024_26": {
+     "m": 3.063,
+     "own": 1.876,
+     "own_t": 2.37
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "VOL_BREAKOUT",
+   "family": "돌파",
+   "family_en": "Breakout",
+   "nm_ko": "거래량 돌파",
+   "nm_en": "Volume breakout",
+   "desc_ko": "거래량이 평소 2배로 터지며 20일 고점을 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when price clears its 20-day high on double volume; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.308,
+     "own": 0.126,
+     "own_t": 0.8
+    },
+    "y2024_26": {
+     "m": 3.42,
+     "own": 2.079,
+     "own_t": 3.15
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "ORB_PROXY",
+   "family": "돌파",
+   "family_en": "Breakout",
+   "nm_ko": "시가 범위 돌파(일봉)",
+   "nm_en": "Opening-range breakout (daily)",
+   "desc_ko": "평소보다 크게 오르며 그날 고가 근처에서 마감하면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a wide up day closes near its high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.373,
+     "own": 0.072,
+     "own_t": 0.54
+    },
+    "y2024_26": {
+     "m": 1.928,
+     "own": 0.682,
+     "own_t": 1.75
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "GAP_GO",
+   "family": "돌파",
+   "family_en": "Breakout",
+   "nm_ko": "갭 상승 지속",
+   "nm_en": "Gap and go",
+   "desc_ko": "전날보다 2% 넘게 뛰어 시작해 더 올라 마감하면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a stock opens up 2% or more and keeps rising; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.61,
+     "own": -0.163,
+     "own_t": -0.57
+    },
+    "y2024_26": {
+     "m": 5.537,
+     "own": 3.71,
+     "own_t": 2.81
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "MA_PULLBACK",
+   "family": "눌림",
+   "family_en": "Pullback",
+   "nm_ko": "20일선 지지",
+   "nm_en": "20-day average support",
+   "desc_ko": "오르던 종목이 20일 평균선까지 내려왔다가 다시 오르면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when an uptrend dips to its 20-day average and turns up; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.392,
+     "own": 0.165,
+     "own_t": 0.67
+    },
+    "y2024_26": {
+     "m": 1.173,
+     "own": 0.521,
+     "own_t": 1.01
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "TRIPLE_SCR",
+   "family": "눌림",
+   "family_en": "Pullback",
+   "nm_ko": "삼중창",
+   "nm_en": "Triple screen",
+   "desc_ko": "큰 추세는 오르고 며칠 쉬었다가 전날 고가를 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the big trend is up, price rested, then clears the prior high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.599,
+     "own": -0.084,
+     "own_t": -0.4
+    },
+    "y2024_26": {
+     "m": 1.222,
+     "own": 0.34,
+     "own_t": 0.48
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "MOM_RSI2",
+   "family": "눌림",
+   "family_en": "Pullback",
+   "nm_ko": "모멘텀 + RSI2",
+   "nm_en": "Momentum + RSI2",
+   "desc_ko": "지난 1년 강했던 종목이 이틀 급히 밀리면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a 1-year winner drops sharply for two days; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.245,
+     "own": 0.693,
+     "own_t": 2.88
+    },
+    "y2024_26": {
+     "m": 1.998,
+     "own": 0.689,
+     "own_t": 1.14
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "MR_UPTREND",
+   "family": "눌림",
+   "family_en": "Pullback",
+   "nm_ko": "상승 추세 속 되돌림",
+   "nm_en": "Mean reversion in uptrend",
+   "desc_ko": "오르는 추세의 종목이 7일 중 가장 낮게 마감하면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when an uptrending stock makes its lowest close in 7 days; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.209,
+     "own": 0.274,
+     "own_t": 1.21
+    },
+    "y2024_26": {
+     "m": 1.301,
+     "own": 0.526,
+     "own_t": 1.24
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "SN_RSI2",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "RSI2 반등",
+   "nm_en": "RSI2 rebound",
+   "desc_ko": "200일선 위 종목의 2일 RSI가 12 아래로 떨어지면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when 2-day RSI falls below 12 above the 200-day average; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.363,
+     "own": 0.108,
+     "own_t": 0.48
+    },
+    "y2024_26": {
+     "m": 1.474,
+     "own": 0.552,
+     "own_t": 1.31
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "CONNORS_RSI",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "코너스 RSI",
+   "nm_en": "Connors RSI",
+   "desc_ko": "200일선 위 종목의 단기 과매도 점수가 15 아래이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the Connors RSI oversold score is below 15 above the 200-day average; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.012,
+     "own": 0.522,
+     "own_t": 2.38
+    },
+    "y2024_26": {
+     "m": 0.654,
+     "own": -0.15,
+     "own_t": -0.28
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "CUM_RSI2",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "누적 RSI2",
+   "nm_en": "Cumulative RSI2",
+   "desc_ko": "200일선 위 종목이 이틀 이어서 과매도이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a stock above its 200-day average stays oversold two days running; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.185,
+     "own": 0.274,
+     "own_t": 1.45
+    },
+    "y2024_26": {
+     "m": 1.041,
+     "own": 0.22,
+     "own_t": 0.51
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "IBS_LOW",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "저가 마감 반등",
+   "nm_en": "Low-close rebound (IBS)",
+   "desc_ko": "200일선 위 종목이 그날 가장 낮은 값 근처에서 마감하면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a stock above its 200-day average closes near the day's low; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.213,
+     "own": 0.199,
+     "own_t": 1.18
+    },
+    "y2024_26": {
+     "m": 1.263,
+     "own": 0.45,
+     "own_t": 1.18
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "BB_PCTB_REV",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "볼린저 %B 반등",
+   "nm_en": "Bollinger %B rebound",
+   "desc_ko": "평소 띠 아래로 빠졌다가 안으로 돌아오면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when price drops below the Bollinger band and comes back inside; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.373,
+     "own": 0.11,
+     "own_t": 0.43
+    },
+    "y2024_26": {
+     "m": 0.301,
+     "own": -0.548,
+     "own_t": -0.61
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "STOCH_OS_EXIT",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "스토캐스틱 과매도 이탈",
+   "nm_en": "Stochastic oversold exit",
+   "desc_ko": "스토캐스틱이 과매도(20)를 벗어나면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the stochastic climbs back above 20; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.644,
+     "own": -0.184,
+     "own_t": -1.03
+    },
+    "y2024_26": {
+     "m": 1.357,
+     "own": 0.603,
+     "own_t": 0.97
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "ENVELOPE",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "이격도 반등",
+   "nm_en": "Envelope rebound",
+   "desc_ko": "20일 평균보다 7% 넘게 빠졌다가 회복하면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when price recovers after falling 7% below its 20-day average; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.116,
+     "own": 0.58,
+     "own_t": 1.77
+    },
+    "y2024_26": {
+     "m": 2.572,
+     "own": 0.7,
+     "own_t": 0.82
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "OS_DEEP",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "깊은 과매도 반등",
+   "nm_en": "Deep oversold rebound",
+   "desc_ko": "5일에 7% 넘게 빠지고 단기 과매도가 아주 깊으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a stock falls 7% in 5 days into deep oversold; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.237,
+     "own": 0.409,
+     "own_t": 1.16
+    },
+    "y2024_26": {
+     "m": 0.887,
+     "own": -1.02,
+     "own_t": -1.29
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "CAPIT_REV",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "투매 반등",
+   "nm_en": "Capitulation rebound",
+   "desc_ko": "거래량이 2배로 터지며 5% 넘게 급락하면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a stock plunges 5% or more on double volume; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 2.774,
+     "own": 3.567,
+     "own_t": 2.6
+    },
+    "y2024_26": {
+     "m": -0.666,
+     "own": 0.631,
+     "own_t": 0.15
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "WVF_FEAR",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "공포 지수 반등",
+   "nm_en": "Williams VIX Fix fear",
+   "desc_ko": "종목의 공포 지표가 꼭대기를 찍고 꺾이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the stock's own fear gauge peaks and turns down; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.372,
+     "own": 0.086,
+     "own_t": 0.83
+    },
+    "y2024_26": {
+     "m": 1.372,
+     "own": 0.087,
+     "own_t": 0.24
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "XS_ARB",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "5일 낙폭 과대",
+   "nm_en": "5-day loser rebound",
+   "desc_ko": "200일선 위 종목이 5일 동안 시장보다 크게 뒤처지면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a stock above its 200-day average lags the market badly over 5 days; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.342,
+     "own": 0.771,
+     "own_t": 1.65
+    },
+    "y2024_26": {
+     "m": 5.843,
+     "own": 4.355,
+     "own_t": 1.89
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "THREE_BAR_REV",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "3봉 반전",
+   "nm_en": "Three-bar reversal",
+   "desc_ko": "사흘에 걸쳐 내리다 저점이 높아지며 전날 고가를 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when three bars show a fall, a higher low and a close above the prior high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.703,
+     "own": -0.247,
+     "own_t": -0.77
+    },
+    "y2024_26": {
+     "m": 2.103,
+     "own": 1.349,
+     "own_t": 1.45
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "DUAL_MOM",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "듀얼 모멘텀",
+   "nm_en": "Dual momentum",
+   "desc_ko": "지난 1년 수익이 상위 20%이고 200일선 위이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when 12-month return is in the top 20% and price is above its 200-day average; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.305,
+     "own": 0.72,
+     "own_t": 2.3
+    },
+    "y2024_26": {
+     "m": 3.611,
+     "own": 2.325,
+     "own_t": 2.16
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "ACCEL_DUALMOM",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "가속 듀얼 모멘텀",
+   "nm_en": "Accelerating dual momentum",
+   "desc_ko": "1·3·6개월 평균 수익이 상위 20%에 새로 들면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the 1, 3 and 6-month average return newly enters the top 20%; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.155,
+     "own": 0.298,
+     "own_t": 1.21
+    },
+    "y2024_26": {
+     "m": 2.166,
+     "own": 1.14,
+     "own_t": 1.32
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "CLENOW_MOM",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "클레노우 모멘텀",
+   "nm_en": "Clenow momentum",
+   "desc_ko": "90일 동안 고르고 가파르게 올라 상위 20%에 새로 들면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a steep, smooth 90-day climb newly ranks in the top 20%; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.397,
+     "own": 0.087,
+     "own_t": 0.29
+    },
+    "y2024_26": {
+     "m": 2.059,
+     "own": 0.801,
+     "own_t": 0.54
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "RS_LEADER",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "상대강도 상위",
+   "nm_en": "Relative-strength leader",
+   "desc_ko": "20일 수익이 상위 10%이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when 20-day return ranks in the top 10%; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.07,
+     "own": 0.378,
+     "own_t": 1.58
+    },
+    "y2024_26": {
+     "m": 2.901,
+     "own": 2.039,
+     "own_t": 1.9
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "SECTOR_RS",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "업종 상대강도",
+   "nm_en": "Sector relative strength",
+   "desc_ko": "강한 업종 안에서도 강한 종목으로 새로 올라서면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a stock newly becomes a leader inside a strong sector; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.468,
+     "own": -0.027,
+     "own_t": -0.13
+    },
+    "y2024_26": {
+     "m": 4.157,
+     "own": 3.237,
+     "own_t": 2.94
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "HI52_NEAR",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "52주 고가 근접",
+   "nm_en": "Near 52-week high",
+   "desc_ko": "1년 중 가장 높은 값의 97% 안으로 새로 들어오면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when price first comes within 3% of its 1-year high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.347,
+     "own": 0.867,
+     "own_t": 2.97
+    },
+    "y2024_26": {
+     "m": 3.08,
+     "own": 2.094,
+     "own_t": 3.26
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "SQUEEZE",
+   "family": "변동성",
+   "family_en": "Volatility",
+   "nm_ko": "스퀴즈 돌파",
+   "nm_en": "Squeeze breakout",
+   "desc_ko": "움직임이 아주 좁아졌다가 위로 터지면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when price breaks upward out of an unusually narrow range; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.852,
+     "own": -0.388,
+     "own_t": -2.23
+    },
+    "y2024_26": {
+     "m": 1.223,
+     "own": 0.29,
+     "own_t": 0.48
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "KC_SQUEEZE",
+   "family": "변동성",
+   "family_en": "Volatility",
+   "nm_ko": "켈트너 스퀴즈",
+   "nm_en": "Keltner squeeze",
+   "desc_ko": "눌려 있던 변동폭이 풀리며 위로 힘이 붙으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a volatility squeeze releases with upward momentum; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.738,
+     "own": -0.254,
+     "own_t": -1.01
+    },
+    "y2024_26": {
+     "m": 1.252,
+     "own": 0.717,
+     "own_t": 0.67
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "KELTNER",
+   "family": "변동성",
+   "family_en": "Volatility",
+   "nm_ko": "켈트너 채널 돌파",
+   "nm_en": "Keltner breakout",
+   "desc_ko": "평균선 위 변동폭 띠의 윗선을 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when price clears the upper Keltner channel; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.378,
+     "own": 0.036,
+     "own_t": 0.24
+    },
+    "y2024_26": {
+     "m": 1.947,
+     "own": 1.067,
+     "own_t": 2.13
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "SEMI_RS_DIP",
+   "family": "업종",
+   "family_en": "Sector",
+   "nm_ko": "반도체: 강한 종목 눌림",
+   "nm_en": "Chips: dips in strong names",
+   "desc_ko": "반도체 업종이 강할 때 그중 강한 종목이 잠깐 밀리면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when chips lead the market and a strong chip stock dips briefly; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 절반 · 모멘텀 합류",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 4.607,
+     "own": 4.443,
+     "own_t": 1.25
+    },
+    "y2024_26": {
+     "m": 11.467,
+     "own": 8.952,
+     "own_t": 2.58
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "ENER_OIL",
+   "family": "업종",
+   "family_en": "Sector",
+   "nm_ko": "에너지: 유가 추세",
+   "nm_en": "Energy: oil trend",
+   "desc_ko": "유가가 오르는 추세일 때 강한 에너지주이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when oil is trending up and an energy stock is strong; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 절반 · 모멘텀 합류",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.549,
+     "own": 0.889,
+     "own_t": 0.77
+    },
+    "y2024_26": {
+     "m": -1.814,
+     "own": -2.714,
+     "own_t": -1.1
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "IND_COPPER",
+   "family": "업종",
+   "family_en": "Sector",
+   "nm_ko": "산업재: 구리 상승 때 신고가",
+   "nm_en": "Industrials: new highs as copper rises",
+   "desc_ko": "구리값이 오르고 산업재 종목이 1년 고점 근처이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when copper is rising and an industrial stock is near its 1-year high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 절반 · 모멘텀 합류",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.975,
+     "own": -1.369,
+     "own_t": -2.75
+    },
+    "y2024_26": {
+     "m": 2.889,
+     "own": 0.305,
+     "own_t": 0.28
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "COMM_CATCHUP",
+   "family": "업종",
+   "family_en": "Sector",
+   "nm_ko": "통신·미디어: 덜 오른 종목",
+   "nm_en": "Telecom and media: catch-up",
+   "desc_ko": "통신·미디어 업종이 강한데 아직 덜 오른 종목이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the sector is strong but this stock has lagged it; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 절반 · 모멘텀 합류",
+   "status": "kept",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.735,
+     "own": 0.545,
+     "own_t": 0.46
+    },
+    "y2024_26": {
+     "m": 2.398,
+     "own": 0.819,
+     "own_t": 0.41
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "HY_UPDIP",
+   "family": "눌림",
+   "family_en": "Pullback",
+   "nm_ko": "오름세 눌림",
+   "nm_en": "Uptrend dip",
+   "desc_ko": "200일선 위로 잘 오르던 종목이 고점에서 4~15% 쉬면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when a healthy uptrend pulls back 4–15% from its high; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 순위 상위 2K(미 30 · 그 밖 24)",
+   "status": "live",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": -0.102,
+     "own": 0.342,
+     "own_t": 2.47
+    },
+    "y2024_26": {
+     "m": 1.663,
+     "own": -0.478,
+     "own_t": -0.77
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "HY_DRYDIP",
+   "family": "눌림",
+   "family_en": "Pullback",
+   "nm_ko": "마른 조정",
+   "nm_en": "Dry pullback",
+   "desc_ko": "많이 오른 종목이 거래가 줄며 조용히 쉬면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when a big winner rests quietly on shrinking volume; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 순위 상위 2K(미 30 · 그 밖 24)",
+   "status": "live",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.123,
+     "own": 0.583,
+     "own_t": 2.28
+    },
+    "y2024_26": {
+     "m": 8.65,
+     "own": 6.042,
+     "own_t": 1.78
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "HY_SNAP",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "급락 되돌림",
+   "nm_en": "Snapback",
+   "desc_ko": "5일 동안 시장보다 8%p 넘게 더 빠지면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when a stock falls 8 points more than the market in 5 days; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 순위 상위 2K(미 30 · 그 밖 24)",
+   "status": "live",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": true,
+    "y2010_16": {
+     "m": 0.011,
+     "own": 0.359,
+     "own_t": 2.71
+    },
+    "y2024_26": {
+     "m": 3.715,
+     "own": 1.425,
+     "own_t": 3.2
+    }
+   },
+   "round": 0
+  },
+  {
+   "id": "IND_LEADLAG",
+   "family": "소식 전파",
+   "family_en": "News diffusion",
+   "nm_ko": "대장주 따라가기",
+   "nm_en": "Follow the sector leader",
+   "desc_ko": "업종의 큰 종목들이 먼저 올랐는데 아직 안 오른 작은 종목이면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when a sector's big names have jumped but this smaller peer has not yet; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.497,
+     "own": 0.777,
+     "own_t": 5.21
+    },
+    "y2024_26": {
+     "m": 1.951,
+     "own": 1.837,
+     "own_t": 2.72
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "SMALL_MOM",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "작은 강자",
+   "nm_en": "Small-cap momentum",
+   "desc_ko": "거래가 적은 작은 종목 중 반년 수익이 상위 20%이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a thinly traded smaller stock ranks in the top 20% over 6 months; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 2.192,
+     "own": 2.669,
+     "own_t": 4.62
+    },
+    "y2024_26": {
+     "m": 3.25,
+     "own": 2.38,
+     "own_t": 2.55
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "COPPER_BETA",
+   "family": "바깥 변수",
+   "family_en": "Macro link",
+   "nm_ko": "구리에 민감한 종목",
+   "nm_en": "Copper-sensitive stocks",
+   "desc_ko": "구리값이 한 달 새 뚜렷이 오를 때 구리와 가장 비슷하게 움직이는 종목이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when copper has risen clearly in a month and the stock moves most closely with it; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.187,
+     "own": 0.393,
+     "own_t": 0.57
+    },
+    "y2024_26": {
+     "m": 1.965,
+     "own": 0.972,
+     "own_t": 0.6
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "CREDIT_BETA",
+   "family": "바깥 변수",
+   "family_en": "Macro link",
+   "nm_ko": "회사채 안정 반등",
+   "nm_en": "Credit-recovery rebound",
+   "desc_ko": "위험한 회사채가 다시 강해질 때 많이 흔들리고 덜 오른 종목이면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when risky bonds recover and the stock is high-swing but still lagging; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.399,
+     "own": 0.0,
+     "own_t": 0.0
+    },
+    "y2024_26": {
+     "m": 3.348,
+     "own": 1.812,
+     "own_t": 1.61
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "IND_RELREV",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "업종 안 낙오 반등",
+   "nm_en": "Sector-laggard rebound",
+   "desc_ko": "업종은 오르는데 혼자 10%p 넘게 뒤처진 종목이 오르기 시작하면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when a stock 10 points behind its rising sector starts to turn up; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.021,
+     "own": 0.36,
+     "own_t": 2.92
+    },
+    "y2024_26": {
+     "m": 0.492,
+     "own": 0.167,
+     "own_t": 0.54
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "OIL_BETA",
+   "family": "바깥 변수",
+   "family_en": "Macro link",
+   "nm_ko": "기름값에 민감한 종목",
+   "nm_en": "Oil-sensitive stocks",
+   "desc_ko": "기름값이 한 달 새 뚜렷이 오를 때 기름과 가장 비슷하게 움직이는 종목이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when oil has risen clearly in a month and the stock moves most closely with it; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.992,
+     "own": -0.568,
+     "own_t": -1.03
+    },
+    "y2024_26": {
+     "m": 6.069,
+     "own": 3.563,
+     "own_t": 2.57
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "GOLD_BETA",
+   "family": "바깥 변수",
+   "family_en": "Macro link",
+   "nm_ko": "금값에 민감한 종목",
+   "nm_en": "Gold-sensitive stocks",
+   "desc_ko": "금값이 한 달 새 뚜렷이 오를 때 금과 가장 비슷하게 움직이는 종목이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when gold has risen clearly in a month and the stock moves most closely with it; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.451,
+     "own": 0.074,
+     "own_t": 0.16
+    },
+    "y2024_26": {
+     "m": 0.086,
+     "own": -1.044,
+     "own_t": -0.8
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "PAIR_CATCH",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "닮은꼴 따라잡기",
+   "nm_en": "Pairs catch-up",
+   "desc_ko": "늘 같이 움직이던 닮은 종목들보다 크게 뒤처졌다가 오르기 시작하면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when a stock falls far behind its closest look-alikes and starts to turn up; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.35,
+     "own": -0.043,
+     "own_t": -0.16
+    },
+    "y2024_26": {
+     "m": 1.034,
+     "own": 0.434,
+     "own_t": 1.02
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "EFF_RATIO",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "곧은 상승",
+   "nm_en": "Straight-line climb",
+   "desc_ko": "60일 동안 옆으로 새지 않고 곧게 오른 상위 10% 종목이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a 60-day climb is among the 10% straightest; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.467,
+     "own": 0.922,
+     "own_t": 2.84
+    },
+    "y2024_26": {
+     "m": 2.346,
+     "own": 1.357,
+     "own_t": 1.42
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "LIQ_IMPROVE",
+   "family": "수급",
+   "family_en": "Volume flow",
+   "nm_ko": "거래 쉬워진 종목",
+   "nm_en": "Improving liquidity",
+   "desc_ko": "전보다 적은 충격으로 사고팔 수 있게 거래가 살아난 오름세 종목이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a rising stock becomes much easier to trade than before; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.284,
+     "own": 0.82,
+     "own_t": 2.67
+    },
+    "y2024_26": {
+     "m": 1.259,
+     "own": 0.938,
+     "own_t": 0.81
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "BIGBAR_HOLD",
+   "family": "소식 전파",
+   "family_en": "News diffusion",
+   "nm_ko": "급등 뒤 숨 고르기",
+   "nm_en": "Big-day hold",
+   "desc_ko": "하루 8% 넘게 뛴 뒤 일주일 동안 절반 위를 지키며 거래가 줄면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when a stock jumps 8%, then holds the upper half for a week on fading volume; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.307,
+     "own": 0.112,
+     "own_t": 0.3
+    },
+    "y2024_26": {
+     "m": 2.399,
+     "own": 1.43,
+     "own_t": 0.98
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "DOWN5",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "닷새 연속 하락",
+   "nm_en": "Five down days",
+   "desc_ko": "200일선 위 종목이 닷새 내리 떨어지면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when a stock above its 200-day average falls five days in a row; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.194,
+     "own": 0.138,
+     "own_t": 1.05
+    },
+    "y2024_26": {
+     "m": 0.354,
+     "own": 0.072,
+     "own_t": 0.18
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "SOX_BETA",
+   "family": "바깥 변수",
+   "family_en": "Macro link",
+   "nm_ko": "반도체 지수에 민감한 종목",
+   "nm_en": "Chip-index sensitive stocks",
+   "desc_ko": "미국 반도체 지수가 한 달 새 뚜렷이 오를 때 가장 비슷하게 움직이는 종목이면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when the US chip index has risen clearly in a month and the stock moves most closely with it; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.357,
+     "own": 0.7,
+     "own_t": 1.73
+    },
+    "y2024_26": {
+     "m": 5.159,
+     "own": 4.056,
+     "own_t": 2.17
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "LTREV_TURN",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "오래 눌린 종목의 전환",
+   "nm_en": "Long-loser turnaround",
+   "desc_ko": "몇 년 동안 부진했던 종목이 200일선을 위로 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a multi-year laggard climbs above its 200-day average; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.324,
+     "own": 0.12,
+     "own_t": 0.3
+    },
+    "y2024_26": {
+     "m": 0.549,
+     "own": -0.77,
+     "own_t": -0.49
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "CUP_HANDLE",
+   "family": "돌파",
+   "family_en": "Breakout",
+   "nm_ko": "컵 모양 회복",
+   "nm_en": "Cup and handle",
+   "desc_ko": "크게 빠졌다가 옛 고점까지 회복해 잠깐 쉰 뒤 다시 오르면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a stock recovers to its old high, pauses briefly, then rises again; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.252,
+     "own": 0.265,
+     "own_t": 1.05
+    },
+    "y2024_26": {
+     "m": 1.12,
+     "own": 0.432,
+     "own_t": 0.71
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "TAXLOSS_JAN",
+   "family": "시기",
+   "family_en": "Calendar",
+   "nm_ko": "연말 절세 매물 반등",
+   "nm_en": "Year-end tax-loss rebound",
+   "desc_ko": "12월 하순, 그해 가장 많이 떨어진 10% 종목이면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when it is late December and the stock is among the year's worst 10%; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.132,
+     "own": 0.459,
+     "own_t": 0.64
+    },
+    "y2024_26": {
+     "m": -1.687,
+     "own": 0.384,
+     "own_t": 0.49
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "SEASON_SAME",
+   "family": "시기",
+   "family_en": "Calendar",
+   "nm_ko": "같은 달 강한 종목",
+   "nm_en": "Same-month seasonality",
+   "desc_ko": "지난 몇 해 다음 달에 유독 잘 올랐던 종목을 월말에 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when it is month-end and the stock has done well in the coming month in past years; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.079,
+     "own": 0.387,
+     "own_t": 2.9
+    },
+    "y2024_26": {
+     "m": 0.871,
+     "own": 0.611,
+     "own_t": 1.42
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "RATE_BETA",
+   "family": "바깥 변수",
+   "family_en": "Macro link",
+   "nm_ko": "금리에 민감한 종목",
+   "nm_en": "Rate-sensitive stocks",
+   "desc_ko": "미국 금리가 한 달 새 뚜렷이 오를 때 금리와 가장 비슷하게 움직이는 종목이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when US yields have risen clearly in a month and the stock moves most closely with them; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.902,
+     "own": -0.381,
+     "own_t": -0.65
+    },
+    "y2024_26": {
+     "m": 7.203,
+     "own": 4.594,
+     "own_t": 2.89
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "BADNEWS_RECLAIM",
+   "family": "소식 전파",
+   "family_en": "News diffusion",
+   "nm_ko": "나쁜 소식 극복",
+   "nm_en": "Bad news absorbed",
+   "desc_ko": "크게 떨어져 시작한 종목이 열흘 안에 그 전 값을 되찾으면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when a stock that gapped down regains its old price within 10 days; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -1.201,
+     "own": -0.643,
+     "own_t": -1.02
+    },
+    "y2024_26": {
+     "m": 1.97,
+     "own": -0.608,
+     "own_t": -0.47
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "PV_DIVERGE",
+   "family": "수급",
+   "family_en": "Volume flow",
+   "nm_ko": "팔 사람 없는 상승",
+   "nm_en": "Rise on fading supply",
+   "desc_ko": "오르는 동안 거래량은 오히려 줄어들면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when price rises while volume steadily shrinks; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.436,
+     "own": 0.742,
+     "own_t": 1.32
+    },
+    "y2024_26": {
+     "m": 0.305,
+     "own": -0.903,
+     "own_t": -1.81
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "SEC_TURN",
+   "family": "소식 전파",
+   "family_en": "News diffusion",
+   "nm_ko": "뒤처진 업종의 반전",
+   "nm_en": "Sector turnaround",
+   "desc_ko": "오래 뒤처졌던 업종이 강해지고 그 종목이 20일 고점을 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when a lagging sector turns strong and the stock clears its 20-day high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.18,
+     "own": 0.172,
+     "own_t": 0.38
+    },
+    "y2024_26": {
+     "m": 1.188,
+     "own": 0.715,
+     "own_t": 0.63
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "EARN_PREMIUM",
+   "family": "시기",
+   "family_en": "Calendar",
+   "nm_ko": "실적 발표 앞 관심",
+   "nm_en": "Pre-earnings attention",
+   "desc_ko": "석 달 전과 여섯 달 전 이맘때 거래가 터졌던 종목이면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when the stock saw volume bursts about 3 and 6 months ago, hinting at coming results; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.254,
+     "own": -0.025,
+     "own_t": -0.17
+    },
+    "y2024_26": {
+     "m": 0.82,
+     "own": 0.398,
+     "own_t": 0.89
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "INTRADAY_ACC",
+   "family": "수급",
+   "family_en": "Volume flow",
+   "nm_ko": "장중 꾸준한 매수",
+   "nm_en": "Intraday accumulation",
+   "desc_ko": "밤새는 내리고 장중에는 꾸준히 오르는 일이 60일 이어지면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when a stock keeps rising during the day but not overnight for 60 days; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.239,
+     "own": 0.12,
+     "own_t": 0.63
+    },
+    "y2024_26": {
+     "m": 3.896,
+     "own": 3.021,
+     "own_t": 3.2
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "SEC_CLUSTER",
+   "family": "소식 전파",
+   "family_en": "News diffusion",
+   "nm_ko": "업종 동반 강세 합류",
+   "nm_en": "Joining a sector rally",
+   "desc_ko": "업종 절반이 고점 근처인데 아직 덜 오른 종목이 오르기 시작하면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when half the sector is near highs and a lagging member starts to rise; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.197,
+     "own": 0.209,
+     "own_t": 0.8
+    },
+    "y2024_26": {
+     "m": 2.159,
+     "own": 1.94,
+     "own_t": 1.27
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "VCP",
+   "family": "변동성",
+   "family_en": "Volatility",
+   "nm_ko": "점점 좁아지는 흔들림",
+   "nm_en": "Volatility contraction",
+   "desc_ko": "흔들림과 거래가 차례로 줄어든 뒤 10일 고점을 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when swings and volume shrink step by step, then price clears its 10-day high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.275,
+     "own": 0.258,
+     "own_t": 1.01
+    },
+    "y2024_26": {
+     "m": 3.113,
+     "own": 2.231,
+     "own_t": 2.48
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "OBV_LEAD",
+   "family": "수급",
+   "family_en": "Volume flow",
+   "nm_ko": "거래량이 먼저 신고가",
+   "nm_en": "Volume leads price",
+   "desc_ko": "누적 거래량은 새 고점인데 주가는 아직 못 미치면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when cumulative volume hits a new high before price does; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.159,
+     "own": 0.169,
+     "own_t": 1.15
+    },
+    "y2024_26": {
+     "m": 1.98,
+     "own": 1.653,
+     "own_t": 2.28
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "BREADTH_BETA",
+   "family": "바깥 변수",
+   "family_en": "Macro link",
+   "nm_ko": "시장 급반전 초입",
+   "nm_en": "Breadth thrust",
+   "desc_ko": "오르는 종목이 갑자기 늘 때 시장보다 크게 움직이는 종목이면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when the number of rising stocks surges and the stock swings more than the market; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.708,
+     "own": 1.317,
+     "own_t": 2.8
+    },
+    "y2024_26": {
+     "m": 14.003,
+     "own": 10.295,
+     "own_t": 3.15
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "FOREIGN_PEER",
+   "family": "소식 전파",
+   "family_en": "News diffusion",
+   "nm_ko": "해외 같은 업종 따라가기",
+   "nm_en": "Follow foreign peers",
+   "desc_ko": "다른 나라의 같은 업종이 먼저 올랐는데 우리 업종은 덜 올랐으면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when the same sector abroad has risen first and the local one lags; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.19,
+     "own": 0.5,
+     "own_t": 2.87
+    },
+    "y2024_26": {
+     "m": 0.688,
+     "own": 0.293,
+     "own_t": 0.63
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "ENGULF",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "상승 장악형",
+   "nm_en": "Bullish engulfing",
+   "desc_ko": "며칠 내리던 종목의 큰 양봉이 전날 봉을 통째로 덮으면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when a big up day swallows the prior down day after a slide; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.015,
+     "own": 0.32,
+     "own_t": 1.78
+    },
+    "y2024_26": {
+     "m": 1.791,
+     "own": 0.486,
+     "own_t": 0.78
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "POCKET",
+   "family": "수급",
+   "family_en": "Volume flow",
+   "nm_ko": "큰손 매수 흔적",
+   "nm_en": "Pocket pivot",
+   "desc_ko": "50일선 근처에서 최근 열흘의 어떤 하락일보다 많은 거래로 오르면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when a stock near its 50-day average rises on more volume than any recent down day; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.295,
+     "own": 0.036,
+     "own_t": 0.28
+    },
+    "y2024_26": {
+     "m": 0.714,
+     "own": 0.257,
+     "own_t": 0.69
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "OVERREACT_STABLE",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "과한 급락 뒤 안정",
+   "nm_en": "Overreaction settles",
+   "desc_ko": "혼자 하루 7% 넘게 급락한 뒤 더 안 빠지고 오르면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when a stock plunges 7% on its own, stops falling and starts to recover; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.867,
+     "own": 1.277,
+     "own_t": 1.54
+    },
+    "y2024_26": {
+     "m": 5.181,
+     "own": 3.113,
+     "own_t": 0.76
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "AI_ROTATE",
+   "family": "AI 순위",
+   "family_en": "AI rank",
+   "nm_ko": "AI 순위 교체",
+   "nm_en": "AI rank rotation",
+   "desc_ko": "AI 최종 순위가 가장 높은 종목을 사서(미국 15·그 밖 12종목), 약 6.5거래일마다 순위를 다시 보고 상위 두 배수 밖으로 밀리거나 15% 손실이 나면 판다(보유 날짜가 정해져 있지 않아 다른 매매법 성적과 바로 견줄 수 없다)",
+   "desc_en": "Buy the top names by final AI rank (15 in the US, 12 elsewhere), review about every 6.5 trading days, and sell when a name drops out of the top 2x or loses 15% (no fixed holding period, so not directly comparable with the other strategies)",
+   "hold": 13,
+   "filter": "AI 최종 순위",
+   "status": "live",
+   "round": 2,
+   "comparable": false,
+   "evidence": {
+    "supported": null,
+    "note": "실제 책의 자리별 성적이라 보유 규칙이 달라 근거 판정에서 뺌",
+    "seen_before_2010_16": false,
+    "y2024_26": {
+     "m": 2.815,
+     "own": 2.938
+    }
+   }
+  },
+  {
+   "id": "NEWS_MOM",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "소식 난 날 강세",
+   "nm_en": "News-day strength",
+   "desc_ko": "거래량이 터지며 크게 움직인 날만 모아 봤을 때 반년 성적이 상위 10%이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when returns on high-volume big-move days over six months rank in the top 10%; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.638,
+     "own": 1.071,
+     "own_t": 2.76
+    },
+    "y2024_26": {
+     "m": 4.817,
+     "own": 3.14,
+     "own_t": 2.76
+    }
+   }
+  },
+  {
+   "id": "TREND_TYPE",
+   "family": "추세",
+   "family_en": "Trend",
+   "nm_ko": "추세 체질",
+   "nm_en": "Trend-prone stock",
+   "desc_ko": "한번 방향을 잡으면 며칠씩 이어 가는 성질이 강한 종목이 오르는 중이면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when a stock whose moves tend to persist for days is rising; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.302,
+     "own": 0.632,
+     "own_t": 2.37
+    },
+    "y2024_26": {
+     "m": 2.015,
+     "own": 1.172,
+     "own_t": 1.18
+    }
+   }
+  },
+  {
+   "id": "MOM_CALM",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "조용한 장의 강자",
+   "nm_en": "Winners in calm markets",
+   "desc_ko": "시장 전체가 잔잔할 때 1년 성적이 상위 10%이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the market is calm and the stock's one-year return is in the top 10%; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.939,
+     "own": 1.408,
+     "own_t": 3.8
+    },
+    "y2024_26": {
+     "m": 2.809,
+     "own": 2.427,
+     "own_t": 1.64
+    }
+   }
+  },
+  {
+   "id": "RANK_JUMP",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "순위 급상승",
+   "nm_en": "Rank climber",
+   "desc_ko": "1년 성적 순위가 석 달 만에 크게 뛰어 위쪽 절반에 들면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when its one-year return rank jumps sharply within three months into the upper group; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.378,
+     "own": 0.804,
+     "own_t": 1.9
+    },
+    "y2024_26": {
+     "m": 2.739,
+     "own": 0.712,
+     "own_t": 0.66
+    }
+   }
+  },
+  {
+   "id": "DELAY_CATCH",
+   "family": "소식 전파",
+   "family_en": "News diffusion",
+   "nm_ko": "늦게 따라오는 종목",
+   "nm_en": "Late reactor",
+   "desc_ko": "시장이 닷새 2% 넘게 올랐는데 평소 하루 늦게 반응하는 종목이 아직 덜 올랐으면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when the market is up over 2% in five days and a stock that usually reacts a day late still lags; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.061,
+     "own": 0.294,
+     "own_t": 1.24
+    },
+    "y2024_26": {
+     "m": -0.199,
+     "own": -0.209,
+     "own_t": -0.35
+    }
+   }
+  },
+  {
+   "id": "MONTHS_UP",
+   "family": "추세",
+   "family_en": "Trend",
+   "nm_ko": "열두 달 중 열 달 상승",
+   "nm_en": "Ten up months of twelve",
+   "desc_ko": "지난 열두 달 중 열 달 이상 올랐으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when at least 10 of the last 12 months were up; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": true,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.467,
+     "own": 1.012,
+     "own_t": 2.86
+    },
+    "y2024_26": {
+     "m": 2.463,
+     "own": 1.845,
+     "own_t": 2.02
+    }
+   }
+  },
+  {
+   "id": "PANIC_RELIEF",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "공포 진정 낙폭주",
+   "nm_en": "Panic fades",
+   "desc_ko": "미국 공포지수가 크게 치솟았다가 30% 내려온 날, 고점에서 30% 넘게 빠진 종목이면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when the US fear index falls 30% from a spike and the stock is over 30% below its high; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.585,
+     "own": 1.081,
+     "own_t": 1.76
+    },
+    "y2024_26": {
+     "m": 5.324,
+     "own": 1.92,
+     "own_t": 3.24
+    }
+   }
+  },
+  {
+   "id": "QTR_WINNER",
+   "family": "시기",
+   "family_en": "Calendar",
+   "nm_ko": "분기 초 승자",
+   "nm_en": "Quarter-start winners",
+   "desc_ko": "새 분기 첫 사흘에, 지난 분기 성적이 상위 10%이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when in the first three days of a quarter, last quarter's return was in the top 10%; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.485,
+     "own": 0.993,
+     "own_t": 1.71
+    },
+    "y2024_26": {
+     "m": 4.07,
+     "own": 0.858,
+     "own_t": 0.51
+    }
+   }
+  },
+  {
+   "id": "IVOL_DROP",
+   "family": "변동성",
+   "family_en": "Volatility",
+   "nm_ko": "제 흔들림 급감",
+   "nm_en": "Own noise drops",
+   "desc_ko": "시장과 상관없는 혼자만의 흔들림이 평소보다 크게 줄고 200일선 위이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when its own non-market swings shrink sharply and price is above the 200-day average; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.088,
+     "own": 0.461,
+     "own_t": 2.01
+    },
+    "y2024_26": {
+     "m": 1.4,
+     "own": 0.265,
+     "own_t": 0.25
+    }
+   }
+  },
+  {
+   "id": "LIQ_RANK_UP",
+   "family": "수급",
+   "family_en": "Volume flow",
+   "nm_ko": "거래 순위 상승",
+   "nm_en": "Climbing liquidity rank",
+   "desc_ko": "1년 사이 거래대금 순위가 크게 올라온 종목이 아직 과열되지 않았으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when its trading-value rank rose strongly over a year without a recent spike; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.068,
+     "own": 0.506,
+     "own_t": 1.34
+    },
+    "y2024_26": {
+     "m": 2.761,
+     "own": 1.631,
+     "own_t": 1.53
+    }
+   }
+  },
+  {
+   "id": "SEC_MOM6",
+   "family": "업종",
+   "family_en": "Sector",
+   "nm_ko": "강한 업종의 보통 종목",
+   "nm_en": "Strong sector, ordinary stock",
+   "desc_ko": "반년 성적이 가장 좋은 업종 안에서 아직 많이 오르지 않은 종목이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when its sector leads over six months while the stock itself has not run far; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.166,
+     "own": 0.63,
+     "own_t": 1.69
+    },
+    "y2024_26": {
+     "m": 4.337,
+     "own": 3.04,
+     "own_t": 1.65
+    }
+   }
+  },
+  {
+   "id": "FLAG",
+   "family": "돌파",
+   "family_en": "Breakout",
+   "nm_ko": "깃발형 돌파",
+   "nm_en": "Bull flag",
+   "desc_ko": "짧게 급등한 뒤 거래가 줄며 살짝 쉬다가 다시 위로 나오면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when after a fast rise it rests on lighter volume and then turns up again; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": false,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": 0.165,
+     "own": 0.527,
+     "own_t": 1.36
+    },
+    "y2024_26": {
+     "m": 6.155,
+     "own": 5.523,
+     "own_t": 2.36
+    }
+   }
+  },
+  {
+   "id": "COPGOLD_BETA",
+   "family": "바깥 변수",
+   "family_en": "Macro link",
+   "nm_ko": "구리·금 비율 수혜",
+   "nm_en": "Copper-gold ratio link",
+   "desc_ko": "구리가 금보다 빠르게 오를 때, 그 비율과 함께 잘 오르던 종목이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when copper outpaces gold and the stock tends to rise with that ratio; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.177,
+     "own": 0.286,
+     "own_t": 0.5
+    },
+    "y2024_26": {
+     "m": 7.029,
+     "own": 4.389,
+     "own_t": 1.78
+    }
+   }
+  },
+  {
+   "id": "UPDOWN_VOL",
+   "family": "수급",
+   "family_en": "Volume flow",
+   "nm_ko": "오른 날에 몰린 거래량",
+   "nm_en": "Up-day volume",
+   "desc_ko": "50일 동안 오른 날 거래량이 내린 날의 1.6배를 막 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when 50-day volume on up days newly exceeds 1.6 times that on down days; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.075,
+     "own": 0.386,
+     "own_t": 2.02
+    },
+    "y2024_26": {
+     "m": 3.073,
+     "own": 1.808,
+     "own_t": 1.98
+    }
+   }
+  },
+  {
+   "id": "TD9",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "아홉 날 하락 세기",
+   "nm_en": "Nine-count decline",
+   "desc_ko": "종가가 나흘 전보다 낮은 날이 아홉 번 이어지면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when the close is below the close four days earlier for nine straight days; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.327,
+     "own": 0.017,
+     "own_t": 0.21
+    },
+    "y2024_26": {
+     "m": 0.211,
+     "own": -0.534,
+     "own_t": -1.96
+    }
+   }
+  },
+  {
+   "id": "CHINA_BETA",
+   "family": "바깥 변수",
+   "family_en": "Macro link",
+   "nm_ko": "중국 증시 수혜",
+   "nm_en": "China market link",
+   "desc_ko": "중국 쪽 증시(중국 종목은 홍콩)가 강할 때, 그와 함께 잘 오르던 종목이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the China market (Hong Kong for Chinese stocks) is strong and the stock tends to rise with it; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.312,
+     "own": 0.165,
+     "own_t": 0.41
+    },
+    "y2024_26": {
+     "m": -1.021,
+     "own": -2.213,
+     "own_t": -1.47
+    }
+   }
+  },
+  {
+   "id": "FRESH_HIGH",
+   "family": "눌림",
+   "family_en": "Pullback",
+   "nm_ko": "신고가 뒤 첫 쉼",
+   "nm_en": "Rest after a fresh high",
+   "desc_ko": "한 달 안에 1년 최고가를 찍고 5~12% 쉬다가 전날 고가를 넘으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when it made a one-year high within a month, rested 5-12% and closes above the prior day's high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.411,
+     "own": 0.125,
+     "own_t": 0.32
+    },
+    "y2024_26": {
+     "m": 3.652,
+     "own": 3.124,
+     "own_t": 2.76
+    }
+   }
+  },
+  {
+   "id": "DISP_REV",
+   "family": "되돌림",
+   "family_en": "Reversal",
+   "nm_ko": "벌어진 장의 낙오주",
+   "nm_en": "Wide-gap laggard",
+   "desc_ko": "종목 간 성적 차이가 유난히 클 때, 한 달 하위 10% 종목이 오르기 시작하면 사서 최대 20거래일 들고 있는다",
+   "desc_en": "Buy when stock returns are unusually spread out and a bottom-10% monthly loser turns up; hold up to 20 trading days",
+   "hold": 20,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.106,
+     "own": 0.272,
+     "own_t": 0.89
+    },
+    "y2024_26": {
+     "m": 0.559,
+     "own": -0.288,
+     "own_t": -0.43
+    }
+   }
+  },
+  {
+   "id": "ATTN_RISE",
+   "family": "수급",
+   "family_en": "Volume flow",
+   "nm_ko": "말없이 늘어난 관심",
+   "nm_en": "Quiet attention",
+   "desc_ko": "거래량은 1년 평균보다 훨씬 늘었는데 주가는 한 달째 제자리이면 사서 최대 40거래일 들고 있는다",
+   "desc_en": "Buy when volume is far above its one-year norm while price has gone nowhere for a month; hold up to 40 trading days",
+   "hold": 40,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.139,
+     "own": 0.216,
+     "own_t": 0.77
+    },
+    "y2024_26": {
+     "m": 3.102,
+     "own": 2.543,
+     "own_t": 0.96
+    }
+   }
+  },
+  {
+   "id": "BALANCED_MOM",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "고른 강세",
+   "nm_en": "Strong on every horizon",
+   "desc_ko": "일주일·한 달·석 달·반년·1년 성적이 모두 상위 35% 안이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when one-week, one-month, three-month, six-month and one-year returns all rank in the top 35%; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.151,
+     "own": 0.371,
+     "own_t": 1.19
+    },
+    "y2024_26": {
+     "m": 5.117,
+     "own": 4.07,
+     "own_t": 3.09
+    }
+   }
+  },
+  {
+   "id": "OVN_STRONG",
+   "family": "수급",
+   "family_en": "Volume flow",
+   "nm_ko": "밤사이 강세",
+   "nm_en": "Overnight strength",
+   "desc_ko": "석 달 동안 장이 닫힌 사이에 오른 폭이 상위 10%이고 낮에도 밀리지 않으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when three-month overnight gains rank in the top 10% and daytime trading does not give them back; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.212,
+     "own": 0.295,
+     "own_t": 0.69
+    },
+    "y2024_26": {
+     "m": 7.026,
+     "own": 5.169,
+     "own_t": 2.21
+    }
+   }
+  },
+  {
+   "id": "RECOVER_FIRST",
+   "family": "돌파",
+   "family_en": "Breakout",
+   "nm_ko": "먼저 회복한 종목",
+   "nm_en": "First to recover",
+   "desc_ko": "시장은 아직 고점에서 6% 넘게 아래인데 종목은 반년 최고가에 닿으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the market is still over 6% below its high but the stock is back at a six-month high; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20%",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.593,
+     "own": -0.086,
+     "own_t": -0.17
+    },
+    "y2024_26": {
+     "m": -0.976,
+     "own": -1.166,
+     "own_t": -0.79
+    }
+   }
+  },
+  {
+   "id": "MA_CONVERGE",
+   "family": "돌파",
+   "family_en": "Breakout",
+   "nm_ko": "평균선 밀집 돌파",
+   "nm_en": "Average squeeze break",
+   "desc_ko": "5·20·60일 평균선이 한곳에 모였다가 거래량과 함께 위로 벗어나면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the 5, 20 and 60-day averages bunch together and price leaves upward on volume; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.455,
+     "own": 0.023,
+     "own_t": 0.1
+    },
+    "y2024_26": {
+     "m": 2.214,
+     "own": 1.775,
+     "own_t": 1.2
+    }
+   }
+  },
+  {
+   "id": "RETEST",
+   "family": "눌림",
+   "family_en": "Pullback",
+   "nm_ko": "돌파선 되밟기",
+   "nm_en": "Breakout retest",
+   "desc_ko": "반년 고점을 뚫은 뒤 그 가격까지 내려왔다가 지켜 내고 오르면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when after breaking a six-month high it dips back to that level, holds and closes up; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.786,
+     "own": -0.206,
+     "own_t": -0.67
+    },
+    "y2024_26": {
+     "m": 1.22,
+     "own": 0.426,
+     "own_t": 0.41
+    }
+   }
+  },
+  {
+   "id": "MOM_ACC",
+   "family": "모멘텀",
+   "family_en": "Momentum",
+   "nm_ko": "빨라지는 상승",
+   "nm_en": "Accelerating rise",
+   "desc_ko": "최근 석 달 성적이 그 전 석 달보다 가장 많이 좋아진 상위 10%이면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the last three months improved most over the prior three, top 10%; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.424,
+     "own": 0.05,
+     "own_t": 0.17
+    },
+    "y2024_26": {
+     "m": 5.387,
+     "own": 4.244,
+     "own_t": 2.75
+    }
+   }
+  },
+  {
+   "id": "PEER_MOM",
+   "family": "소식 전파",
+   "family_en": "News diffusion",
+   "nm_ko": "닮은 종목 따라가기",
+   "nm_en": "Look-alike momentum",
+   "desc_ko": "평소 함께 움직이는 열 종목이 반년 동안 크게 올랐는데 이 종목은 아직 덜 올랐으면 사서 최대 60거래일 들고 있는다",
+   "desc_en": "Buy when the ten stocks it usually moves with rose strongly in six months and it has lagged; hold up to 60 trading days",
+   "hold": 60,
+   "filter": "AI 점수 상위 20% · 변동성 안정",
+   "status": "new",
+   "round": 2,
+   "filler": true,
+   "evidence": {
+    "supported": false,
+    "seen_before_2010_16": false,
+    "y2010_16": {
+     "m": -0.656,
+     "own": -0.179,
+     "own_t": -0.7
+    },
+    "y2024_26": {
+     "m": 3.21,
+     "own": 1.419,
+     "own_t": 1.13
+    }
+   }
+  }
+ ],
+ "retired": [
+  {
+   "id": "VT_TREND",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -0.20%, 같은 거르개 무작위보다 -0.28% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -0.199,
+   "pooled_own": -0.284,
+   "cells_judged": 8,
+   "last_stats": {
+    "us": {
+     "n": 1350,
+     "m": 0.432,
+     "t": 0.69,
+     "hr": 0.464,
+     "pf": 1.25,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -1.352
+    },
+    "kr": {
+     "n": 569,
+     "m": -0.427,
+     "t": -0.35,
+     "hr": 0.404,
+     "pf": 1.39,
+     "g": "negative",
+     "h": 60,
+     "own": 1.132,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 1410,
+     "m": 0.398,
+     "t": 1.15,
+     "hr": 0.466,
+     "pf": 1.23,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.56
+    },
+    "cn": {
+     "n": 968,
+     "m": 1.58,
+     "t": 0.95,
+     "hr": 0.437,
+     "pf": 1.58,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.54
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "ICHIMOKU",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -0.25%, 같은 거르개 무작위보다 -0.46% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -0.246,
+   "pooled_own": -0.463,
+   "cells_judged": 8,
+   "last_stats": {
+    "us": {
+     "n": 283,
+     "m": 0.036,
+     "t": 0.02,
+     "hr": 0.491,
+     "pf": 1.04,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -1.721
+    },
+    "kr": {
+     "n": 167,
+     "m": -0.394,
+     "t": -0.16,
+     "hr": 0.449,
+     "pf": 1.16,
+     "g": "negative",
+     "h": 60,
+     "own": -0.206,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 260,
+     "m": 0.324,
+     "t": 0.41,
+     "hr": 0.423,
+     "pf": 1.45,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.593
+    },
+    "cn": {
+     "n": 284,
+     "m": 0.817,
+     "t": 0.49,
+     "hr": 0.454,
+     "pf": 1.37,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.593
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "LW_VOLBRK",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -0.02%, 같은 거르개 무작위보다 -0.20% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -0.024,
+   "pooled_own": -0.197,
+   "cells_judged": 8,
+   "last_stats": {
+    "us": {
+     "n": 1406,
+     "m": 1.885,
+     "t": 2.32,
+     "hr": 0.483,
+     "pf": 1.43,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.077
+    },
+    "kr": {
+     "n": 716,
+     "m": 0.006,
+     "t": 0.01,
+     "hr": 0.397,
+     "pf": 1.52,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 1.376
+    },
+    "jp": {
+     "n": 1289,
+     "m": 1.396,
+     "t": 2.77,
+     "hr": 0.474,
+     "pf": 1.42,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 0.395
+    },
+    "cn": {
+     "n": 1127,
+     "m": 1.68,
+     "t": 1.62,
+     "hr": 0.444,
+     "pf": 1.55,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -1.034
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "TR_PULLBACK",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -0.23%, 같은 거르개 무작위보다 -0.34% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -0.233,
+   "pooled_own": -0.341,
+   "cells_judged": 8,
+   "last_stats": {
+    "us": {
+     "n": 1323,
+     "m": 1.294,
+     "t": 1.43,
+     "hr": 0.478,
+     "pf": 1.34,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.574
+    },
+    "kr": {
+     "n": 540,
+     "m": -0.119,
+     "t": -0.12,
+     "hr": 0.383,
+     "pf": 1.58,
+     "g": "negative",
+     "h": 60,
+     "own": 1.307,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 1224,
+     "m": 0.925,
+     "t": 2.04,
+     "hr": 0.476,
+     "pf": 1.31,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.016
+    },
+    "cn": {
+     "n": 953,
+     "m": 0.479,
+     "t": 0.33,
+     "hr": 0.437,
+     "pf": 1.38,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -1.341
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "NR7_BREAK",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -0.08%, 같은 거르개 무작위보다 -0.25% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -0.077,
+   "pooled_own": -0.254,
+   "cells_judged": 8,
+   "last_stats": {
+    "us": {
+     "n": 1046,
+     "m": 1.274,
+     "t": 1.45,
+     "hr": 0.474,
+     "pf": 1.34,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.729
+    },
+    "kr": {
+     "n": 722,
+     "m": -1.314,
+     "t": -1.22,
+     "hr": 0.363,
+     "pf": 1.49,
+     "g": "negative",
+     "h": 60,
+     "own": 0.168,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 950,
+     "m": 0.59,
+     "t": 1.26,
+     "hr": 0.475,
+     "pf": 1.23,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.248
+    },
+    "cn": {
+     "n": 937,
+     "m": 2.905,
+     "t": 2.18,
+     "hr": 0.435,
+     "pf": 1.82,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 0.038
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "SOFT_RATE_BRK",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -0.15%, 같은 거르개 무작위보다 -0.64% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -0.155,
+   "pooled_own": -0.636,
+   "cells_judged": 6,
+   "last_stats": {
+    "us": {
+     "n": 56,
+     "m": 2.766,
+     "t": 0.43,
+     "hr": 0.429,
+     "pf": 1.79,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -1.405
+    },
+    "kr": {
+     "n": 4,
+     "m": -24.515,
+     "t": 0.0,
+     "hr": 0.0,
+     "g": "thin",
+     "h": 60,
+     "own": -26.414,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 16,
+     "m": -4.934,
+     "t": -1.23,
+     "hr": 0.438,
+     "pf": 0.59,
+     "g": "thin",
+     "h": 60,
+     "own": -5.746,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 3,
+     "m": -17.188,
+     "t": 0.0,
+     "hr": 0.0,
+     "g": "thin",
+     "h": 60,
+     "own": -23.522,
+     "st": "benched"
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "BANK_CURVE",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -0.31%, 같은 거르개 무작위보다 -0.72% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -0.309,
+   "pooled_own": -0.723,
+   "cells_judged": 8,
+   "last_stats": {
+    "us": {
+     "n": 101,
+     "m": 3.398,
+     "t": 2.07,
+     "hr": 0.673,
+     "pf": 1.25,
+     "g": "confirmed",
+     "h": 60,
+     "own": 1.189
+    },
+    "kr": {
+     "n": 41,
+     "m": 4.107,
+     "t": 1.85,
+     "hr": 0.659,
+     "pf": 1.37,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 2.823
+    },
+    "jp": {
+     "n": 175,
+     "m": 5.12,
+     "t": 2.46,
+     "hr": 0.68,
+     "pf": 1.48,
+     "g": "confirmed",
+     "h": 60,
+     "own": 3.698
+    },
+    "cn": {
+     "n": 134,
+     "m": -0.171,
+     "t": -0.06,
+     "hr": 0.515,
+     "pf": 0.91,
+     "g": "negative",
+     "h": 60,
+     "own": -1.092,
+     "st": "benched"
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "INS_RATE_LV",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -0.87%, 같은 거르개 무작위보다 -1.38% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -0.867,
+   "pooled_own": -1.38,
+   "cells_judged": 8,
+   "last_stats": {
+    "us": {
+     "n": 155,
+     "m": -0.718,
+     "t": -0.6,
+     "hr": 0.4,
+     "pf": 1.3,
+     "g": "negative",
+     "h": 60,
+     "own": -3.052,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 103,
+     "m": 4.447,
+     "t": 1.66,
+     "hr": 0.583,
+     "pf": 1.39,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 3.02
+    },
+    "jp": {
+     "n": 60,
+     "m": -0.191,
+     "t": -0.1,
+     "hr": 0.45,
+     "pf": 1.17,
+     "g": "negative",
+     "h": 60,
+     "own": -1.796,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 33,
+     "m": -6.615,
+     "t": -1.95,
+     "hr": 0.242,
+     "pf": 0.96,
+     "g": "negative",
+     "h": 60,
+     "own": -7.963,
+     "st": "benched"
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "UTIL_DEF",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -4.01%, 같은 거르개 무작위보다 -3.16% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -4.014,
+   "pooled_own": -3.156,
+   "cells_judged": 5,
+   "last_stats": {
+    "us": {
+     "n": 15,
+     "m": -5.498,
+     "t": -1.41,
+     "hr": 0.067,
+     "pf": 5.66,
+     "g": "thin",
+     "h": 60,
+     "own": -8.334,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 9,
+     "m": 2.159,
+     "t": 0.34,
+     "hr": 0.667,
+     "pf": 0.69,
+     "g": "thin",
+     "h": 60,
+     "own": 2.179
+    },
+    "jp": {
+     "n": 14,
+     "m": -7.915,
+     "t": -3.09,
+     "hr": 0.286,
+     "pf": 0.58,
+     "g": "thin",
+     "h": 60,
+     "own": -7.643,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 33,
+     "m": -6.579,
+     "t": -0.91,
+     "hr": 0.515,
+     "pf": 0.35,
+     "g": "negative",
+     "h": 60,
+     "own": -5.581,
+     "st": "benched"
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "STAPLE_DEF",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -0.41%, 같은 거르개 무작위보다 -0.65% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -0.413,
+   "pooled_own": -0.654,
+   "cells_judged": 8,
+   "last_stats": {
+    "us": {
+     "n": 19,
+     "m": -0.29,
+     "t": -0.06,
+     "hr": 0.474,
+     "pf": 1.07,
+     "g": "thin",
+     "h": 60,
+     "own": -7.147,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 41,
+     "m": -1.137,
+     "t": -0.16,
+     "hr": 0.39,
+     "pf": 1.43,
+     "g": "negative",
+     "h": 60,
+     "own": -3.954,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 43,
+     "m": -1.353,
+     "t": -0.47,
+     "hr": 0.442,
+     "pf": 0.98,
+     "g": "negative",
+     "h": 60,
+     "own": -2.582,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 12,
+     "m": -0.09,
+     "t": -0.02,
+     "hr": 0.417,
+     "pf": 1.38,
+     "g": "thin",
+     "h": 60,
+     "own": -1.706,
+     "st": "benched"
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "MED_STEADY",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -1.02%, 같은 거르개 무작위보다 -1.75% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -1.023,
+   "pooled_own": -1.748,
+   "cells_judged": 8,
+   "last_stats": {
+    "us": {
+     "n": 96,
+     "m": -2.925,
+     "t": -1.81,
+     "hr": 0.385,
+     "pf": 0.91,
+     "g": "negative",
+     "h": 60,
+     "own": -4.856,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 22,
+     "m": -10.978,
+     "t": -2.39,
+     "hr": 0.273,
+     "pf": 0.81,
+     "g": "thin",
+     "h": 60,
+     "own": -13.302,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 61,
+     "m": -5.467,
+     "t": -2.81,
+     "hr": 0.279,
+     "pf": 0.91,
+     "g": "negative",
+     "h": 60,
+     "own": -6.886,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 44,
+     "m": -6.434,
+     "t": -2.53,
+     "hr": 0.273,
+     "pf": 1.09,
+     "g": "negative",
+     "h": 60,
+     "own": -10.288,
+     "st": "benched"
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "REIT_RATE",
+   "reason": "네 시장·2003~2026 합친 평균이 시장보다 -1.94%, 같은 거르개 무작위보다 -2.23% — 둘 다 0 이하이고 새 보정도 통과 못 함",
+   "pooled_m": -1.942,
+   "pooled_own": -2.233,
+   "cells_judged": 5,
+   "last_stats": {
+    "us": {
+     "n": 62,
+     "m": -1.932,
+     "t": -1.29,
+     "hr": 0.403,
+     "pf": 0.93,
+     "g": "negative",
+     "h": 60,
+     "own": -3.787,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 3,
+     "m": -13.203,
+     "t": 0.0,
+     "hr": 0.333,
+     "pf": 0.52,
+     "g": "thin",
+     "h": 60,
+     "own": -8.026,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 19,
+     "m": -2.368,
+     "t": -0.62,
+     "hr": 0.421,
+     "pf": 0.89,
+     "g": "thin",
+     "h": 60,
+     "own": -4.904,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 9,
+     "m": -2.388,
+     "t": -0.34,
+     "hr": 0.333,
+     "pf": 1.47,
+     "g": "thin",
+     "h": 60,
+     "own": -3.384,
+     "st": "benched"
+    }
+   },
+   "round": 1
+  },
+  {
+   "id": "PSAR",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.08%",
+   "pooled_m": 0.139,
+   "pooled_own": -0.076,
+   "last_stats": {
+    "us": {
+     "n": 1091,
+     "m": 2.483,
+     "t": 2.21,
+     "hr": 0.488,
+     "pf": 1.5,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 0.387
+    },
+    "kr": {
+     "n": 795,
+     "m": -0.372,
+     "t": -0.36,
+     "hr": 0.387,
+     "pf": 1.51,
+     "g": "negative",
+     "h": 60,
+     "own": 0.881,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 952,
+     "m": 0.505,
+     "t": 1.17,
+     "hr": 0.462,
+     "pf": 1.28,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.412
+    },
+    "cn": {
+     "n": 1073,
+     "m": 3.375,
+     "t": 2.63,
+     "hr": 0.457,
+     "pf": 1.76,
+     "g": "confirmed",
+     "h": 60,
+     "own": 0.394
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가"
+   ]
+  },
+  {
+   "id": "MACD_X",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.20% / 2024~26 에 한국·일본 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.037,
+   "pooled_own": -0.2,
+   "last_stats": {
+    "us": {
+     "n": 772,
+     "m": 0.922,
+     "t": 1.01,
+     "hr": 0.461,
+     "pf": 1.34,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -1.151
+    },
+    "kr": {
+     "n": 767,
+     "m": -0.737,
+     "t": -0.63,
+     "hr": 0.398,
+     "pf": 1.39,
+     "g": "negative",
+     "h": 60,
+     "own": 0.848,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 655,
+     "m": -0.224,
+     "t": -0.33,
+     "hr": 0.434,
+     "pf": 1.26,
+     "g": "negative",
+     "h": 60,
+     "own": -1.135,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 956,
+     "m": 2.951,
+     "t": 2.17,
+     "hr": 0.422,
+     "pf": 1.94,
+     "g": "confirmed",
+     "h": 60,
+     "own": -0.514
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가",
+    "나"
+   ]
+  },
+  {
+   "id": "TURTLE20",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.11%",
+   "pooled_m": 0.036,
+   "pooled_own": -0.108,
+   "last_stats": {
+    "us": {
+     "n": 1011,
+     "m": 2.038,
+     "t": 2.09,
+     "hr": 0.482,
+     "pf": 1.48,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 0.082
+    },
+    "kr": {
+     "n": 503,
+     "m": -0.532,
+     "t": -0.43,
+     "hr": 0.392,
+     "pf": 1.45,
+     "g": "negative",
+     "h": 60,
+     "own": 0.86,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 901,
+     "m": 0.831,
+     "t": 1.98,
+     "hr": 0.476,
+     "pf": 1.28,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.161
+    },
+    "cn": {
+     "n": 772,
+     "m": 2.648,
+     "t": 2.09,
+     "hr": 0.427,
+     "pf": 1.84,
+     "g": "confirmed",
+     "h": 60,
+     "own": 0.118
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가"
+   ]
+  },
+  {
+   "id": "DUAL_THRUST",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.19%",
+   "pooled_m": 0.041,
+   "pooled_own": -0.185,
+   "last_stats": {
+    "us": {
+     "n": 1327,
+     "m": 2.601,
+     "t": 2.57,
+     "hr": 0.495,
+     "pf": 1.49,
+     "g": "confirmed",
+     "h": 60,
+     "own": 0.457
+    },
+    "kr": {
+     "n": 967,
+     "m": -0.25,
+     "t": -0.21,
+     "hr": 0.411,
+     "pf": 1.39,
+     "g": "negative",
+     "h": 60,
+     "own": 0.96,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 1172,
+     "m": 0.37,
+     "t": 0.81,
+     "hr": 0.46,
+     "pf": 1.26,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.28
+    },
+    "cn": {
+     "n": 1334,
+     "m": 2.273,
+     "t": 1.7,
+     "hr": 0.465,
+     "pf": 1.52,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.932
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가"
+   ]
+  },
+  {
+   "id": "HOLY_GRAIL",
+   "reason": "2024~26 에 한국·중국 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.794,
+   "pooled_own": 0.614,
+   "last_stats": {
+    "us": {
+     "n": 320,
+     "m": 3.498,
+     "t": 2.05,
+     "hr": 0.491,
+     "pf": 1.71,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 0.77
+    },
+    "kr": {
+     "n": 155,
+     "m": -3.795,
+     "t": -1.97,
+     "hr": 0.323,
+     "pf": 1.26,
+     "g": "negative",
+     "h": 60,
+     "own": -2.189,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 239,
+     "m": 2.756,
+     "t": 2.14,
+     "hr": 0.494,
+     "pf": 1.65,
+     "g": "confirmed",
+     "h": 60,
+     "own": 2.031
+    },
+    "cn": {
+     "n": 241,
+     "m": -0.671,
+     "t": -0.49,
+     "hr": 0.44,
+     "pf": 1.16,
+     "g": "negative",
+     "h": 60,
+     "own": -2.455,
+     "st": "benched"
+    }
+   },
+   "round": 2,
+   "rules": [
+    "나"
+   ]
+  },
+  {
+   "id": "ELDER_RAY",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.11%",
+   "pooled_m": 0.096,
+   "pooled_own": -0.111,
+   "last_stats": {
+    "us": {
+     "n": 1030,
+     "m": 1.756,
+     "t": 2.41,
+     "hr": 0.483,
+     "pf": 1.38,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.291
+    },
+    "kr": {
+     "n": 669,
+     "m": -0.244,
+     "t": -0.21,
+     "hr": 0.395,
+     "pf": 1.49,
+     "g": "negative",
+     "h": 60,
+     "own": 1.242,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 851,
+     "m": 0.966,
+     "t": 1.08,
+     "hr": 0.455,
+     "pf": 1.42,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 0.163
+    },
+    "cn": {
+     "n": 870,
+     "m": 2.044,
+     "t": 1.46,
+     "hr": 0.438,
+     "pf": 1.65,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.83
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가"
+   ]
+  },
+  {
+   "id": "HERD_REBOUND",
+   "reason": "2024~26 에 네 시장 모두 30번 미만이라 잴 수 없음",
+   "pooled_m": 4.353,
+   "pooled_own": 4.127,
+   "last_stats": {
+    "us": {
+     "n": 9,
+     "m": 8.279,
+     "t": 0.7,
+     "hr": 0.667,
+     "pf": 0.93,
+     "g": "thin",
+     "h": 60,
+     "own": 6.715
+    },
+    "kr": {
+     "n": 21,
+     "m": 14.133,
+     "t": 1.5,
+     "hr": 0.619,
+     "pf": 1.78,
+     "g": "thin",
+     "h": 60,
+     "own": 15.822
+    },
+    "jp": {
+     "n": 11,
+     "m": -4.609,
+     "t": -0.82,
+     "hr": 0.273,
+     "pf": 1.38,
+     "g": "thin",
+     "h": 60,
+     "own": -4.571,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 8,
+     "m": 9.288,
+     "t": 1.2,
+     "hr": 0.375,
+     "pf": 6.47,
+     "g": "thin",
+     "h": 60,
+     "own": 7.349
+    }
+   },
+   "round": 2,
+   "rules": [
+    "다"
+   ]
+  },
+  {
+   "id": "BB_LOW",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.26% / 2024~26 에 한국·일본 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.081,
+   "pooled_own": -0.26,
+   "last_stats": {
+    "us": {
+     "n": 69,
+     "m": 1.723,
+     "t": 0.56,
+     "hr": 0.449,
+     "pf": 1.57,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 0.407
+    },
+    "kr": {
+     "n": 102,
+     "m": -2.57,
+     "t": -0.85,
+     "hr": 0.382,
+     "pf": 1.19,
+     "g": "negative",
+     "h": 60,
+     "own": -2.484,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 57,
+     "m": -3.633,
+     "t": -1.9,
+     "hr": 0.351,
+     "pf": 0.94,
+     "g": "negative",
+     "h": 60,
+     "own": -4.696,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 96,
+     "m": 0.509,
+     "t": 0.18,
+     "hr": 0.385,
+     "pf": 1.72,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -2.846
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가",
+    "나"
+   ]
+  },
+  {
+   "id": "HA_REV",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.12%",
+   "pooled_m": 0.029,
+   "pooled_own": -0.117,
+   "last_stats": {
+    "us": {
+     "n": 1354,
+     "m": 1.917,
+     "t": 2.03,
+     "hr": 0.479,
+     "pf": 1.45,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.069
+    },
+    "kr": {
+     "n": 696,
+     "m": -0.062,
+     "t": -0.06,
+     "hr": 0.395,
+     "pf": 1.52,
+     "g": "negative",
+     "h": 60,
+     "own": 1.079,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 1167,
+     "m": 1.97,
+     "t": 2.77,
+     "hr": 0.492,
+     "pf": 1.47,
+     "g": "confirmed",
+     "h": 60,
+     "own": 1.166
+    },
+    "cn": {
+     "n": 954,
+     "m": 1.591,
+     "t": 1.25,
+     "hr": 0.456,
+     "pf": 1.47,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.675
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가"
+   ]
+  },
+  {
+   "id": "STOCH_CROSS",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.18% / 2024~26 에 한국·일본 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.04,
+   "pooled_own": -0.176,
+   "last_stats": {
+    "us": {
+     "n": 893,
+     "m": 2.265,
+     "t": 1.61,
+     "hr": 0.465,
+     "pf": 1.59,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 0.235
+    },
+    "kr": {
+     "n": 445,
+     "m": -1.254,
+     "t": -0.81,
+     "hr": 0.387,
+     "pf": 1.36,
+     "g": "negative",
+     "h": 60,
+     "own": 0.033,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 778,
+     "m": -0.744,
+     "t": -1.58,
+     "hr": 0.446,
+     "pf": 1.08,
+     "g": "negative",
+     "h": 60,
+     "own": -1.229,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 803,
+     "m": 2.71,
+     "t": 1.44,
+     "hr": 0.43,
+     "pf": 1.8,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 0.241
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가",
+    "나"
+   ]
+  },
+  {
+   "id": "WILLR",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.21%",
+   "pooled_m": 0.042,
+   "pooled_own": -0.212,
+   "last_stats": {
+    "us": {
+     "n": 1166,
+     "m": 1.479,
+     "t": 1.52,
+     "hr": 0.473,
+     "pf": 1.38,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.601
+    },
+    "kr": {
+     "n": 967,
+     "m": -1.028,
+     "t": -1.1,
+     "hr": 0.383,
+     "pf": 1.43,
+     "g": "negative",
+     "h": 60,
+     "own": -0.221,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 983,
+     "m": 0.086,
+     "t": 0.19,
+     "hr": 0.448,
+     "pf": 1.25,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.627
+    },
+    "cn": {
+     "n": 1184,
+     "m": 2.76,
+     "t": 2.18,
+     "hr": 0.446,
+     "pf": 1.71,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.69
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가"
+   ]
+  },
+  {
+   "id": "CCI_REV",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.22% / 2024~26 에 한국·일본 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.009,
+   "pooled_own": -0.221,
+   "last_stats": {
+    "us": {
+     "n": 958,
+     "m": 0.791,
+     "t": 0.89,
+     "hr": 0.469,
+     "pf": 1.27,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -1.177
+    },
+    "kr": {
+     "n": 819,
+     "m": -1.675,
+     "t": -1.54,
+     "hr": 0.381,
+     "pf": 1.32,
+     "g": "negative",
+     "h": 60,
+     "own": -0.54,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 765,
+     "m": -0.325,
+     "t": -0.54,
+     "hr": 0.448,
+     "pf": 1.16,
+     "g": "negative",
+     "h": 60,
+     "own": -0.888,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 1040,
+     "m": 3.94,
+     "t": 2.29,
+     "hr": 0.455,
+     "pf": 1.85,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 0.426
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가",
+    "나"
+   ]
+  },
+  {
+   "id": "VOL_REVERT",
+   "reason": "2024~26 에 네 시장 모두 30번 미만이라 잴 수 없음",
+   "pooled_m": 0.702,
+   "pooled_own": 0.53,
+   "last_stats": {
+    "us": {
+     "n": 11,
+     "m": 27.557,
+     "t": 2.65,
+     "hr": 0.818,
+     "pf": 4.85,
+     "g": "thin",
+     "h": 60,
+     "own": 24.462
+    },
+    "kr": {
+     "n": 7,
+     "m": 13.032,
+     "t": 1.4,
+     "hr": 0.714,
+     "pf": 1.17,
+     "g": "thin",
+     "h": 60,
+     "own": 17.153
+    },
+    "jp": {
+     "n": 8,
+     "m": -10.62,
+     "t": -2.86,
+     "hr": 0.125,
+     "pf": 0.72,
+     "g": "thin",
+     "h": 60,
+     "own": -10.625,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 5,
+     "m": -7.406,
+     "t": -2.83,
+     "hr": 0.2,
+     "pf": 0.82,
+     "g": "thin",
+     "h": 60,
+     "own": -11.175,
+     "st": "benched"
+    }
+   },
+   "round": 2,
+   "rules": [
+    "다"
+   ]
+  },
+  {
+   "id": "MACD_DIV",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.08% / 2024~26 에 한국·일본 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.135,
+   "pooled_own": -0.08,
+   "last_stats": {
+    "us": {
+     "n": 536,
+     "m": 0.938,
+     "t": 1.3,
+     "hr": 0.466,
+     "pf": 1.34,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -1.107
+    },
+    "kr": {
+     "n": 459,
+     "m": -0.652,
+     "t": -0.42,
+     "hr": 0.388,
+     "pf": 1.46,
+     "g": "negative",
+     "h": 60,
+     "own": 0.516,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 455,
+     "m": -1.167,
+     "t": -1.83,
+     "hr": 0.407,
+     "pf": 1.17,
+     "g": "negative",
+     "h": 60,
+     "own": -2.041,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 653,
+     "m": 4.146,
+     "t": 2.1,
+     "hr": 0.433,
+     "pf": 2.09,
+     "g": "confirmed",
+     "h": 60,
+     "own": 1.111
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가",
+    "나"
+   ]
+  },
+  {
+   "id": "NR4_INSIDE",
+   "reason": "2003~2026 네 시장 평균이 같은 날 무작위보다 -0.11% / 2024~26 에 한국·중국 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.057,
+   "pooled_own": -0.107,
+   "last_stats": {
+    "us": {
+     "n": 679,
+     "m": 2.237,
+     "t": 2.37,
+     "hr": 0.485,
+     "pf": 1.5,
+     "g": "confirmed",
+     "h": 60,
+     "own": -0.124
+    },
+    "kr": {
+     "n": 449,
+     "m": -0.653,
+     "t": -0.45,
+     "hr": 0.372,
+     "pf": 1.56,
+     "g": "negative",
+     "h": 60,
+     "own": 0.788,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 601,
+     "m": 1.695,
+     "t": 2.61,
+     "hr": 0.499,
+     "pf": 1.37,
+     "g": "confirmed",
+     "h": 60,
+     "own": 0.831
+    },
+    "cn": {
+     "n": 535,
+     "m": -0.151,
+     "t": -0.09,
+     "hr": 0.404,
+     "pf": 1.45,
+     "g": "negative",
+     "h": 60,
+     "own": -2.879,
+     "st": "benched"
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가",
+    "나"
+   ]
+  },
+  {
+   "id": "BIO_DRYUP",
+   "reason": "2003~2026 네 시장 평균이 시장보다 -0.68% / 2024~26 에 네 시장 모두 30번 미만이라 잴 수 없음",
+   "pooled_m": -0.676,
+   "pooled_own": 0.074,
+   "last_stats": {
+    "us": {
+     "n": 2,
+     "m": 112.803,
+     "t": 0.0,
+     "hr": 1.0,
+     "g": "thin",
+     "h": 60,
+     "own": 118.765
+    },
+    "kr": {
+     "n": 28,
+     "m": 7.2,
+     "t": 0.89,
+     "hr": 0.464,
+     "pf": 1.69,
+     "g": "thin",
+     "h": 60,
+     "own": 4.334
+    },
+    "jp": {
+     "n": 6,
+     "m": 1.177,
+     "t": 0.1,
+     "hr": 0.5,
+     "pf": 1.1,
+     "g": "thin",
+     "h": 60,
+     "own": -4.152
+    },
+    "cn": {
+     "n": 13,
+     "m": -9.941,
+     "t": -1.95,
+     "hr": 0.308,
+     "pf": 0.79,
+     "g": "thin",
+     "h": 60,
+     "own": -11.681,
+     "st": "benched"
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가",
+    "다"
+   ]
+  },
+  {
+   "id": "CYC_BREADTH",
+   "reason": "2024~26 에 미국·일본 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.768,
+   "pooled_own": 0.313,
+   "last_stats": {
+    "us": {
+     "n": 69,
+     "m": -5.987,
+     "t": -2.54,
+     "hr": 0.246,
+     "pf": 1.2,
+     "g": "negative",
+     "h": 60,
+     "own": -5.289,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 51,
+     "m": 8.808,
+     "t": 2.43,
+     "hr": 0.588,
+     "pf": 1.89,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 5.206
+    },
+    "jp": {
+     "n": 99,
+     "m": -0.683,
+     "t": -0.42,
+     "hr": 0.444,
+     "pf": 1.11,
+     "g": "negative",
+     "h": 60,
+     "own": -2.729,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 42,
+     "m": 3.651,
+     "t": 0.68,
+     "hr": 0.5,
+     "pf": 1.49,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 1.299
+    }
+   },
+   "round": 2,
+   "rules": [
+    "나"
+   ]
+  },
+  {
+   "id": "MAT_COPPER",
+   "reason": "2024~26 에 미국·한국·일본 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.79,
+   "pooled_own": 0.366,
+   "last_stats": {
+    "us": {
+     "n": 52,
+     "m": -1.523,
+     "t": -0.49,
+     "hr": 0.423,
+     "pf": 1.08,
+     "g": "negative",
+     "h": 60,
+     "own": -3.153,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 65,
+     "m": -4.817,
+     "t": -1.55,
+     "hr": 0.246,
+     "pf": 1.79,
+     "g": "negative",
+     "h": 60,
+     "own": -5.54,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 99,
+     "m": -3.513,
+     "t": -1.54,
+     "hr": 0.323,
+     "pf": 1.02,
+     "g": "negative",
+     "h": 60,
+     "own": -4.806,
+     "st": "avoid"
+    },
+    "cn": {
+     "n": 126,
+     "m": 10.207,
+     "t": 1.04,
+     "hr": 0.476,
+     "pf": 2.58,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 7.482
+    }
+   },
+   "round": 2,
+   "rules": [
+    "나"
+   ]
+  },
+  {
+   "id": "VOL_QUIET",
+   "reason": "2024~26 에 미국·한국·일본 에서 마이너스인데 근거 없음",
+   "pooled_m": 1.254,
+   "pooled_own": 1.063,
+   "last_stats": {
+    "us": {
+     "n": 313,
+     "m": -0.084,
+     "t": -0.07,
+     "hr": 0.473,
+     "pf": 1.1,
+     "g": "negative",
+     "h": 60,
+     "own": -2.162,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 180,
+     "m": -0.238,
+     "t": -0.13,
+     "hr": 0.422,
+     "pf": 1.33,
+     "g": "negative",
+     "h": 60,
+     "own": 1.005,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 367,
+     "m": -0.334,
+     "t": -0.37,
+     "hr": 0.474,
+     "pf": 1.04,
+     "g": "negative",
+     "h": 60,
+     "own": -0.629,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 266,
+     "m": 8.169,
+     "t": 1.78,
+     "hr": 0.47,
+     "pf": 2.65,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 5.841
+    }
+   },
+   "round": 2,
+   "rules": [
+    "나"
+   ]
+  },
+  {
+   "id": "DRIFT_WAIT",
+   "reason": "2024~26 에 네 시장 모두 30번 미만이라 잴 수 없음",
+   "pooled_m": 2.739,
+   "pooled_own": 2.876,
+   "last_stats": {
+    "us": {
+     "n": 23,
+     "m": -3.058,
+     "t": -0.89,
+     "hr": 0.391,
+     "pf": 1.03,
+     "g": "thin",
+     "h": 60,
+     "own": -3.869,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 18,
+     "m": 15.819,
+     "t": 1.59,
+     "hr": 0.444,
+     "pf": 4.16,
+     "g": "thin",
+     "h": 60,
+     "own": 17.039
+    },
+    "jp": {
+     "n": 23,
+     "m": 8.883,
+     "t": 2.46,
+     "hr": 0.522,
+     "pf": 2.48,
+     "g": "thin",
+     "h": 60,
+     "own": 9.005
+    },
+    "cn": {
+     "n": 7,
+     "m": 2.412,
+     "t": 0.28,
+     "hr": 0.429,
+     "pf": 1.59,
+     "g": "thin",
+     "h": 60,
+     "own": -1.106
+    }
+   },
+   "round": 2,
+   "rules": [
+    "다"
+   ]
+  },
+  {
+   "id": "TIGHT3W",
+   "reason": "2024~26 에 한국·중국 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.212,
+   "pooled_own": 0.124,
+   "last_stats": {
+    "us": {
+     "n": 441,
+     "m": 2.744,
+     "t": 2.37,
+     "hr": 0.492,
+     "pf": 1.56,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": -0.421
+    },
+    "kr": {
+     "n": 96,
+     "m": -3.442,
+     "t": -1.91,
+     "hr": 0.302,
+     "pf": 1.47,
+     "g": "negative",
+     "h": 60,
+     "own": -2.786,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 392,
+     "m": 2.334,
+     "t": 2.69,
+     "hr": 0.523,
+     "pf": 1.35,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 1.788
+    },
+    "cn": {
+     "n": 183,
+     "m": -1.502,
+     "t": -0.69,
+     "hr": 0.377,
+     "pf": 1.37,
+     "g": "negative",
+     "h": 60,
+     "own": -2.229,
+     "st": "benched"
+    }
+   },
+   "round": 2,
+   "rules": [
+    "나"
+   ]
+  },
+  {
+   "id": "SOLDIERS3",
+   "reason": "2024~26 에 미국·일본 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.416,
+   "pooled_own": 0.321,
+   "last_stats": {
+    "us": {
+     "n": 133,
+     "m": -1.123,
+     "t": -0.6,
+     "hr": 0.398,
+     "pf": 1.26,
+     "g": "negative",
+     "h": 40,
+     "own": -2.216,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 116,
+     "m": 0.731,
+     "t": 0.45,
+     "hr": 0.457,
+     "pf": 1.31,
+     "g": "unconfirmed",
+     "h": 40,
+     "own": -0.353
+    },
+    "jp": {
+     "n": 85,
+     "m": -0.602,
+     "t": -0.26,
+     "hr": 0.447,
+     "pf": 1.12,
+     "g": "negative",
+     "h": 40,
+     "own": 0.275,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 163,
+     "m": 3.293,
+     "t": 2.16,
+     "hr": 0.497,
+     "pf": 1.74,
+     "g": "unconfirmed",
+     "h": 40,
+     "own": 1.142
+    }
+   },
+   "round": 2,
+   "rules": [
+    "나"
+   ]
+  },
+  {
+   "id": "FIRST_PULL",
+   "reason": "2003~2026 네 시장 평균이 시장보다 -0.07% · 같은 날 무작위보다 -0.00% / 2024~26 에 한국·일본·중국 에서 마이너스인데 근거 없음",
+   "pooled_m": -0.069,
+   "pooled_own": -0.0,
+   "last_stats": {
+    "us": {
+     "n": 74,
+     "m": 6.997,
+     "t": 2.36,
+     "hr": 0.554,
+     "pf": 2.1,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 4.869
+    },
+    "kr": {
+     "n": 33,
+     "m": -4.453,
+     "t": -2.07,
+     "hr": 0.303,
+     "pf": 1.17,
+     "g": "negative",
+     "h": 60,
+     "own": -3.506,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 62,
+     "m": -1.131,
+     "t": -0.67,
+     "hr": 0.419,
+     "pf": 1.13,
+     "g": "negative",
+     "h": 60,
+     "own": -1.787,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 42,
+     "m": -3.205,
+     "t": -1.18,
+     "hr": 0.452,
+     "pf": 0.66,
+     "g": "negative",
+     "h": 60,
+     "own": -2.821,
+     "st": "benched"
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가",
+    "나"
+   ]
+  },
+  {
+   "id": "MONTHEND_LOSER",
+   "reason": "2003~2026 네 시장 평균이 시장보다 -0.15% · 같은 날 무작위보다 -0.07% / 2024~26 에 한국·중국 에서 마이너스인데 근거 없음",
+   "pooled_m": -0.145,
+   "pooled_own": -0.073,
+   "last_stats": {
+    "us": {
+     "n": 378,
+     "m": 0.507,
+     "t": 0.35,
+     "hr": 0.476,
+     "pf": 1.22,
+     "g": "unconfirmed",
+     "h": 20,
+     "own": -0.18
+    },
+    "kr": {
+     "n": 150,
+     "m": -0.67,
+     "t": -0.35,
+     "hr": 0.4,
+     "pf": 1.35,
+     "g": "negative",
+     "h": 20,
+     "own": -0.203,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 352,
+     "m": 1.14,
+     "t": 0.67,
+     "hr": 0.469,
+     "pf": 1.43,
+     "g": "unconfirmed",
+     "h": 20,
+     "own": 0.438
+    },
+    "cn": {
+     "n": 398,
+     "m": -0.471,
+     "t": -0.35,
+     "hr": 0.412,
+     "pf": 1.29,
+     "g": "negative",
+     "h": 20,
+     "own": -1.633,
+     "st": "benched"
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가",
+    "나"
+   ]
+  },
+  {
+   "id": "GOLDEN_X",
+   "reason": "2024~26 에 일본·중국 에서 마이너스인데 근거 없음",
+   "pooled_m": 0.597,
+   "pooled_own": 0.734,
+   "last_stats": {
+    "us": {
+     "n": 79,
+     "m": 7.264,
+     "t": 2.43,
+     "hr": 0.557,
+     "pf": 1.98,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 5.005
+    },
+    "kr": {
+     "n": 37,
+     "m": 0.841,
+     "t": 0.25,
+     "hr": 0.351,
+     "pf": 2.04,
+     "g": "unconfirmed",
+     "h": 60,
+     "own": 2.497
+    },
+    "jp": {
+     "n": 63,
+     "m": -0.628,
+     "t": -0.42,
+     "hr": 0.429,
+     "pf": 1.2,
+     "g": "negative",
+     "h": 60,
+     "own": -0.909,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 46,
+     "m": -0.942,
+     "t": -0.31,
+     "hr": 0.435,
+     "pf": 1.14,
+     "g": "negative",
+     "h": 60,
+     "own": -2.124,
+     "st": "benched"
+    }
+   },
+   "round": 2,
+   "rules": [
+    "나"
+   ]
+  },
+  {
+   "id": "RISKOFF_LOWBETA",
+   "reason": "2003~2026 네 시장 평균이 시장보다 -0.96% · 같은 날 무작위보다 -0.84% / 2024~26 에 미국·한국·일본·중국 에서 마이너스인데 근거 없음",
+   "pooled_m": -0.96,
+   "pooled_own": -0.835,
+   "last_stats": {
+    "us": {
+     "n": 59,
+     "m": -0.536,
+     "t": -0.35,
+     "hr": 0.424,
+     "pf": 1.19,
+     "g": "negative",
+     "h": 40,
+     "own": -2.973,
+     "st": "benched"
+    },
+    "kr": {
+     "n": 220,
+     "m": -3.019,
+     "t": -1.18,
+     "hr": 0.386,
+     "pf": 0.88,
+     "g": "negative",
+     "h": 40,
+     "own": -1.614,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 136,
+     "m": -1.322,
+     "t": -1.41,
+     "hr": 0.449,
+     "pf": 0.86,
+     "g": "negative",
+     "h": 40,
+     "own": -2.544,
+     "st": "benched"
+    },
+    "cn": {
+     "n": 235,
+     "m": -2.483,
+     "t": -1.71,
+     "hr": 0.4,
+     "pf": 0.72,
+     "g": "negative",
+     "h": 40,
+     "own": -4.135,
+     "st": "benched"
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가",
+    "나"
+   ]
+  },
+  {
+   "id": "GAPDN_REV",
+   "reason": "2003~2026 네 시장 평균이 시장보다 -0.26% · 같은 날 무작위보다 -0.17%",
+   "pooled_m": -0.264,
+   "pooled_own": -0.174,
+   "last_stats": {
+    "us": {
+     "n": 388,
+     "m": 1.09,
+     "t": 0.53,
+     "hr": 0.508,
+     "pf": 1.17,
+     "g": "unconfirmed",
+     "h": 20,
+     "own": 0.286
+    },
+    "kr": {
+     "n": 214,
+     "m": -1.235,
+     "t": -0.9,
+     "hr": 0.402,
+     "pf": 1.2,
+     "g": "negative",
+     "h": 20,
+     "own": -1.862,
+     "st": "benched"
+    },
+    "jp": {
+     "n": 570,
+     "m": 1.532,
+     "t": 0.74,
+     "hr": 0.544,
+     "pf": 1.15,
+     "g": "unconfirmed",
+     "h": 20,
+     "own": 0.106
+    },
+    "cn": {
+     "n": 157,
+     "m": 0.975,
+     "t": 0.2,
+     "hr": 0.484,
+     "pf": 1.2,
+     "g": "unconfirmed",
+     "h": 20,
+     "own": -0.37
+    }
+   },
+   "round": 2,
+   "rules": [
+    "가"
+   ]
+  }
+ ]
+}

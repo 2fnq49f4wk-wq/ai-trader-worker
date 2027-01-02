@@ -94,3 +94,5 @@ FCF 마진 -{n}%	FCF margin -{n}%
 실전	Live
 기록만	Recording only
 날짜별 수익	P&L by date
+종합 판단 순위 상위 {n}% · 비중 {n}% · 매매법 AI 순위 교체 · 간격 {n}%	Composite rank top {n}% · weight {n}% · AI rank rotation · spread {n}%
+종합 판단 순위 상위 {n}% · 비중 {n}% · 매매법 AI 순위 교체	Composite rank top {n}% · weight {n}% · AI rank rotation

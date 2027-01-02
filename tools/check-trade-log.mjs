@@ -14,7 +14,8 @@ globalThis.window = {}; globalThis.localStorage = { getItem: () => null };
 globalThis.document = { getElementById: id => els[id] || (els[id] = mk()), querySelector: () => null, createElement: mk };
 new Function(J)(); const T = window.luxTrades, now = Date.now(), D = 864e5;
 const why = (side, reason) => T.why({ side, reason });
-ok(why("BUY", "[COMP][COMP] COMPOSITE 순위 상위 5% · 승률 50%") === "AI 종합 순위 상위 5%", "종합 AI 매수 이유");
+ok(why("BUY", "[COMP][COMP] COMPOSITE 순위 상위 5% · 승률 50%") === "매매법: AI 순위 교체 (상위 5%)", "종합 AI 매수 이유 = 매매법 이름(예전 기록도)");   // [V33.1069] 사용자 지시: AI 가 순위로 고른 것도 매매법으로 부른다
+ok(why("BUY", "[COMP] COMPOSITE 순위 상위 4% · 승률 50% · 매매법 급락 되돌림 · 20거래일 (2027-01-04)") === "매매법: 급락 되돌림" && why("BUY", "[COMP] COMPOSITE 순위 상위 4% · 승률 50% · 매매법 AI 순위 교체 (2027-01-04)") === "매매법: AI 순위 교체 (상위 4%)", "신호로 산 것은 그 매매법 이름 · 아니면 AI 순위 교체");
 ok(why("SELL", "[TREND] TIME-STOP 7d -1% #entry=OMNI_Q") === "7일 동안 기대만큼 안 움직여 정리", "시간 정리 이유");
 ok(why("SELL", "[TREND] TRAIL 1.4% (peak +7%) #entry=SC_STOP") === "오른 뒤 되밀려 이익 지키기", "이유는 #entry 꼬리표에 속지 않는다");
 ok(why("BUY", "NEW_RULE_X") === "기타 규칙", "모르는 이유는 지어내지 않는다");
