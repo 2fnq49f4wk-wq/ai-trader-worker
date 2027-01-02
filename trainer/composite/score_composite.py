@@ -54,24 +54,24 @@ def main():
     for g, heads in uq["heads"].items():
         sub = closed_only(df[df.grp == g], g); print("  [채점일]", g, coverage_note(sub), flush=True)
         cnt = sub.groupby("date").size(); good = cnt[cnt >= 0.8 * cnt.tail(60).median()].index   # [V33.980] 끝날 원천이 비면(야후 null 봉) 그 날 빼고 — 종전: 알트가 한국 채권 3종만 남은 날을 '마지막 날'로 채점
-        sub = sub[sub.date <= good.max()]; days = np.sort(sub.date.unique()); last = days[-1]; x = sub[sub.date == last].copy()
-        for h, spec in heads.items():                      # UQ 머리(평활 = 최근 sm 거래일 순위 평균 → 재순위)
-            sm = int(spec.get("smooth", 1)); xs = sub[sub.date.isin(days[-sm:])]; acc = pd.Series(0.0, index=xs.index)
-            for mb in spec["members"]:
-                p = pd.Series(sum(b.predict(xs[uq["cols"][mb]].values) for b in UB[mb]), index=xs.index); acc += p.groupby(xs.date).rank(pct=True)
-            r = acc.groupby(xs.date).rank(pct=True).groupby(xs.sym).mean()
-            x["uq_" + h] = r.reindex(x.sym.values).rank(pct=True).values
-        P = common.panel(g, years=2); P = {k: v.loc[:last].iloc[-420:] for k, v in P.items()}   # [V33.980] UQ 와 같은 채점일까지만(빈 끝날 행 제외)   # OMNI 대용: 최근 420거래일만
+        sub = sub[sub.date <= good.max()]; days = np.sort(sub.date.unique()); last = days[-1]
+        P_all = common.panel(g, years=2); P = {k: v.loc[:last].iloc[-420:] for k, v in P_all.items()}   # [V33.980] UQ 와 같은 채점일까지만(빈 끝날 행 제외)   # OMNI 대용: 최근 420거래일만
         D = omq_core.ohlcv(P); names = json.load(open(os.path.join(HERE, "models", "omq_%s_cols.json" % g)))
-        X, nm = omq_core.zoo(D, set(names)); X = X[-1][:, [nm.index(n) for n in names]] if set(names) <= set(nm) else None
-        if X is not None:
-            om = pd.Series(lb("models/omq_%s.txt.gz" % g, HERE).predict(X), index=D["close"].columns).rank(pct=True)
-            x["omq"] = om.reindex(x.sym.values).values
-        else: x["omq"] = 0.5
-        x["gc"] = rec["gc"][g]
-        for c in rec["cols"]:
-            if c not in x.columns: x[c] = x.get("raw_" + c[4:], np.nan) if c.startswith("raw_") else np.nan
-        sc = sum(b.predict(x[rec["cols"]].values.astype(np.float32)) for b in MB) / len(MB)
+        X, nm = omq_core.zoo(D, set(names)); X = X[:, :, [nm.index(n) for n in names]] if set(names) <= set(nm) else None; OM = lb("models/omq_%s.txt.gz" % g, HERE)
+        def score_day(d):   # [V33.1067] 채점일 하루의 피처 표와 메타 점수 — 결합 그림자 책이 지난 날도 같은 식으로 채점한다
+            x = sub[sub.date == d].copy(); i = int(np.searchsorted(days, d)); xd = D["close"].index.get_loc(pd.Timestamp(d))
+            for h, spec in heads.items():                      # UQ 머리(평활 = 최근 sm 거래일 순위 평균 → 재순위)
+                sm = int(spec.get("smooth", 1)); xs = sub[sub.date.isin(days[max(0, i + 1 - sm):i + 1])]; acc = pd.Series(0.0, index=xs.index)
+                for mb in spec["members"]:
+                    p = pd.Series(sum(b.predict(xs[uq["cols"][mb]].values) for b in UB[mb]), index=xs.index); acc += p.groupby(xs.date).rank(pct=True)
+                r = acc.groupby(xs.date).rank(pct=True).groupby(xs.sym).mean()
+                x["uq_" + h] = r.reindex(x.sym.values).rank(pct=True).values
+            x["omq"] = pd.Series(OM.predict(X[xd]), index=D["close"].columns).rank(pct=True).reindex(x.sym.values).values if X is not None else 0.5
+            x["gc"] = rec["gc"][g]
+            for c in rec["cols"]:
+                if c not in x.columns: x[c] = x.get("raw_" + c[4:], np.nan) if c.startswith("raw_") else np.nan
+            return x, sum(b.predict(x[rec["cols"]].values.astype(np.float32)) for b in MB) / len(MB)
+        x, sc = score_day(last)
         q = pd.Series(sc, index=x.sym.values).rank(pct=True); C = rec["cal"][g]
         lon = False   # 이 시장에 장기 판단이 들어갔는가
         if rec1 is not None and g in recL["cal"]:
@@ -95,6 +95,16 @@ def main():
                   "p": round(float(pwin[q.index.get_loc(s)]), 3), "e5": round(float(e5[q.index.get_loc(s)]) * 100, 3),
                   "radj": round(float(e5[q.index.get_loc(s)] / max(1e-3, vol[q.index.get_loc(s)])), 3)} for s in top],
                   "scores": {s: round(float(v), 4) for s, v in q.items()}, "long": lon, "news_weight": nw, "news_days": nd}
+        if lon:   # [V33.1067] AI 순위 + 매매법 결합 — 실패하면 pb 칸이 없고 서버는 지금 방식 그대로
+            try:
+                import pb_hybrid
+                def day_q(d):
+                    xx, ss = (x, sc) if d == last else score_day(d); return xx, pd.Series(c1_score.c1_scores(xx, ss, rec1)[g]).reindex(xx.sym.values)
+                pb = pb_hybrid.replay(g, [d for d in days if d in good], day_q, omq_core.ohlcv({k: v.loc[:last] for k, v in P_all.items()}), NB, lambda xx: mkt_risk(xx, rec["exposure"]["norm_vol"][g])["b"] if g in rec["exposure"]["norm_vol"] else None)
+                for s, z in pb["pick"].items(): j = q.index.get_loc(s); z.update(q=round(float(q[s]), 4), p=round(float(pwin[j]), 3), e5=round(float(e5[j]) * 100, 3))
+                for s in pb["pick"]: out[g]["vol"][s] = round(float(vs[s]), 5) if vs[s] == vs[s] else out[g]["vol"].get(s, 0)
+                out[g]["pb"] = pb; print("  [결합]", g, "켬" if pb["on"] else "끔", "지난 %d일 %+.1f%%p" % (pb["days"], pb["edge"]), "· 이어 굴린 날", pb["replayed"], "· 신호", list(pb["pick"])[:6], "%.0fs" % pb.pop("sec"), flush=True)
+            except Exception as e: print("  [결합] %s → 지금 방식" % g, repr(e)[:200], flush=True)
     tot = {g: sum(b["w"] for b in out[g]["buy"]) for g in out}
     json.dump({"model": "composite-v1", "scoredAt": int(time.time() * 1000), "targetExposure": tot, "markets": out, "shadow": {"c1": shadow}}, open(os.path.join(HERE, "composite_latest.json"), "w"), ensure_ascii=False)
     print("  [장기 추가 · V1 과 겹침]", {g: (v["day"], len(set(v["c1"][:v["k"]]) & set(v["v1"][:v["k"]])), v["k"]) for g, v in shadow.items()}, flush=True)

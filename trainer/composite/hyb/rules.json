@@ -1,0 +1,64 @@
+{
+ "version": "hyb66",
+ "made": "2027-01-02",
+ "pool": "AI 상위 3K 안에서 뜬 신호만 기록 · 쓸 때는 상위 2K",
+ "recent_days": 3,
+ "tilt": 1.25,
+ "stop_pct": 15,
+ "rules": {
+  "P1": {
+   "ko": "오름세 눌림",
+   "en": "Uptrend Pullback",
+   "hold": 40,
+   "rule": "종가>50일선>200일선 · RSI2 ≤ 30 · 20일 고점 대비 −4~−15%"
+  },
+  "P5": {
+   "ko": "마른 조정",
+   "en": "Dry Pullback",
+   "hold": 40,
+   "rule": "5일 −8~0% · 5일 거래량 ≤ 60일 평균의 90% · 종가>50일선 · 60일 +20% 이상"
+  },
+  "P6": {
+   "ko": "급락 되돌림",
+   "en": "Sharp Drop Rebound",
+   "hold": 20,
+   "rule": "5일 수익이 시장 평균보다 8%p 이상 낮음"
+  },
+  "IBS_LOW": {
+   "ko": "저가권 마감",
+   "en": "Low Close Reversal",
+   "hold": 10,
+   "rule": "저장소 strategy_catalog 의 IBS_LOW 그대로"
+  }
+ },
+ "switch": {
+  "SW1": "시장×매매법: 지난 짝 초과(네 시장 합으로 24개월 무게 수축) > 0",
+  "SW2": "그림자 결합 책 − 그림자 기준 책, 지난 252거래일 합 > 0 (기록 126일 미만이면 끔)"
+ },
+ "sw1_now": {
+  "us": {
+   "P1": true,
+   "P5": true,
+   "P6": true,
+   "IBS_LOW": true
+  },
+  "kr": {
+   "P1": true,
+   "P5": true,
+   "P6": true,
+   "IBS_LOW": true
+  },
+  "jp": {
+   "P1": true,
+   "P5": true,
+   "P6": true,
+   "IBS_LOW": true
+  },
+  "cn": {
+   "P1": true,
+   "P5": true,
+   "P6": true,
+   "IBS_LOW": true
+  }
+ }
+}

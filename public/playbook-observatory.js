@@ -659,7 +659,7 @@
       box('01', 'LAYER 1', L('입력 모델', 'Input models'), [
         L('UNIFIED-Q — 미·한·일·중·채권·원자재 통합 LightGBM · 머리 5일·20일·60일', 'UNIFIED-Q — one LightGBM across US/KR/JP/CN/bonds/commodities · 5/20/60-day heads'),
         L('OMNI-Q 대용 — 일봉 팩터 261개(qlib158 · academic · alpha101) LightGBM', 'OMNI-Q proxy — LightGBM on 261 daily factors (qlib158 · academic · alpha101)'),
-        L('매매법 69종 — 참고 표시만 · 매수·청산에 쓰지 않음(넣어도 성적이 나아지지 않아 가중 0)', '69 playbooks — shown for reference only, not used to buy or sell (weight 0: adding them did not help)'),
+        L('매매법 69종 — 순위 계산에는 넣지 않음(가중 0) · 저가권 마감과 새 눌림 매매법 3종만 04 실행에서 결합', '69 playbooks — not part of the rank (weight 0) · only Low Close Reversal and three new pullback playbooks are combined, in step 04'),
         L('뉴스 감성 — 매일 채점·축적 중 · 이력 ' + nd + '/250일 전까지 가중 0', 'News sentiment — scored and stored daily · weight 0 until 250 days of history (' + nd + ' now)')]) +
       '<i class="kcf-a" aria-hidden="true"></i>' +
       box('02', 'LAYER 2', L('메타 학습기', 'Meta learner'), [
@@ -677,6 +677,7 @@
       box('04', 'EXECUTION', L('실행', 'Execution'), [
         L('정규장 시작 10분 뒤 매수 · 6.5일마다 교체·비중 맞춤', 'Buys 10 min after the open · rotates and resizes every 6.5 days'),
         L('유지 띠: 순위 q ≥ 1 − 2K/N 이면 보유', 'Keep band: hold while rank q ≥ 1 − 2K/N'),
+        L('매매법 결합 — AI 상위 2K 안에서 신호가 뜬 종목을 먼저 ×1.25 로 사고 10~40거래일 보유 · 지난 1년 평소 방식을 이긴 시장만 켬', 'Playbook combo — signal names within the top 2K are bought first at ×1.25 and held 10–40 trading days · on only where it beat the usual way over the past year'),
         L('재난 손절 −15% · 미·한 신규 매수는 이 경로만', 'Disaster stop −15% · the only new-buy path in US/KR')], 'ex') +
       '</div></section>';
   }

@@ -3099,7 +3099,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1066";
+const _BUILD_VER = "V33.1067";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -24234,6 +24234,7 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
     }
     p.lc = v[0]; p.ld = L.day;
   }
+  const _prot = CPL ? pbProt(cp, S, Object.keys(S.pos), L.day) : {};   // [V33.1067] 매매법 보유일
   // 1) 매도
   for (const s of Object.keys(S.pos)) {
     const p = S.pos[s], v = q[s], c = v && v[0] > 0 ? v[0] : null; if (!c || frozen) continue;
@@ -24241,13 +24242,13 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
     if (A.t1 && p.day === L.day) continue;   // 중국 T+1
     const r = c / p.px - 1, held = (now - p.t) / 86400000;
     /* [V33.976] 종합 판단 실전: 재난 손절(−15%) + 교체일에 유지 띠(q ≥ 1−2K/N) 밖이면 판다 — 학습기 백테스트와 같은 규칙 */
-    const why = (CPL || HOLD) ? (r <= -COMP.stopPct / 100 ? "재난 손절 −" + COMP.stopPct + "%" : (S.compRebDue && !compKeep(cp, s)) ? "종합 판단 교체(순위 밖)" : null)
+    const why = (CPL || HOLD) ? (r <= -COMP.stopPct / 100 ? "재난 손절 −" + COMP.stopPct + "%" : (S.compRebDue && !compKeep(cp, s) && !(_prot[s] && cp.scores && cp.scores[s] != null)) ? "종합 판단 교체(순위 밖)" : null)
       : r <= -R.cutLoss ? "손절 −3%" : r >= R.takeGain ? "익절 +6%" : (p.pk / p.px - 1 >= R.trailArm && c <= p.pk * (1 - R.trail)) ? "고점 대비 −2%" : held >= R.maxHeldD ? "보유 7일" : null;
     if (!why) continue;
     const fill = c * (1 - A.slip), gross = fill * p.q, fee = gross * A.sellFee;
     S.cash += gross - fee; const pnl = (fill * (1 - A.sellFee)) / (p.px * (1 + A.buyFee)) - 1;
     acts.push({ t: now, side: "S", s: s, nm: p.nm || "", q: p.q, px: +fill.toFixed(4), pnl: +(pnl * 100).toFixed(2), why: why });
-    delete S.pos[s];
+    delete S.pos[s]; delete _prot[s];
   }
   // 2) 매수(한 번에 1종목)
   const eq = asiaEquity(S, q), mins = L.m;
@@ -24257,7 +24258,7 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
   S.last = { t: now, eq: Math.round(eq), idxDay: idxDay, idxM15: idxM15 == null ? null : +idxM15.toFixed(2), frozen: !!frozen, brake: brake, inWin: inWin, cand: [] };
   if (CPL) {
     /* [V33.976] 종합 판단 매수 — 교체일에 상위 K(아직 안 가진 것)를 목록으로 정하고(S.compPend), 호가 확인·로트 100 으로 산다. 못 산 것은 다음 단계에 다시(교체일 목록 안에서만) */
-    if (S.compRebDue) { const PL = compPlan(cp, Object.keys(S.pos || {}).filter(function (k) { return S.pos[k] && S.pos[k].q > 0; }), true); S.compPend = PL.pend; S.compAdj = PL.adj; S.compAdjAt = now; S.compReb = now; S.compRebDay = cp.day; }   // [V33.983] 빈 자리(K − 유지 보유)만
+    if (S.compRebDue) { const PL = compPlan(cp, Object.keys(S.pos || {}).filter(function (k) { return S.pos[k] && S.pos[k].q > 0; }), true, _prot); pbPend(cp, S, PL.pend, L.day); S.compPend = PL.pend; S.compAdj = PL.adj; S.compAdjAt = now; S.compReb = now; S.compRebDay = cp.day; }   // [V33.983] 빈 자리(K − 유지 보유)만
     /* [V33.999] 유지 종목 비중 맞춤 — grow=false 줄이기(새 매수 전) · true 늘리기(새 매수 뒤). 100주 단위 · T+1 · 하루까지 다시 시도 */
     const adj = function (grow) {
       if (frozen || !inWin || !Array.isArray(S.compAdj) || !S.compAdj.length) return;
@@ -24300,7 +24301,7 @@ async function asiaStep(g, S, q, now, ob, uq, cp) {
         const qn = lots * R.lot, cost = buyPx * qn * (1 + A.buyFee);
         S.cash -= cost; S.pos[b.s] = { q: qn, px: +buyPx.toFixed(4), t: now, day: L.day, pk: buyPx, nm: (v[6] || "").slice(0, 40), comp: 1 };
         S.buysToday = (S.buysToday || 0) + 1;
-        acts.push({ t: now, side: "B", s: b.s, nm: (v[6] || "").slice(0, 40), q: qn, px: +buyPx.toFixed(4), why: "종합 판단 순위 상위 " + Math.max(1, Math.round((1 - b.q) * 100)) + "% · 비중 " + Math.round(b.w * 1000) / 10 + "%" + obNote });
+        acts.push({ t: now, side: "B", s: b.s, nm: (v[6] || "").slice(0, 40), q: qn, px: +buyPx.toFixed(4), why: "종합 판단 순위 상위 " + Math.max(1, Math.round((1 - b.q) * 100)) + "% · 비중 " + Math.round(b.w * 1000) / 10 + "%" + (b.pb ? " · 매매법 " + pbText(cp, b.pb, cp.pb && cp.pb.pick[b.s] && cp.pb.pick[b.s].hold) : "") + obNote });
       }
       S.compPend = left;
     }
@@ -24398,7 +24399,7 @@ function compKeep(m, sym) {
 /* [V33.1003] ★AI 주식 : 지수 ETF 연속 비중★(사용자 12-27 "80:20·50:50 으로 고정하지 말고 완전히 유연하게 · 지수 비율을 너무 높게 가져가지 마라")
    H = 1년 반감기로 옅어지는 (AI 몫 − ETF) 로그수익 누적 · AI 비중 = 1/(1+e^−(ln3+2H)) · 중심 75%, 상·하한 없음. 목표가 5%p 넘게 움직이면 그날 AI 종목과 ETF 를 함께 맞춘다.
    ★성적 근거 없음★ — 연속식 8종 모두 사전 기준 미달(고정 80:20 보다 연 1%p 낮음 · 자주 움직이는 식일수록 더 나빴다). 가치 = AI 가 오래 밀리면 저절로 줄어드는 안전장치. 화면에 "유연해서 더 번다"고 쓰지 말 것.
-   종전에 지수가 200일선 아래면 현금 40% 를 놀리던 것은 없앤다. 낙폭 브레이크(계좌 −15%)와 종목별 재난 손절 −15% 는 그대로. 중국·일본은 100% AI(일본은 V33.1066 부터).
+   종전에 지수가 200일선 아래면 현금 40% 를 놀리던 것은 없앤다. 낙폭 브레이크(계좌 −15%)와 종목별 재난 손절 −15% 는 그대로. 중국·일본은 100% AI(일본은 V33.1067 부터).
    h0 = 학습에 안 쓴 전진 예측으로 잰 시작값(미 12-11 · 한 12-10) → 이후 실전 AI 보유 묶음의 하루 수익(어제 수량 × 오늘/어제 값)으로 이어 간다. */
 const POLICY = { on: true, core: { us: "SPY", kr: "069500.KS" }, h0: { us: 0.0418, kr: 0.1241 }, half: 252, mid: 0.75, k: 2, band: 0.05 };
 /* 상태 P.h → 비중. 순수 함수 — 게이트가 돌린다 */
@@ -24424,11 +24425,37 @@ function compWeights(m, syms) {
   r.forEach(function (s, i) { o[s] = _num(m.exposure, 1) * n / K * (0.5 / n + 0.5 * x[i] / X); }); return o;
 }
 /* [V33.999] 교체일엔 유지 종목도 새 목표 비중으로 · 정원(K) 초과분은 순위 낮은 쪽부터 0(판다) · 빈 자리만 새 종목(pend). 순수 함수 — 게이트가 그대로 돌린다 */
-function compPlan(m, heldSyms, buyNew) {
-  const K = Math.max(1, m.buy.length), sc = m.scores || {}, hs = new Set(heldSyms), h = heldSyms.slice().sort(function (a, b) { return (_num(sc[b], 0) - _num(sc[a], 0)) || (a < b ? -1 : 1); }), keep = h.slice(0, K);
-  const add = buyNew ? m.buy.filter(function (b) { return !hs.has(b.s); }).slice(0, K - keep.length) : [], W = compWeights(m, keep.concat(add.map(function (b) { return b.s; })));
-  return { adj: h.map(function (s, i) { return { s: s, w: i < K ? W[s] : 0 }; }), pend: add.map(function (b) { return { s: b.s, w: W[b.s], q: b.q, p: b.p, e5: b.e5 }; }) };
+function compPlan(m, heldSyms, buyNew, prot) {
+  const PB = m.pb && m.pb.on ? m.pb : null, pk = PB ? PB.pick : {}, pr = PB && prot ? prot : {};   // [V33.1067] 결합이 꺼져 있으면 아래 두 줄은 종전과 같다
+  const K = Math.max(1, m.buy.length), sc = m.scores || {}, hs = new Set(heldSyms), h = heldSyms.slice().sort(function (a, b) { return ((pr[b] ? 1 : 0) - (pr[a] ? 1 : 0)) || (_num(sc[b], 0) - _num(sc[a], 0)) || (a < b ? -1 : 1); }), keep = h.slice(0, K);
+  const first = Object.keys(pk).sort(function (a, b) { return pk[a].rank - pk[b].rank; }).map(function (s) { return Object.assign({ s: s }, pk[s]); }), list = first.concat(m.buy.filter(function (b) { return !pk[b.s]; }));
+  const add = buyNew ? list.filter(function (b) { return !hs.has(b.s); }).slice(0, K - keep.length) : [], W = compWeights(m, keep.concat(add.map(function (b) { return b.s; })));
+  if (PB) { let a = 0, t = 0; for (const s in W) { a += W[s]; if (pk[s] || pr[s]) W[s] *= PB.tilt; t += W[s]; } if (t > 0) for (const s in W) W[s] *= a / t; }
+  return { adj: h.map(function (s, i) { return { s: s, w: i < K ? W[s] : 0 }; }), pend: add.map(function (b) { return { s: b.s, w: W[b.s], q: b.q, p: b.p, e5: b.e5, pb: pk[b.s] ? pk[b.s].pb : undefined }; }) };
 }
+/* [V33.1067] ★AI 순위 + 매매법 결합★(사용자 2027-01-02 "신호가 안 뜨면 지금처럼 · 뜨면 그 매매법대로 · 지금 성적을 이길 때만 작동")
+   AI 상위 2K 안에서 눌림 매매법 4종(오름세 눌림 40일 · 마른 조정 40일 · 급락 되돌림 20일 · 저가권 마감 10일)이 뜬 종목을 빈 자리에 먼저 사고 ×1.25, 그 보유일 동안은 순위가 밀려도 안 판다(−15% 손절은 그대로).
+   켬/끔 = 채점기가 굴리는 그림자 책 두 벌(결합·지금 방식)의 지난 252거래일 비교. 끔이면 이 함수도 compPlan 도 종전과 같다.
+   시험(hyb66 · trainer/composite/hyb/REPORT.md): 2020~26 합침 +3.2%p/년(t 3.2) · 확인 2024~26 +3.0%p(t 1.8). ★한계★ 미국이 대부분 · 다른 종목 명단에서는 효과가 사라짐 · 시도 횟수를 감안한 점수 낮음 — "압도적"이라고 쓰지 말 것.
+   prot = { 종목: { u: 보호 끝나는 날, pb: [매매법] } } — 평일 수로 센다(휴장일만큼 하루이틀 일찍 끝날 수 있다). 순수 함수 */
+function pbEnd(day, n) { const d = new Date(Date.parse(day + "T00:00:00Z")); while (n > 0) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w && w < 6) n--; } return d.toISOString().slice(0, 10); }
+function pbProt(m, S, heldSyms, today) {
+  if (!(m && m.pb && m.pb.on)) { if (S.prot) delete S.prot; return {}; }
+  const P = S.prot || (S.prot = {}), pk = m.pb.pick, hs = new Set(heldSyms);
+  for (const s of heldSyms) { const z = pk[s]; if (!z) continue; const u = pbEnd(m.day, z.hold - z.ago); if (!P[s] || P[s].u < u) P[s] = { u: u, pb: z.pb }; }
+  for (const s in P) if (P[s].u < today || (!hs.has(s) && !P[s].n)) delete P[s]; else if (hs.has(s)) delete P[s].n;
+  return P;
+}
+/* 교체 계획에서 신호로 새로 사는 종목 — 산 날부터 보유일을 센다. n = 아직 안 산 것(다음 교체 때까지 못 사면 지운다) */
+function pbPend(m, S, pend, today) { if (!(m && m.pb && m.pb.on)) return; const P = S.prot || (S.prot = {}); for (const s in P) if (P[s].n) delete P[s]; for (const b of pend) { const z = m.pb.pick[b.s]; if (z) P[b.s] = { u: pbEnd(today, z.hold), pb: z.pb, n: 1 }; } }
+function pbClean(b) {
+  if (!b || typeof b !== "object" || !b.pick || typeof b.pick !== "object") return null;
+  const o = { on: b.on === true, edge: _num(b.edge, 0), days: _num(b.days, 0), tilt: Math.max(1, Math.min(1.5, _num(b.tilt, 1))), pick: {}, names: {} };
+  for (const k of Object.keys(b.names || {}).slice(0, 12)) if (Array.isArray(b.names[k])) o.names[k.slice(0, 16)] = [String(b.names[k][0]).slice(0, 30), String(b.names[k][1]).slice(0, 40), _num(b.names[k][2], 0)];
+  for (const s of Object.keys(b.pick).slice(0, 40)) { const z = b.pick[s]; if (!z || !Array.isArray(z.pb) || !(z.hold > 0 && z.hold <= 60) || !(z.rank > 0)) continue; o.pick[s.slice(0, 20)] = { pb: z.pb.slice(0, 6).map(function (i) { return String(i).slice(0, 16); }).filter(function (i) { return o.names[i]; }), hold: Math.round(z.hold), ago: Math.max(0, Math.min(5, Math.round(_num(z.ago, 0)))), rank: Math.round(z.rank), q: _num(z.q, 0), p: _num(z.p, 0.5), e5: _num(z.e5, 0) }; }
+  return o;
+}
+function pbText(m, ids, hold) { const N = (m.pb && m.pb.names) || {}; return ids.map(function (i) { return N[i] ? N[i][0] : i; }).join("·") + (hold ? " · " + hold + "거래일 보유" : ""); }
 /* [V33.1057] ★계좌 낙폭 × 시황 → 투자 배수★(사용자 1/1 "15프로 줄면 절반으로 줄이기보다는 현재 상황이랑 시황까지 고려") — 종전: −15% 면 무조건 ×0.5, −7.5% 까지 회복해야 해제(물린 채 갇힘).
    b = 시장 위험 0~1(채점기: 지수 200일선 아래 깊이 · 변동성 · VIX · 신용, 네 칸 평균) · s = 계좌 낙폭 −7.5%→0, −22.5%→1. 배수 = 1 − 0.7·b·(0.5+0.5s). 시장이 편하면 물려 있어도 1 로 돌아온다.
    확인 2024~26(합침): 종전 브레이크 27.1%·낙폭 −16.6% → 이 식 33.0%·−20.8% · 아예 없음 36.5%·−24.2%. 수익은 늘고 낙폭은 더 깊다(t 미달 — 우연과 구별 안 됨). */
@@ -24471,7 +24498,7 @@ async function asiaAiRun(env) {
       if (closeMark && S.closedDay === L.day) continue;   // [V33.995] 이미 적은 날은 시세를 받기 전에 건너뛴다
       const q = await asiaQuotes(env, g); if (!q) continue;
       const UQ = open ? uqFor(await uqLoad(env), g, now) : null;   // [V33.962] 통합 모델(관문 통과 시장만 · 지금은 중국)
-      const CP = open ? compFor(await compLoad(env), g, now) : null;   // [V33.976] 종합 판단(중국·일본 = 실전 · 일본은 V33.1066 사용자 지시)
+      const CP = open ? compFor(await compLoad(env), g, now) : null;   // [V33.976] 종합 판단(중국·일본 = 실전 · 일본은 V33.1067 사용자 지시)
       if (open) await asiaStep(g, S, q, now, g === "cn" ? function (s) { return fetchOrderBook(s, 2500); } : null, UQ, CP);
       const eq = asiaEquity(S, q);
       if (closeMark) { S.closedDay = L.day; S.eqh = (S.eqh || []).filter(function (x) { return x[0] !== L.day; }).concat([[L.day, Math.round(eq)]]).slice(-400); S.snap = []; }
@@ -35479,8 +35506,13 @@ async function handleRequest(request, env, ctx, _inner) {
         const pol = POL[m.policy] ? m.policy : "shadow";
         const vol = {}; let nv = 0; for (const k in (m.vol || {})) { const v = +m.vol[k]; if (v > 0 && v < 1 && nv < 120) { vol[k] = v; nv++; } }   // [V33.1057] 유지 띠(2K) 종목의 20일 변동성 — 비중 계산용
         const mkt = m.mkt && isFinite(+m.mkt.b) ? { b: Math.max(0, Math.min(1, +m.mkt.b)), t: _num(m.mkt.t, 0), v: _num(m.mkt.v, 0), x: _num(m.mkt.x, 0), c: _num(m.mkt.c, 0) } : null;
-        all.markets[g] = { day: String(m.day || ""), policy: pol, exposure: Math.max(0, Math.min(1, _num(m.exposure, 1))), bear: !!m.bear, mkt: mkt, vol: vol, buy: buy, scores: sc, long: m.long === true, news_weight: _num(m.news_weight, 0), news_days: Math.max(_num(m.news_days, 0), newsDays) };
-        sum.markets[g] = { day: all.markets[g].day, policy: pol, exposure: all.markets[g].exposure, bear: !!m.bear, mkt: mkt, n: n, long: m.long === true, news_weight: all.markets[g].news_weight, news_days: all.markets[g].news_days, buy: buy.slice(0, 15) };
+        const pb = pbClean(m.pb);   // [V33.1067] 매매법 결합(없으면 지금 방식)
+        if (pb) {   // 화면용 종목 이름(중국은 시세 사본의 이름)
+          let cq = null; if (g === "cn") try { const o = await PUB.get(ASIA_AI.cn.key); cq = o ? (JSON.parse(await o.text()).q || null) : null; } catch (e) {}
+          for (const s in pb.pick) { const nm = g === "jp" ? JP_NAME[s] : g === "cn" ? (cq && cq[s] && cq[s][6]) : NAME_MAP[s]; if (nm) pb.pick[s].nm = String(nm).slice(0, 40); }
+        }
+        all.markets[g] = { day: String(m.day || ""), policy: pol, pb: pb, exposure: Math.max(0, Math.min(1, _num(m.exposure, 1))), bear: !!m.bear, mkt: mkt, vol: vol, buy: buy, scores: sc, long: m.long === true, news_weight: _num(m.news_weight, 0), news_days: Math.max(_num(m.news_days, 0), newsDays) };
+        sum.markets[g] = { day: all.markets[g].day, policy: pol, exposure: all.markets[g].exposure, bear: !!m.bear, mkt: mkt, n: n, pb: pb, long: m.long === true, news_weight: all.markets[g].news_weight, news_days: all.markets[g].news_days, buy: buy.slice(0, 15) };
       }
       await M.put("uq/composite.json", JSON.stringify(all));
       /* [V33.1002·1065] 비교 기록(c1 = 실전 V1+장기 · v1 = 장기 뺀 순위 · 매매 차선은 읽지 않음) — R2 uq/shadow_c1.json { 시장: { 날짜: { k, c1:[순위 순 2K], v1:[…] } } } · 날마다 한 줄 · 화면엔 며칠째인지만 */
@@ -55080,7 +55112,7 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
   if (openTs > 0 && market === "kr" && now - _num(globalThis.__ktAt, 0) > 6 * 3600000) { globalThis.__ktAt = now; try { await krTurnoverGet(DB, mcfg, true); } catch (e) {} }   // [V33.997] 한국 회전 표시 — 종합 판단은 이 계산을 안 지나 12-14 값에 멈춰 있었다(표시용 · 6시간)
   if (!(openTs > 0)) return await _skip("정규장 밖");   // 정규장 밖 — 사지도 팔지도 않는다(시간외 체결 비용·얇은 호가)
   /* [V33.1012] 보유·매수 목록 시세를 한 번에 — 종전엔 보유 종목마다 손절 확인·비중 계산 때 각각 한 줄씩(한국 36번 · 약 10초). 낡음 판정은 같고, 묶음에 없는 것만 한 줄씩 */
-  const _pq = {}; try { const _pk = Array.from(new Set(_heldNorm.map(function (p) { return p.symbol; }).concat(m.buy.map(function (b) { return typeof b === "string" ? b : b && b.s; }), POLICY.core[market] || []))).filter(Boolean).map(function (x) { return "quote:" + x; });
+  const _pq = {}; try { const _pk = Array.from(new Set(_heldNorm.map(function (p) { return p.symbol; }).concat(m.buy.map(function (b) { return typeof b === "string" ? b : b && b.s; }), m.pb && m.pb.on ? Object.keys(m.pb.pick) : [], POLICY.core[market] || []))).filter(Boolean).map(function (x) { return "quote:" + x; });
     for (let i = 0; i < _pk.length; i += 90) Object.assign(_pq, await getStates(DB, _pk.slice(i, i + 90))); } catch (e) {}
   const _px = async function (sym) {
     try { const q = _pq["quote:" + sym] || await getState(DB, "quote:" + sym, null); if (q && q.price > 0 && now - _num(q.ts, 0) < 30 * 60000 && _num(q.ts, 0) >= openTs) return q.price; } catch (e) {}
@@ -55102,21 +55134,22 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
     } catch (e) {}
   }
   const _md = _core ? polMode(market, P) : null, _aiW = _md ? _md.ai : _num(m.exposure, 1);
+  const _today = localDateStr(market), _prot = pbProt(m, S, held.map(function (p) { return p.symbol; }), _today), _safe = function (s) { return !!_prot[s] && m.scores && m.scores[s] != null; };   // [V33.1067]
   // ── 청산 ──
   const sold = new Set();
   for (const p of held) {
     const px = await _px(p.symbol); if (!(px > 0)) continue;
     const pnl = (px / p.avg - 1) * 100, stop = p.avg * (1 - COMP.stopPct / 100);   // [V33.981] 재난 손절은 평단 고정(다른 경로가 meta.stopPrice 를 올려도 무해)
-    const why = px <= stop ? "재난 손절" : (due && !compKeep(m, p.symbol)) ? "교체(순위 밖 q " + (m.scores && m.scores[p.symbol] != null ? (+m.scores[p.symbol]).toFixed(2) : "—") + ")" : null;
+    const why = px <= stop ? "재난 손절" : (due && !compKeep(m, p.symbol) && !_safe(p.symbol)) ? "교체(순위 밖 q " + (m.scores && m.scores[p.symbol] != null ? (+m.scores[p.symbol]).toFixed(2) : "—") + ")" : null;
     if (!why) continue;
     const r = await executeSell(DB, market, p.symbol, p, p.qty, px, "[COMP] " + why + " " + (pnl >= 0 ? "+" : "") + pnl.toFixed(1) + "%", mcfg, cash);
-    if (r && r.cash != null) { cash = r.cash; sold.add(p.symbol); }
+    if (r && r.cash != null) { cash = r.cash; sold.add(p.symbol); delete _prot[p.symbol]; }
   }
   // ── 교체일: 살 목록 ──
   if (due && now - openTs >= COMP.openDelayMin * 60000) {
     /* [V33.983] 빈 자리만 채운다(유지 띠 보유 + 새것 = K) · [V33.999] 유지 종목도 새 비중으로 · [V33.1057] 비중은 compWeights */
-    const PL = compPlan(_core ? Object.assign({}, m, { exposure: _aiW }) : m, held.filter(function (p) { return !sold.has(p.symbol); }).map(function (p) { return p.symbol; }), true);
-    PL.pend = PL.pend.filter(function (b) { return !sold.has(b.s); }); S.adj = PL.adj; S.adjAt = now; S.pend = PL.pend; S.mult = brakeMult; S.dd = +dd.toFixed(4);
+    const PL = compPlan(_core ? Object.assign({}, m, { exposure: _aiW }) : m, held.filter(function (p) { return !sold.has(p.symbol); }).map(function (p) { return p.symbol; }), true, _prot);
+    PL.pend = PL.pend.filter(function (b) { return !sold.has(b.s); }); pbPend(m, S, PL.pend, _today); S.adj = PL.adj; S.adjAt = now; S.pend = PL.pend; S.mult = brakeMult; S.dd = +dd.toFixed(4);
     S.reb = now; S.day = m.day; S.exp = _aiW; if (_core) { S.coreAt = now; S.coreW = _md.etf; }
     await log(DB, "INFO", null, "[COMP] " + market.toUpperCase() + " 교체 " + m.day + " · " + (_core ? "AI " + Math.round(_aiW * 100) + "% · " + _core + " " + Math.round(_md.etf * 100) + "%" : "노출 ×" + m.exposure) + (brakeMult < 0.995 ? " · 시황 조절 ×" + brakeMult.toFixed(2) + "(낙폭 " + (dd * 100).toFixed(1) + "%)" : "") + " · 살 목록 " + S.pend.length + " · 보유 " + held.length);
   }
@@ -55126,7 +55159,7 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
     if (Math.abs(_md.etf - S.coreW) >= POLICY.band) {
       await log(DB, "INFO", null, "[비중] " + market.toUpperCase() + " AI " + Math.round((1 - S.coreW) * 100) + "% → " + Math.round(_aiW * 100) + "% · ETF " + Math.round(_md.etf * 100) + "%");
       S.coreW = _md.etf; S.coreAt = now; S.exp = _aiW; S.adjAt = now;
-      S.adj = compPlan(Object.assign({}, m, { exposure: _aiW }), held.filter(function (p) { return !sold.has(p.symbol); }).map(function (p) { return p.symbol; }), false).adj;
+      S.adj = compPlan(Object.assign({}, m, { exposure: _aiW }), held.filter(function (p) { return !sold.has(p.symbol); }).map(function (p) { return p.symbol; }), false, _prot).adj;
     }
   }
   // ── [V33.999] 유지 종목 비중 맞춤 ── 줄이기 먼저(현금이 생긴다) · 늘리기는 새 매수 뒤 · 시세가 없던 종목은 다음 회차에(하루까지)
@@ -55178,7 +55211,7 @@ async function runCompositeLane(DB, market, mcfg, equity, cash, o) {
       const px = await _px(b.s); if (!(px > 0)) { left.push(b); continue; }
       const qty = Math.floor(_eqC * b.w * brakeMult / px);
       if (qty <= 0) continue;
-      const sig = { name: "COMPOSITE", isComp: true, detail: "순위 상위 " + Math.max(1, Math.round((1 - b.q) * 100)) + "% · 승률 " + Math.round(_num(b.p, 0.5) * 100) + "% · 기대 5일 초과 " + _num(b.e5, 0).toFixed(2) + "% · 비중 " + Math.round(b.w * brakeMult * 1000) / 10 + "% (" + m.day + ")" };
+      const sig = { name: "COMPOSITE", isComp: true, detail: "순위 상위 " + Math.max(1, Math.round((1 - b.q) * 100)) + "% · 승률 " + Math.round(_num(b.p, 0.5) * 100) + "% · 기대 5일 초과 " + _num(b.e5, 0).toFixed(2) + "% · 비중 " + Math.round(b.w * brakeMult * 1000) / 10 + "%" + (b.pb ? " · 매매법 " + pbText(m, b.pb, m.pb && m.pb.pick[b.s] && m.pb.pick[b.s].hold) : "") + " (" + m.day + ")" };
       const c0 = cash;
       cash = await executeBuy(DB, market, b.s, "comp", qty, px, sig, null, mcfg, cash, { stopPctOverride: COMP.stopPct, equity: equity });
       if (cash === c0) left.push(b);   // 안 샀다(현금·호가·위험 상한) — 다음 사이클에 다시
