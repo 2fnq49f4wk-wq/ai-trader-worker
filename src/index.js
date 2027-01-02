@@ -3099,7 +3099,7 @@ function luxPanicResilient(symbol, closes, market, mcfg) {
 const SIZE_STOP_FLOOR_PCT = 5;   // [V33.703] 수량 계산용 손절폭 하한(%) — 원장 실측 STOP 청산 손실 중앙값 −4.95%
 const ENTRY_ROUTES = new Set(["AI-Q", "SROUTE", "INV", "COMP"]);   // [V33.976] COMP = 종합 판단 AI 차선(runCompositeLane)
 //   // [V33.797] INV = 국면 인버스 차선(사용자 11/9 · runInverseLane)
-const _BUILD_VER = "V33.1061";
+const _BUILD_VER = "V33.1062";
 
 /* ══ [V33.422] ★퇴역 명부 — 위원회에서 내보낸 모델의 유일한 출처★ (사용자 지시) ══════════
    사용자: "기존 필요없는 모델은 제거해".
@@ -59294,7 +59294,7 @@ function _luxWriteReport(ym, D) {
     const parts = [];
     for (const mk of ["us", "kr", "cm"]) { const m = mkts[mk]; if (m && m.sells) parts.push(mkNames[mk] + " " + _rptMoney(m.pnl, mk) + "(청산 " + m.sells + "건, 승률 " + (m.wins / m.sells * 100).toFixed(0) + "%)"); }
     S.push(ymKo + " 전체 청산 " + totSells + "건, 승률 " + (wr * 100).toFixed(0) + "%. 시장별 실현손익: " + parts.join(" · ") + ".");
-  } else S.push(ymKo + "은 유의미한 청산이 없었다. 관망도 결정이며, 근거 없는 진입보다 낫다.");
+  } else S.push(ymKo + "에는 판 종목이 없어 승률과 실현손익이 아직 집계되지 않았다. 보유 종목은 계속 운용 중이며, 평가손익은 LUX-POSITION에서 볼 수 있다.");   // [V33.1062] 월초마다 '관망' 이라 적었다 — 실제로는 거의 전액 보유 중
   const ir = D.idxRet || {};
   let pAlpha = "";
   const usM = mkts.us, krM = mkts.kr;
@@ -59304,7 +59304,7 @@ function _luxWriteReport(ym, D) {
     pAlpha += "코스피 " + (ir.kr >= 0 ? "+" : "") + ir.kr.toFixed(1) + "% — " + (krM.pnl >= 0 && ir.kr <= 0 ? "지수 대비 우위." : krM.pnl >= 0 ? "플러스 마감." : ir.kr > 0 ? "지수 상승 속 손실 — 이달 최대 문제." : "지수 동반 하락.");
   if (pAlpha) S.push(pAlpha + " 평가 기준은 단 하나, 지수 대비 초과수익이다.");
   // ══ 2) 성과 분석 ══
-  S.push("\n## 성과 분석");
+  if (totSells) S.push("\n## 성과 분석");   // [V33.1062] 판 것이 없으면 제목만 덩그러니 남아 뺀다
   for (const mk of Object.keys(mkts)) {
     const m = mkts[mk]; if (!m || !m.sells) continue;
     const nm = mkNames[mk] || mk;
@@ -59575,7 +59575,7 @@ async function mlMonthlyReport(DB, ym, force, env, ctx) {
     //   같은 주엔 force여도 캐시 그대로 반환(클릭·조회마다 재생성 0). 주가 바뀌면 그 주 첫 조회 1회만 생성.
     const _wk = _saturdayWeekKey(Date.now());
     const cached = await getState(DB, key, null);
-    if (cached && cached.text && cached.weekKey === _wk && cached.rv === 2) {   // [V33.1025] rv — 글 규칙이 바뀌면 한 번 새로 쓴다
+    if (cached && cached.text && cached.weekKey === _wk && cached.rv === 3) {   // [V33.1025] rv — 글 규칙이 바뀌면 한 번 새로 쓴다
       return cached;
     }
     // 여기 도달 = 이 주의 리포트가 아직 없음(콜드 or 새 토요일 경과). 이번 주 첫 요청 1회만 재생성.
@@ -59752,7 +59752,7 @@ async function mlMonthlyReport(DB, ym, force, env, ctx) {
 
     // 저장 전 대용량 중간데이터 정리(state 용량 절약)
     for (const mk of Object.keys(mkts)) { delete mkts[mk].closed; delete mkts[mk].cum; delete mkts[mk].peak; }
-    const report = { ym: ym, rv: 2, text: L.join("\n"), stats: { markets: mkts, picks: picks.slice(0, 10) }, ts: Date.now() };
+    const report = { ym: ym, rv: 3, text: L.join("\n"), stats: { markets: mkts, picks: picks.slice(0, 10) }, ts: Date.now() };
     // ── [V12.77] ★온보드 NLG 라이터★ — 외부 API 0. 탑재 서사엔진(_luxWriteReport)이 통계를
     //   근거로 운용서한 문체의 리포트를 직접 작성. 원데이터 리포트는 부록으로 보존(검증용).
     try {

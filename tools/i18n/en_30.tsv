@@ -1,0 +1,8 @@
+매매법 AI 국면	Playbook AI regime
+{n}일선	{n}-day MA
+50일 평균선과의 거리	Distance from the 50-day average
+200일 평균선과의 거리	Distance from the 200-day average
+추세 효율 — 1에 가까울수록 한 방향으로 곧게 움직임	Trend efficiency: closer to 1 means a straighter move
+터미널 밀도	Terminal density
+뒤로	Back
+규칙엔진 비상운용	Rule engine (fallback)

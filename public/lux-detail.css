@@ -144,3 +144,35 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none}
 
 /* [V33.1058] 원자재 = 거래소 장 배지가 맞지 않는다(거의 하루 종일 거래) — 숨기고 폰 머리 칸 빈 줄도 없앤다 */
 #page-detail.lux-fut #dv3Meta{display:none!important}
+
+/* [V33.1062] 오른쪽 AI 패널 다듬기 — 오름·내림 색(초보 = 빨강·파랑), 근거 숫자 두 칸 격자, 섹터 한 줄 표, 머리·바닥 버튼 글꼴과 크기 맞춤. 흐림·움직임 없음 */
+html.lux-easy :is(.rail-ai,#mobAiMode){--dup:#FF7B82;--ddn:#7CB0FF}
+html.lux-easy[data-theme="light"] :is(.rail-ai,#mobAiMode){--dup:#C62F3A;--ddn:#2159D6}
+.rail.rail-sub .rail-glance:has(>.rg-skel){display:none!important}
+:is(.rail-ai,#mobAiMode) .evg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:2px 12px;margin-top:3px}
+:is(.rail-ai,#mobAiMode) .evg>span{display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap;font-size:10.5px;line-height:1.5}
+:is(.rail-ai,#mobAiMode) :is(.evg,.r3g) i{font-style:normal;color:var(--t3);font-weight:400}
+:is(.rail-ai,#mobAiMode) .evg b{font-weight:600;color:var(--t2);font-variant-numeric:tabular-nums}
+:is(.rail-ai,#mobAiMode) .r3g{display:grid;gap:1px}
+:is(.rail-ai,#mobAiMode) .r3g>span{display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap}
+:is(.rail-ai,#mobAiMode) .r3g+.evg{margin-top:4px;padding-top:4px;border-top:1px solid var(--bd)}
+:is(.rail-ai,#mobAiMode) .sc2{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(.rail-ai,#mobAiMode) .sc2h{display:inline-grid;grid-template-columns:36px 36px;font-size:10px;font-weight:500;color:var(--t3)}
+html:root .rail-ai .rail-card .tbl td.lb{width:60px}
+html:root .rail-ai .rail-card .tbl :is(tbody,tr,td):is(:has(.evg),tr:has(.evg)>td){display:block}
+html:root .rail-ai .rail-card .tbl tr:has(.evg){padding:5px 0;border-bottom:1px solid var(--bd)}
+html:root .rail-ai .rail-card .tbl tr:has(.evg):last-child{border-bottom:0}
+html:root .rail-ai .rail-card .tbl tr:has(.evg)>td{padding:0;border:0}
+html:root .rail-ai .rail-card .tbl tr:has(.evg)>td.lb{float:left;width:auto;font-weight:600;font-size:11px;color:var(--t2);line-height:1.5}
+html:root .rail-ai .rail-card .tbl tr:has(.evg)>td.vl{text-align:right}
+html:root .rail-ai .rail-card :is(.evg,.r3g){clear:both;text-align:left}
+html:root .rail-ai .rail-card>.k:has(>span){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 6px}
+html:root .rail-ai .rail-card>.k:has(>span)::after{flex:0 0 100%}
+html body .rail .rail-tabs{grid-template-columns:auto auto auto}
+html:root .rail-ai .rail-card .tbl td.vl .sub{font-variant-numeric:tabular-nums}
+html body .rail .rail-head{gap:8px;padding:10px 12px;min-height:46px;box-sizing:border-box}
+html body .rail .rail-title{font-family:inherit;font-size:13px;letter-spacing:-.01em;text-transform:none;flex:1 1 auto;min-width:0;text-overflow:ellipsis}
+html body .rail .rail-btn{width:28px;height:28px;min-height:0;padding:0!important;border-radius:9px;display:inline-grid;place-items:center;color:var(--t2)}
+html body .rail .rail-foot{padding:9px 10px;gap:8px}
+html body .rail .rail-foot button{font-family:inherit;font-size:12px;letter-spacing:0;min-height:32px;padding:0 6px;border-radius:10px;color:var(--t2);white-space:nowrap}
+:is(.rail-ai,#mobAiMode) .badge .bdot{display:inline-block;flex:0 0 7px;width:7px;height:7px;margin-right:3px;border-radius:50%;background:currentColor}
