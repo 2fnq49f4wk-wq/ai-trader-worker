@@ -166,7 +166,7 @@
       ".wil *{box-sizing:border-box}.wil .gc{position:relative;border-radius:22px;padding:16px;background:linear-gradient(155deg,var(--g1),var(--g2));border:1px solid var(--gb);box-shadow:0 10px 30px rgba(16,24,40,.10),inset 0 1px 0 rgba(255,255,255,.55);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);min-width:0;overflow:hidden}" +
       ".wil .gc::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 60% at 10% 0%,rgba(255,255,255,.35),transparent 60%)}" +
       "html:not([data-theme=light]) .wil .gc{box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.10)}html:not([data-theme=light]) .wil .gc::before{background:radial-gradient(90% 90px at 12% 0%,rgba(255,255,255,.07),transparent 100%)}" +
-      "@media (max-width:760px){.wil .gc{-webkit-backdrop-filter:none;backdrop-filter:none}}" +
+      "html:not(.lg-on) .wil .gc{-webkit-backdrop-filter:none;backdrop-filter:none}@media (max-width:760px){.wil .gc{-webkit-backdrop-filter:none;backdrop-filter:none}}" +
       ".wil h3{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--t2);display:flex;align-items:center;gap:8px;position:relative}.wil h3 b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ac);color:#fff;font-size:11px}" +
       ".wil .hero{display:flex;flex-direction:column;gap:4px}.wil .hero .t{font-size:20px;font-weight:800;letter-spacing:-.01em}.wil .hero .s{font-size:12.5px;color:var(--t2);line-height:1.5}" +
       ".wil .seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(127,127,127,.12);flex-wrap:wrap;position:relative}.wil .seg button{flex:1 1 auto;min-height:36px;border:0;border-radius:10px;background:none;color:var(--t2);font:inherit;font-size:13px;font-weight:600;padding:0 10px;cursor:pointer;white-space:nowrap}.wil .seg button.on{background:var(--g1);color:var(--tx);box-shadow:0 2px 8px rgba(16,24,40,.12)}" +
@@ -187,6 +187,14 @@
       ".wil .ep{display:flex;flex-wrap:wrap;gap:6px}.wil .ep span{font-size:12px;padding:5px 10px;border-radius:99px;background:rgba(127,127,127,.1);font-variant-numeric:tabular-nums}" +
       ".wil .note{font-size:11.5px;color:var(--t2);line-height:1.55;position:relative}.wil .go{width:100%;min-height:46px;border:0;border-radius:14px;background:linear-gradient(135deg,#2563EB,#7C3AED);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(37,99,235,.28);position:relative}.wil .go:disabled{opacity:.5}" +
       ".wil .sv{display:flex;flex-wrap:wrap;gap:6px;position:relative}.wil .sv .chip{max-width:100%}.wil .sv .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}" +
+      ".wil .shk input[type=range]{-webkit-appearance:none;appearance:none;height:22px;margin:0;background:none;cursor:pointer;--a:min(50%,var(--p,50%));--b:max(50%,var(--p,50%))}" +
+      ".wil .shk input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,transparent calc(50% - 1px),var(--t2) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(90deg,rgba(127,127,127,.22) var(--a),var(--ac) var(--a) var(--b),rgba(127,127,127,.22) var(--b))}" +
+      ".wil .shk input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,rgba(127,127,127,.22) var(--a),var(--ac) var(--a) var(--b),rgba(127,127,127,.22) var(--b))}" +
+      ".wil .shk input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#fff;border:5px solid var(--ac);box-shadow:0 1px 4px rgba(16,24,40,.28)}.wil .shk input[type=range]::-moz-range-thumb{width:8px;height:8px;border-radius:50%;background:#fff;border:5px solid var(--ac)}" +
+      "#mineRoot .wil .row{border-top:0;cursor:default}#mineRoot .wil .gc .empty{flex:1 1 100%;min-height:64px;margin:0;padding:12px 16px}.wil .sug:empty{display:none}" +
+      "#mineRoot .wil .shk .pre button{border:1px solid color-mix(in srgb,var(--t2) 26%,transparent);font-variant-numeric:tabular-nums}#mineRoot .wil .shk .pre button.on{border-color:var(--ac);color:var(--ac);font-weight:700}" +
+      ".wil .bandl.zl{position:relative;display:block;height:16px}.wil .bandl.zl span{position:absolute;top:0;white-space:nowrap}.wil .bandl.zl span:first-child{left:0}.wil .bandl.zl span:last-child{right:0}.wil .bandl.zl .zz{transform:translateX(-50%);color:var(--tx);font-weight:600}" +
+      "@media (min-width:1000px){.wil .fac{grid-template-columns:repeat(6,minmax(0,1fr))}}" +
       ".wil svg.sp{display:block;width:100%;height:120px}.wil .empty{font-size:13px;color:var(--t2);padding:6px 0}";
     D.head.appendChild(st);
   }
@@ -203,9 +211,9 @@
     var h = '<div class="fac">' + Object.keys(FAC).map(function (k) { return '<button type="button" data-fk="' + k + '" class="' + (keys.indexOf(k) >= 0 ? "on" : "") + '">' + FAC[k].ic + " " + FAC[k].n + "</button>"; }).join("") + "</div>";
     h += '<div class="shk">' + S.fac.map(function (f, i) {
       var F = FAC[f[0]], mx = F.u === "pp" ? 3 : Math.max(50, Math.abs(F.p[3]) * 2), st = F.u === "pp" ? 0.05 : 1;
-      return '<div class="one"><span class="nm">' + F.ic + " " + F.n + '</span><span class="v ' + cls(f[1]) + '">' + (f[1] > 0 ? "+" : "") + (+f[1]).toFixed(F.u === "pp" ? 2 : 0) + (F.u === "pp" ? "%p" : "%") + "</span>" +
-        '<input type="range" min="' + (-mx) + '" max="' + mx + '" step="' + st + '" value="' + f[1] + '" data-fr="' + i + '" aria-label="' + F.n + L(' 변화', ' change') + '">' +
-        '<div class="pre">' + F.p.map(function (v) { return '<button type="button" data-fp="' + i + ":" + v + '">' + (v > 0 ? "+" : "") + v + (F.u === "pp" ? "%p" : "%") + "</button>"; }).join("") + "</div></div>";
+      return '<div class="one"><span class="nm">' + F.ic + " " + F.n + '</span><span class="v ' + cls(f[1]) + '">' + (f[1] > 0 ? "+" : f[1] < 0 ? "−" : "") + Math.abs(+f[1]).toFixed(F.u === "pp" ? 2 : 0) + (F.u === "pp" ? "%p" : "%") + "</span>" +
+        '<input type="range" min="' + (-mx) + '" max="' + mx + '" step="' + st + '" value="' + f[1] + '" style="--p:' + ((f[1] + mx) / mx * 50).toFixed(1) + '%" data-fr="' + i + '" aria-label="' + F.n + L(' 변화', ' change') + '">' +
+        '<div class="pre">' + F.p.map(function (v) { return '<button type="button" data-fp="' + i + ":" + v + '"' + (v === f[1] ? ' class="on"' : "") + '>' + (v > 0 ? "+" : "−") + Math.abs(v) + (F.u === "pp" ? "%p" : "%") + "</button>"; }).join("") + "</div></div>";
     }).join("") + "</div>";
     return h + '<div class="row"><span class="lab">기간</span><div class="seg" style="flex:1">' + HZ.map(function (z) { return '<button type="button" data-hz="' + z[0] + '" class="' + (S.hz === z[0] ? "on" : "") + '">' + z[1] + "</button>"; }).join("") + "</div></div>" +
       '<div class="note" style="margin-top:6px">변수는 3개까지 함께 · 금리는 %p(1%p = 4.0%→5.0%) · 나머지는 %</div>';
@@ -233,7 +241,7 @@
   }
   function scenName() {
     if (S.mode === "buy") return srcLabel() + " · " + (EN ? S.buyAgo + " mo ago, " + (S.dca ? "monthly" : "all at once") : S.buyAgo + "달 전 " + (S.dca ? "매달" : "한 번에"));
-    return S.fac.map(function (f) { var F = FAC[f[0]]; return F.n + " " + (f[1] > 0 ? "+" : "") + f[1] + (F.u === "pp" ? "%p" : "%"); }).join(" · ") + " · " + (HZ.filter(function (z) { return z[0] === S.hz; })[0] || [0, ""])[1];
+    return S.fac.map(function (f) { var F = FAC[f[0]]; return F.n + " " + (f[1] > 0 ? "+" : f[1] < 0 ? "−" : "") + Math.abs(f[1]) + (F.u === "pp" ? "%p" : "%"); }).join(" · ") + " · " + (HZ.filter(function (z) { return z[0] === S.hz; })[0] || [0, ""])[1];
   }
   function drawRes(R) {
     var el = D.getElementById("wiRes"); if (!el) return; el.hidden = false;
@@ -243,11 +251,11 @@
       var M = R.port, lo = Math.min(M.lo90, 0, M.aLo == null ? 0 : M.aLo), hi = Math.max(M.hi90, 0, M.aHi == null ? 0 : M.aHi), sp = (hi - lo) || 1, X = function (v) { return ((v - lo) / sp * 100).toFixed(2) + "%"; };
       h += '<div class="big"><b class="' + cls(M.final) + '">' + pct(M.final) + '</b><span>' + esc(R.who) + L(" 예상 · 68% 범위 ", " estimate · 68% range ") + pct(M.lo68) + " ~ " + pct(M.hi68) + "</span></div>" +
         '<div class="band" aria-label="예상 범위"><i class="b90" style="left:' + X(M.lo90) + ";width:calc(" + X(M.hi90) + " - " + X(M.lo90) + ')"></i><i class="b68" style="left:' + X(M.lo68) + ";width:calc(" + X(M.hi68) + " - " + X(M.lo68) + ')"></i><i class="z" style="left:' + X(0) + '"></i><i class="pt" style="left:calc(' + X(M.final) + ' - 2px)"></i></div>' +
-        '<div class="bandl"><span>' + L("90% 하단 ", "90% low ") + pct(M.lo90) + "</span><span>0</span><span>" + L("90% 상단 ", "90% high ") + pct(M.hi90) + "</span></div>" +
+        '<div class="bandl zl"><span>' + L("90% 하단 ", "90% low ") + pct(M.lo90) + "</span>" + (parseFloat(X(0)) > 32 && parseFloat(X(0)) < 68 ? '<span class="zz" style="left:' + X(0) + '">0%</span>' : "") + "<span>" + L("90% 상단 ", "90% high ") + pct(M.hi90) + "</span></div>" +
         '<div class="kpis"><div class="kpi"><span>회귀(민감도)</span><b class="' + cls(M.est) + '">' + pct(M.est) + "</b><small>" + L("설명력 R² ", "Fit R² ") + (M.all.r2 * 100).toFixed(0) + L("% · 표본 ", "% · samples ") + M.n + "</small></div>" +
         '<div class="kpi"><span>같은 방향일 때만</span><b class="' + cls(M.estA) + '">' + pct(M.estA) + "</b><small>" + (M.asym ? L("표본 ", "Samples ") + M.asym.n + L(" · 오를 때·내릴 때 민감도 차이", " · up and down moves differ") : L("표본 부족", "Too few samples")) + "</small></div>" +
         '<div class="kpi"><span>과거 비슷한 때</span><b class="' + cls(M.aMed) + '">' + (M.an.length ? pct(M.aMed) : "—") + "</b><small>" + (M.an.length ? M.an.length + L("번 · 오른 비율 ", " times · rose ") + Math.round(M.aUp * 100) + "% · 10~90% " + pct(M.aLo) + " ~ " + pct(M.aHi) : L("2년 안에 이만큼 움직인 때가 없음", "No move this large in 2 years")) + "</small></div>" +
-        '<div class="kpi"><span>민감도 β (t)</span><b>' + R.facs.map(function (f, q) { return (M.all.b[q] >= 0 ? "+" : "") + M.all.b[q].toFixed(2) + '<small style="display:inline;font-size:11px"> (' + M.all.t[q].toFixed(1) + ")</small>"; }).join(" / ") + "</b><small>" + R.facs.map(function (f) { var F = FAC[f[0]]; return EN ? "% per 1" + (F.u === "pp" ? "%p" : "%") + " in " + F.n : F.n + " 1" + (F.u === "pp" ? "%p" : "%") + "당 %"; }).join(" · ") + L(" · |t|<2 면 약해서 0 쪽으로 줄여 씀", " · |t|<2 is weak, so shrunk toward 0") + "</small></div></div>" +
+        '<div class="kpi"><span>민감도 β (t)</span><b>' + R.facs.map(function (f, q) { return (M.all.b[q] >= 0 ? "+" : "−") + Math.abs(M.all.b[q]).toFixed(2) + '<small style="display:inline;font-size:11px"> (' + M.all.t[q].toFixed(1) + ")</small>"; }).join(" / ") + "</b><small>" + R.facs.map(function (f) { var F = FAC[f[0]]; return EN ? "% per 1" + (F.u === "pp" ? "%p" : "%") + " in " + F.n : F.n + " 1" + (F.u === "pp" ? "%p" : "%") + "당 %"; }).join(" · ") + L(" · |t|<2 면 약해서 0 쪽으로 줄여 씀", " · |t|<2 is weak, so shrunk toward 0") + "</small></div></div>" +
         (M.weak ? '<div class="note" style="padding:10px 12px;border-radius:12px;background:rgba(212,47,47,.08)">' + (EN ? '⚠ These factors explain almost none of the moves in ' + esc(R.who) + ' (fit ' + (M.all.r2 * 100).toFixed(0) + '%). The estimate is mostly its usual drift, and the wide range is the honest answer. Try adding other factors such as an index or VIX.' : '⚠ 이 변수로는 ' + esc(R.who) + '의 움직임이 거의 설명되지 않습니다(설명력 ' + (M.all.r2 * 100).toFixed(0) + '%) — 예상치는 대부분 \'평소 흐름\'이고, 범위가 넓은 것이 정직한 답입니다. 다른 변수(지수·VIX 등)를 함께 넣어 보세요.') + '</div>' : "") +
         '<div class="note">' + (EN ? 'Usual drift (' + esc(R.hzName) + ' average with factors unchanged) ' : '평소 흐름(변수가 그대로일 때 ' + esc(R.hzName) + ' 평균) ') + pct(M.all.a) + L(' · 변수 효과 ', ' · factor effect ') + pct(M.final - M.all.a) + '</div>';
       if (M.an.length) h += '<div><div class="note" style="margin-bottom:6px">' + (EN ? "Closest past cases (result over " + esc(R.hzName) + ")" : "가장 비슷했던 때(그 뒤 " + esc(R.hzName) + " 결과)") + "</div><div class=\"ep\">" + M.an.slice().sort(function (a, b) { return a.dist - b.dist; }).slice(0, 6).map(function (a) { return '<span>' + new Date(a.d * 86400000).toISOString().slice(0, 10) + ' <b class="' + cls(a.y) + '">' + pct(a.y) + "</b></span>"; }).join("") + "</div></div>";
@@ -343,7 +351,7 @@
   function onInput(e) {
     var t = e.target;
     if (t.id === "wiQ") { suggest(t.value); return; }
-    if (t.dataset.fr != null) { var i = +t.dataset.fr; S.fac[i][1] = +t.value; var v = t.parentNode.querySelector(".v"); var F = FAC[S.fac[i][0]]; if (v) { v.textContent = (S.fac[i][1] > 0 ? "+" : "") + (+S.fac[i][1]).toFixed(F.u === "pp" ? 2 : 0) + (F.u === "pp" ? "%p" : "%"); v.className = "v " + cls(S.fac[i][1]); } return; }
+    if (t.dataset.fr != null) { var i = +t.dataset.fr; S.fac[i][1] = +t.value; t.style.setProperty("--p", ((+t.value - t.min) / (t.max - t.min) * 100).toFixed(1) + "%"); var v = t.parentNode.querySelector(".v"); var F = FAC[S.fac[i][0]]; if (v) { v.textContent = (S.fac[i][1] > 0 ? "+" : S.fac[i][1] < 0 ? "−" : "") + Math.abs(+S.fac[i][1]).toFixed(F.u === "pp" ? 2 : 0) + (F.u === "pp" ? "%p" : "%"); v.className = "v " + cls(S.fac[i][1]); } return; }
     if (t.dataset.bw != null) { var w = +String(t.value).replace(/[^0-9.]/g, ""); if (w >= 0) S.basket[+t.dataset.bw][1] = w; return; }
     if (t.id === "wiAmt") { var a = +String(t.value).replace(/[^0-9.]/g, ""); if (a > 0) S.amt = a; return; }
   }

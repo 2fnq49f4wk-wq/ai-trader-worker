@@ -724,6 +724,8 @@ html[lang^="en"] .m-appbar .m-ezsw button{font-size:10.5px;letter-spacing:-.02em
    다크 MY 는 채도 보정이 색을 만들므로 채도만 남긴다. 글라스 모드(lg-on)는 그대로. */
 html[data-theme="light"]:not(.lg-on) body :is(#pbObs .k-panel,#pbObs .ko-k,#page-mine .card):is(#lg_,*){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html:not([data-theme="light"]):not(.lg-on) body #page-mine .card:is(#lg_,*){-webkit-backdrop-filter:saturate(1.7)!important;backdrop-filter:saturate(1.7)!important}
+/* [V33.1068] LUX-POSITION 도 같은 처리 — 흐림만 빼고 채도는 남긴다(화소 차 4/255 이하 · PC 스크롤 30 → 17ms). 글라스 모드는 그대로. */
+html:not(.lg-on) body :is(#page-positions .lxp-sw,#pzTabs,#portCardUS,#portCardKR,#posPnlSummary):is(#lg_,*):is(#lg_,*){-webkit-backdrop-filter:saturate(1.8)!important;backdrop-filter:saturate(1.8)!important}
 /* [V33.992] 뉴스 화면 디테일 — 기사 좌우 여백을 섹터 제목 줄과 맞추고, 구분선은 얇게, 버튼·칩 정돈 */
 html body #page-macro .news-item.nw{padding:14px 16px!important;border-bottom:0!important;border-top:1px solid color-mix(in srgb,var(--m2-mm) 16%,transparent)!important;transition:background-color .15s}
 html body #page-macro .news-sector-head+.news-item.nw,html body #page-macro .news-sector-head+* .news-item.nw:first-child{border-top-color:transparent!important}
